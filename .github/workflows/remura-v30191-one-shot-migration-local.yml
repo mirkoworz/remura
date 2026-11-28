@@ -1,4 +1,4 @@
-name: REMURA V30.19.1 migration local verification (locked retry)
+name: REMURA V30.19.1 migration local verification (logger correction)
 on:
   push:
     branches: [research/remura-v3019-batch-20261128]
@@ -20,8 +20,9 @@ jobs:
       - name: Verify parent and scope
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 'c14448f59376026ba443676735d3440bbdd3aa75'
-          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 2
+          test "$(git rev-parse HEAD^)" = 'ae464c9457c500d457a33356286e36d1a20f4dd7'
+          test "$(git diff --name-only HEAD^ HEAD)" = '.github/workflows/remura-v30191-one-shot-migration-local.yml'
+          test "$(git hash-object research/contributors/v3019/release/migration-plan/test-wrangler-local.mjs)" = 'b1dd26f3b95ea5b404ce4683bd4489c41e1f0675'
           test "$(git hash-object research/contributors/v3019/release/migration-plan/package-lock.json)" = '30fd44f2fb8458415ffb0f42dd4a68869bd223da'
           test "$(sha256sum research/contributors/v3019/release/migration-plan/package-lock.json | cut -d ' ' -f1)" = '278989f2da4e4df3f6362434b5f4763c9d025a5926a5a05edbb9a9127d4b266f'
           test "$(git hash-object research/contributors/v3019/proposal-release-migration.sql)" = '9d60a56fbb2bb111048c80bd4a8438f79ac9c0e8'
