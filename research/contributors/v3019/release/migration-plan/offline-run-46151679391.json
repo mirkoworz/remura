@@ -1,0 +1,23 @@
+{
+  "run": 46151679391,
+  "job": 140999465512,
+  "commit": "b0ce60686004dbf03dddccc617f22b46cd32b2a5",
+  "result": "FAIL_BEFORE_LOCAL_MIGRATION",
+  "lock": "PASS_91",
+  "sha256": "278989f2da4e4df3f6362434b5f4763c9d025a5926a5a05edbb9a9127d4b266f",
+  "packageVersion": "4.161.0 confirmed",
+  "versionCommand": {
+    "stdout": "",
+    "stderr": "",
+    "status": 0
+  },
+  "rootCause": {
+    "upstreamTag": "wrangler@4.161.0",
+    "versionHandler": "packages/wrangler/src/index.ts: non-TTY uses logger.log(wranglerVersion)",
+    "filter": "packages/wrangler/src/logger.ts: emits when configured level >= message level",
+    "levels": "packages/workers-utils/src/logger.ts: error=0, info=2, log=3",
+    "fix": "WRANGLER_LOG=log instead of info; retain CLI assertion and rollback test"
+  },
+  "noLiveChanges": true,
+  "retry": "NOT_AUTHORIZED_NOT_STARTED"
+}
