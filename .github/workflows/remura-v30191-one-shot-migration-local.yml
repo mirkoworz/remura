@@ -1,4 +1,4 @@
-name: REMURA V30.19.1 migration local verification (one shot)
+name: REMURA V30.19.1 migration local verification (locked retry)
 on:
   push:
     branches: [research/remura-v3019-batch-20261128]
@@ -20,18 +20,19 @@ jobs:
       - name: Verify parent and scope
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = '4b76faa7c0707bf32457c054d660a1d5c5dc9ffc'
-          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 5
+          test "$(git rev-parse HEAD^)" = 'c14448f59376026ba443676735d3440bbdd3aa75'
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 2
+          test "$(git hash-object research/contributors/v3019/release/migration-plan/package-lock.json)" = '30fd44f2fb8458415ffb0f42dd4a68869bd223da'
+          test "$(sha256sum research/contributors/v3019/release/migration-plan/package-lock.json | cut -d ' ' -f1)" = '278989f2da4e4df3f6362434b5f4763c9d025a5926a5a05edbb9a9127d4b266f'
           test "$(git hash-object research/contributors/v3019/proposal-release-migration.sql)" = '9d60a56fbb2bb111048c80bd4a8438f79ac9c0e8'
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - name: Resolve public npm dependencies without credentials
+      - name: Install previously locked dependencies without credentials
         working-directory: research/contributors/v3019/release/migration-plan/
         run: |
           set -euo pipefail
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
-          node check-lock.mjs --emit
+          node check-lock.mjs
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           node --check migrate-once.mjs
           node --check test-wrangler-local.mjs

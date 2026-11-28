@@ -13,7 +13,7 @@ const migration=readFileSync(join(root,'v3019/proposal-release-migration.sql'));
 assert.equal(createHash('sha1').update('blob '+migration.length+'\0').update(migration).digest('hex'),'9d60a56fbb2bb111048c80bd4a8438f79ac9c0e8');
 const dir=mkdtempSync(join(tmpdir(),'remura-local-d1-'));
 const f=await createFixtureV110({write:false});
-const env={PATH:process.env.PATH,HOME:process.env.HOME,CI:'true',WRANGLER_SEND_METRICS:'false',WRANGLER_LOG:'error'};
+const env={PATH:process.env.PATH,HOME:process.env.HOME,CI:'true',WRANGLER_SEND_METRICS:'false',WRANGLER_LOG:'info'};
 let checks=0;
 function ok(v,msg){assert.ok(v,msg);checks++}
 function run(args,{fail=false}={}){
