@@ -1,0 +1,50 @@
+# REMURA V40.3 | 28/11/2026 Europe/Rome | INACTIVE LAB DRAFT.
+# Do not register until live admission, budget and Access evidence are ready.
+# No secrets are loaded by this template. No live Cloudflare requests.
+name: REMURA V40.3 native deployment wiring
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-wiring:
+    if: github.repository == 'mirkoworz/remura' && github.ref == 'refs/heads/research/remura-v3019-batch-20261128' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 0676e0d4d62bebcb5267c60a0f747c4bf15c37b5
+          persist-credentials: false
+      - name: Verify native components and permanent live stop
+        run: |
+          set -euo pipefail
+          test "$(git hash-object research/control-center/v402/transport.py)" = d27513d885b6854937b6b6a2d272fa2f828e42e8
+          test "$(git hash-object research/control-center/v403/deployment_gate.py)" = f3843492e4c6f14d07ae4f7f8c7da5fd6cc6bd84
+          test "$(git hash-object research/contributors/v3019/release/remura-contributors-v30191-worker.mjs)" = dcdad60606fcfd881dec9746666f7013eec1a12c
+          PYTHONPATH=research/control-center/v402:research/control-center/v403 python3 -B - <<'PY'
+          from pathlib import Path
+          from deployment_gate import prepared_deploy
+          from transport import Transport, Denied
+          def forbid(*args, **kwargs):
+              raise AssertionError("Network forbidden")
+          c = Transport("0"*32, "c11f04c8-8835-4729-1111-222222222222",
+                        "MONITOR_FAKE", "OPERATOR_FAKE", opener=forbid)
+          bundle = Path("research/contributors/v3019/release/remura-contributors-v30191-worker.mjs").read_bytes()
+          try:
+              prepared_deploy(c, bundle, "c11f04c8-8835-4729-1111-222222222222",
+                              "68f880ac-1111-2222-3333-444444444444")
+          except Denied as error:
+              assert str(error) == "LIVE_ADMISSION_NOT_IMPLEMENTED"
+              assert c.calls == 0 and not c.mutation_attempted
+          else:
+              raise AssertionError("Missing hard stop")
+          print("REMURA_V403_NATIVE_WIRING=OFFLINE_STOP_CONFIRMED")
+          PY
+      - name: Block operational registration
+        run: |
+          echo 'LIVE ADMISSION NOT IMPLEMENTED; NO DEPLOY'
+          exit 1
+# Future approved operator environment: remura-v30191-worker-once.
+# Secrets: REMURA_MONITOR_TOKEN, REMURA_OPERATOR_TOKEN, REMURA_CF_ACCOUNT_ID, REMURA_D1_DATABASE_ID.
+# Monitor environment: remura-v40-monitor, never receives OPERATOR.
