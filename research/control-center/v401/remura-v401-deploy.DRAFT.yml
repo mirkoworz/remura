@@ -1,0 +1,31 @@
+# REMURA V40.1 - 28/11/2026 23:03 CET - INACTIVE LAB TEMPLATE.
+# Deliberately outside .github/workflows. No Cloudflare credentials, no live transport.
+# This template cannot deploy. Preserve original V30.19.1 draft as reviewed endpoint reference.
+name: REMURA V40.1 offline deployment gate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.repository == 'mirkoworz/remura' && github.ref == 'refs/heads/research/remura-v3019-batch-20261128' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2fb1ca95f2967dc755117de35cdff1e36ae73220
+          persist-credentials: false
+      - name: Pinned offline V40.1 gate
+        run: |
+          set -euo pipefail
+          test "$(git hash-object research/control-center/v400/control-center-offline.mjs)" = 9932b84707bd6b3fbdd941adee64e773b7ff5dee
+          test "$(git hash-object research/control-center/v401/transport-offline.mjs)" = c480ba477da6984f13ae1f6ac44d09bd867a547e
+          test "$(git hash-object research/contributors/v3019/release/remura-contributors-v30191-worker.mjs)" = dcdad60606fcfd881dec9746666f7013eec1a12c
+          test "$(git hash-object research/contributors/v3019/release/remura-v30191-worker-deploy.DRAFT.yml)" = 81f34e5a27affb1ddc3134d1ec1b80650f4d3219
+          node --check research/control-center/v401/transport-offline.mjs
+          node research/control-center/v401/transport-offline.mjs
+      - name: Live release hard stop
+        run: |
+          echo 'REMURA_V401=OFFLINE_ONLY; LIVE_TRANSPORT_NOT_ADMITTED'
+          exit 1
