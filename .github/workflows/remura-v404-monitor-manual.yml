@@ -1,0 +1,93 @@
+# REMURA V40.4 | 28/11/2026 Europe/Rome | registered manual only
+# Registration authorized; live dispatch requires separate approval and fresh budget.
+# MONITOR only. No OPERATOR access, no GraphQL, no schedule, no deployment.
+name: REMURA V40.4 protected MONITOR preflight
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        required: true
+        description: Type MONITOR_STAGING_READ_ONLY
+        type: string
+permissions: {}
+concurrency:
+  group: remura-v40-monitor-preflight
+  cancel-in-progress: false
+jobs:
+  monitor:
+    if: github.repository == 'mirkoworz/remura' && github.ref == 'refs/heads/research/remura-v3019-batch-20261128' && github.actor == 'mirkoworz' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && inputs.confirm == 'MONITOR_STAGING_READ_ONLY'
+    environment: remura-v40-monitor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Fixed read-only checks (maximum three Cloudflare requests)
+        env:
+          TOKEN: ${{ secrets.REMURA_MONITOR_TOKEN }}
+          ACCOUNT: ${{ secrets.REMURA_CF_ACCOUNT_ID }}
+          DATABASE: ${{ secrets.REMURA_D1_DATABASE_ID }}
+          FREE_GATE: ${{ vars.REMURA_FREE_GATE }}
+          VERIFIED_AT: ${{ vars.REMURA_FREE_VERIFIED_AT }}
+        run: |
+          python3 -I - <<'PY'
+          import os, json, re, datetime, urllib.request
+          def require(ok):
+              if not ok: raise ValueError("STOP")
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *a, **kw): return None
+          opener=urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+          stage="ADMISSION"
+          calls=0
+          try:
+              a=os.environ["ACCOUNT"]; d=os.environ["DATABASE"]; t=os.environ["TOKEN"]
+              require(re.fullmatch(r"[a-f0-9]{32}",a) and re.fullmatch(r"c11f04c8-8835-4729-[a-f0-9]{4}-[a-f0-9]{12}",d))
+              require(t and "\r" not in t and "\n" not in t)
+              require(os.environ["FREE_GATE"]=="FREE_VERIFIED_BELOW_80_PERCENT_MONITOR_3_RESERVED")
+              now=datetime.datetime.now(datetime.timezone.utc)
+              verified=datetime.datetime.fromisoformat(os.environ["VERIFIED_AT"])
+              require(verified.tzinfo is not None and 0 <= (now-verified).total_seconds() <= 1800 and verified.astimezone(datetime.timezone.utc).date()==now.date())
+              root="https://api.cloudflare.com/client/v4/accounts/"+a
+              worker=root+"/workers/scripts/remura-contributors-staging/deployments"
+              db=root+"/d1/database/"+d
+              sql="""SELECT read_enabled AS r,write_enabled AS w,recovery_enabled AS rec,
+              (SELECT enabled FROM lab_telegram_policy_v3012 WHERE id=1) AS tg,
+              (SELECT mode FROM lab_approval_policy_v3019 WHERE id=1) AS approval,
+              (SELECT COUNT(*) FROM lab_owner WHERE revoked=0) AS owners,
+              (SELECT COUNT(*) FROM lab_identities WHERE revoked=0) AS contributors,
+              (SELECT COUNT(*) FROM lab_proposals_v3019) AS proposals,
+              (SELECT COUNT(*) FROM lab_proposal_outbox_v3019) AS outbox,
+              (SELECT COUNT(*) FROM lab_telegram_outbox_v3012 WHERE state IN ('PENDING','SENDING','UNKNOWN')) AS unresolved FROM lab_state WHERE id=1"""
+              def call(url, method="GET", body=None):
+                  global calls
+                  require(calls<3 and ((method=="GET" and url in (worker,db) and body is None) or (method=="POST" and url==db+"/query" and body=={"sql":sql})))
+                  calls+=1
+                  headers={"Authorization":"Bearer "+t}
+                  if body is not None: headers["Content-Type"]="application/json"
+                  q=urllib.request.Request(url,headers=headers,method=method,data=json.dumps(body).encode() if body is not None else None)
+                  with opener.open(q,timeout=15) as res:
+                      require(res.status==200 and res.geturl()==url)
+                      raw=res.read(1024*1024+1)
+                      require(len(raw)<=1024*1024)
+                  r=json.loads(raw)
+                  require(r.get("success") is True and r.get("errors")==[])
+                  return r["result"]
+              stage="WORKER_METADATA"
+              deployments=call(worker)["deployments"]
+              require(isinstance(deployments,list) and len(deployments)>0)
+              versions=deployments[0]["versions"]
+              require(len(versions)==1 and versions[0]["percentage"]==100)
+              version=versions[0]["version_id"]
+              require(re.fullmatch(r"68f880ac-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}",version))
+              stage="D1_METADATA"
+              info=call(db)
+              require(info["name"]=="remura-contributors-staging" and info["uuid"]==d)
+              stage="STOP_READ"
+              result=call(db+"/query","POST",{"sql":sql})
+              require(len(result)==1 and result[0]["success"] is True and len(result[0]["results"])==1)
+              expected={"r":1,"w":0,"rec":0,"tg":0,"approval":"AUTOMATIC","owners":1,"contributors":3,"proposals":0,"outbox":0,"unresolved":0}
+              row=result[0]["results"][0]
+              require(all(row.get(k)==v and type(row[k]) is type(v) for k,v in expected.items()))
+              print("REMURA_V404_MONITOR=PASS; METADATA=PASS; STOP=PASS; CALLS=3; NO_MUTATION")
+          except Exception:
+              print("REMURA_V404_MONITOR=STOP; STAGE="+stage+"; CALLS="+str(calls)+"; NO_RETRY")
+              raise SystemExit(1)
+          PY
