@@ -1,0 +1,194 @@
+# REMURA V30.19.1 — DRAFT ONLY, 28/11/2026 Europe/Rome.
+# Outside .github/workflows: cannot be dispatched as an Actions workflow.
+# Registration, environment setup, live validation and execution need separate authorization.
+# Cloudflare API: PUT /workers/scripts/{script}/content, code only, not script upload.
+# No automatic rollback/retry; on ambiguous outcome inspect active deployment manually.
+name: REMURA V30.19.1 protected Worker code-only deploy
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type DEPLOY_V30191_STAGING_CODE_ONLY
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: remura-v30191-worker-code-only
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'mirkoworz/remura' && github.ref == 'refs/heads/research/remura-v3019-batch-20261128' && github.actor == 'mirkoworz' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && inputs.confirm == 'DEPLOY_V30191_STAGING_CODE_ONLY'
+    environment: remura-v30191-worker-once
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 537b1a819ffba85c611951e26dc78a49c460affa
+          persist-credentials: false
+      - name: Verify pinned bundle without credentials
+        run: |
+          set -euo pipefail
+          file=research/contributors/v3019/release/remura-contributors-v30191-worker.mjs
+          test "$(git hash-object "$file")" = dcdad60606fcfd881dec9746666f7013eec1a12c
+          node --check "$file"
+      - name: Code-only replacement and read-only verification
+        env:
+          WORKER_TOKEN: ${{ secrets.REMURA_WORKER_TEMP_TOKEN }}
+          D1_READ_TOKEN: ${{ secrets.REMURA_D1_READ_TEMP_TOKEN }}
+          ACCOUNT: ${{ secrets.REMURA_CF_ACCOUNT_ID }}
+          DATABASE: ${{ secrets.REMURA_D1_DATABASE_ID }}
+          EXPECTED_ACTIVE: ${{ vars.REMURA_EXPECTED_ACTIVE_VERSION }}
+          FREE_GATE: ${{ vars.REMURA_FREE_GATE }}
+          FREE_VERIFIED_AT: ${{ vars.REMURA_FREE_VERIFIED_AT }}
+        run: |
+          python3 -I - <<'PY'
+          import os, json, re, hashlib, urllib.request, uuid, datetime, pathlib, sys
+          from email import policy
+          from email.parser import BytesParser
+          def require(ok, reason):
+              if not ok: raise RuntimeError(reason)
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect)
+          phase = 'PREFLIGHT'
+          calls = 0
+          def request(path, token, method='GET', body=None, mime=None, raw=False):
+              global calls
+              calls += 1
+              require(calls <= 18, 'request cap')
+              h = {'Authorization': 'Bearer '+token}
+              if mime: h['Content-Type'] = mime
+              req = urllib.request.Request('https://api.cloudflare.com/client/v4'+path,
+                                           data=body,headers=h,method=method)
+              with opener.open(req,timeout=15) as res:
+                  require(res.status == 200, 'unexpected HTTP status')
+                  data = res.read(8*1024*1024+1)
+                  require(len(data)<=8*1024*1024,'response cap')
+                  if raw: return res.headers.get('Content-Type',''),data
+              result=json.loads(data)
+              require(result.get('success') is True and not result.get('errors'), 'API failure')
+              return result['result']
+          def jsonpost(path, token, data):
+              return request(path,token,'POST',json.dumps(data).encode(),'application/json')
+          def active():
+              ds=request(worker+'/deployments',wt)['deployments']
+              require(bool(ds),'no deployments')
+              ds=sorted(ds,key=lambda d:d['created_on'],reverse=True)
+              require(len(ds)==1 or ds[0]['created_on']!=ds[1]['created_on'],'ambiguous deployment')
+              vs=ds[0]['versions']
+              require(len(vs)==1 and vs[0]['percentage']==100,'split deployment')
+              v=vs[0]['version_id']
+              require(str(uuid.UUID(v))==v,'invalid version')
+              return v
+          def latest():
+              vs=request(worker+'/versions?per_page=1',wt)
+              if isinstance(vs,dict): vs=vs.get('items')
+              require(isinstance(vs,list) and len(vs)>0,'versions response')
+              return vs[0]['id']
+          plain={
+              'CONTRIBUTORS_STAGE_READONLY':'EXPLICIT_STAGING_ONLY',
+              'CONTRIBUTORS_V110_WRITE':'EXPLICIT_STAGING_ONLY',
+              'PRIVATE_WORKER_V078':'STAGING_AUTHENTICATED_READONLY',
+              'STAGING_ENABLED':'D1_CANDIDATE',
+              'TELEGRAM_BRIDGE_V3012':'EXPLICIT_STAGING_ONLY',
+              'REMURA_V3019_MODE':'STAGING_CANDIDATE_ONLY'}
+          secret_names={'ACCESS_ACCOUNT','ACCESS_AUD','IDENTITY_HMAC_KEY','INTENT_HMAC_KEY',
+                        'STAGING_ORIGIN','TELEGRAM_BOT_TOKEN','TELEGRAM_CHAT_ID','TEST_EMAIL','TEST_UUID'}
+          def settings():
+              s=request(worker+'/settings',wt)
+              bs=s['bindings']; b={x['name']:x for x in bs}
+              require(len(b)==len(bs),'duplicate binding')
+              require(set(b)==set(plain)|secret_names|{'CONTRIBUTORS_DB'},'binding inventory changed')
+              require(all(b[k]['type']=='plain_text' and b[k]['text']==v for k,v in plain.items()),'variable mismatch')
+              require(all(b[k]['type']=='secret_text' for k in secret_names),'secret missing')
+              db=b['CONTRIBUTORS_DB']
+              require(db['type']=='d1' and db.get('database_id',db.get('id'))==database,'wrong D1 binding')
+              # Compare returned settings in memory; never print settings or secret values.
+              s=dict(s); s.pop('annotations',None)
+              s['bindings']=sorted(bs,key=lambda x:x['name'])
+              return s
+          sql="""SELECT read_enabled AS r,write_enabled AS w,recovery_enabled AS rec,
+          (SELECT enabled FROM lab_telegram_policy_v3012 WHERE id=1) AS tg,
+          (SELECT mode FROM lab_approval_policy_v3019 WHERE id=1) AS approval,
+          (SELECT COUNT(*) FROM lab_owner WHERE revoked=0) AS owners,
+          (SELECT COUNT(*) FROM lab_identities WHERE revoked=0) AS contributors,
+          (SELECT COUNT(*) FROM lab_identities WHERE revoked=0 AND slot IN ('friend-a','friend-b','friend-c')) AS slots,
+          (SELECT COUNT(*) FROM lab_proposals_v3019) AS proposals,
+          (SELECT COUNT(*) FROM lab_proposal_outbox_v3019) AS outbox,
+          (SELECT COUNT(*) FROM lab_telegram_outbox_v3012 WHERE state IN ('PENDING','SENDING','UNKNOWN')) AS unresolved,
+          (SELECT COUNT(*) FROM lab_level_attempts_v110) AS history,
+          (SELECT COUNT(*) FROM lab_telegram_outbox_v3012) AS legacy_outbox
+          FROM lab_state WHERE id=1"""
+          def stop():
+              out=jsonpost(d1+'/query',dt,{'sql':sql})
+              require(isinstance(out,list) and len(out)==1 and out[0]['success'] is True,'D1 read failed')
+              rows=out[0]['results']
+              require(len(rows)==1,'STOP row missing')
+              row=rows[0]
+              expected={'r':1,'w':0,'rec':0,'tg':0,'approval':'AUTOMATIC','owners':1,
+                        'contributors':3,'slots':3,'proposals':0,'outbox':0,'unresolved':0}
+              require(all(row.get(k)==v for k,v in expected.items()),'STOP mismatch')
+              require(all(type(row.get(k)) is int and row[k]>=0 for k in ('history','legacy_outbox')),'history invalid')
+              return row
+          def content():
+              ct,body=request(worker+'/content/v2',wt,raw=True)
+              require(ct.startswith('multipart/'),'unexpected content type')
+              msg=BytesParser(policy=policy.default).parsebytes(('Content-Type: '+ct+'\r\nMIME-Version: 1.0\r\n\r\n').encode()+body)
+              require(msg.is_multipart(),'content parse failed')
+              parts=[p for p in msg.iter_parts() if p.get_param('name',header='content-disposition')=='staging_identity_worker.mjs']
+              require(len(parts)==1,'entry module missing')
+              require(sum(p.get_content_type() in ('application/javascript+module','text/javascript+module','application/javascript','text/javascript') for p in msg.iter_parts())==1,'not single module')
+              return parts[0].get_payload(decode=True)
+          def blob(data):
+              return hashlib.sha1(('blob %d\0'%len(data)).encode()+data).hexdigest()
+          try:
+              account=os.environ['ACCOUNT']; database=os.environ['DATABASE']
+              wt=os.environ['WORKER_TOKEN']; dt=os.environ['D1_READ_TOKEN']
+              expect=os.environ['EXPECTED_ACTIVE']
+              require(bool(re.fullmatch('[a-f0-9]{32}',account)),'account invalid')
+              require(str(uuid.UUID(database))==database and database.startswith('c11f04c8-8835-4729'),'database invalid')
+              require(str(uuid.UUID(expect))==expect and expect.startswith('68f880ac-'),'unexpected baseline')
+              require(bool(wt and dt and wt!=dt),'separate tokens required')
+              require(os.environ['FREE_GATE']=='FREE_VERIFIED_BELOW_80_PERCENT','free gate')
+              t=datetime.datetime.fromisoformat(os.environ['FREE_VERIFIED_AT'])
+              age=(datetime.datetime.now(datetime.timezone.utc)-t).total_seconds()
+              require(0<=age<=1800,'free verification expired')
+              worker='/accounts/'+account+'/workers/scripts/remura-contributors-staging'
+              d1='/accounts/'+account+'/d1/database/'+database
+              bundle=pathlib.Path('research/contributors/v3019/release/remura-contributors-v30191-worker.mjs').read_bytes()
+              require(blob(bundle)=='dcdad60606fcfd881dec9746666f7013eec1a12c','bundle changed')
+              require(active()==expect and latest()==expect,'baseline changed')
+              require(request(d1,dt)['name']=='remura-contributors-staging','wrong database name')
+              sub=request(worker+'/subdomain',wt)
+              require(sub.get('previews_enabled') is False,'preview exposure unverified')
+              before=settings()
+              hist=stop()
+              old=content()
+              require(old and old!=bundle,'already installed or unknown content')
+              require(active()==expect and latest()==expect,'concurrent deployment')
+              print('REMURA_V30191_WORKER_PREFLIGHT=PASS',flush=True)
+              name='staging_identity_worker.mjs'
+              boundary='remura-'+uuid.uuid4().hex
+              b=boundary.encode()
+              payload=(b'--'+b+b'\r\nContent-Disposition: form-data; name="metadata"\r\nContent-Type: application/json\r\n\r\n'
+                       +json.dumps({'main_module':name}).encode()+b'\r\n--'+b
+                       +b'\r\nContent-Disposition: form-data; name="'+name.encode()+b'"; filename="'+name.encode()+b'"\r\n'
+                       +b'Content-Type: application/javascript+module\r\n\r\n'+bundle+b'\r\n--'+b+b'--\r\n')
+              phase='MUTATION_ATTEMPTED'
+              request(worker+'/content',wt,'PUT',payload,'multipart/form-data; boundary='+boundary)
+              phase='POSTCHECK'
+              new=active()
+              require(new!=expect and latest()==new,'new active version not confirmed')
+              require(content()==bundle,'deployed code mismatch')
+              require(settings()==before,'configuration changed')
+              require(request(worker+'/subdomain',wt)==sub,'routing changed')
+              require(stop()==hist,'STOP or history changed')
+              print('REMURA_V30191_WORKER_CODE_ONLY=PASS; WRITE=OFF; TELEGRAM=OFF; VERSION='+new)
+          except Exception:
+              # No traceback, response body, account, token or private payload in public CI logs.
+              print('REMURA_V30191_WORKER=STOP; PHASE='+phase+'; NO RETRY; inspect dashboard',file=sys.stderr)
+              sys.exit(1)
+          PY
