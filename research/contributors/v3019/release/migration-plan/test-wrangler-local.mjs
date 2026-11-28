@@ -39,7 +39,11 @@ try{
  writeFileSync(join(dir,'migrations','30191_remura_contributors.sql'),migration);
  writeFileSync(join(dir,'fixture.sql'),dump);
  writeFileSync(join(dir,'wrangler.json'),JSON.stringify({name:'remura-synthetic-local',compatibility_date:'2026-11-28',d1_databases:[{binding:'CONTRIBUTORS_DB',database_name:'remura-synthetic-local',database_id:'00000000-0000-4000-8000-000000000001',migrations_dir:'migrations'}]}));
- const version=run(['--version']);ok(version.stdout.includes('4.161.0'),'pinned Wrangler version');
+ const installed=JSON.parse(readFileSync(join(plan,'node_modules/wrangler/package.json'),'utf8'));
+ ok(installed.version==='4.161.0','pinned installed Wrangler package');
+ const version=run(['--version']);
+ console.log('REMURA_WRANGLER_VERSION_OUTPUT='+JSON.stringify({stdout:version.stdout.slice(-1000),stderr:version.stderr.slice(-1000)}));
+ ok(/\b4\.161\.0\b/.test(version.stdout+'\n'+version.stderr),'pinned Wrangler CLI output');
  run(['d1','execute','CONTRIBUTORS_DB','--local','--config',join(dir,'wrangler.json'),'--persist-to',join(dir,'state'),'--file',join(dir,'fixture.sql'),'--yes']);
  ok(q('SELECT write_enabled AS wr FROM lab_state WHERE id=1').wr===1,'fixture write open');
  apply(true);

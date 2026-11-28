@@ -1,0 +1,14 @@
+{
+  "run": 46148901828,
+  "job": 140990902550,
+  "commit": "53f73b659efd0b9b212c7eb81bdb4d236e5a14d6",
+  "conclusion": "FAIL_BEFORE_LOCAL_MIGRATION",
+  "dependencyPackages": 91,
+  "installedLinuxPackages": 40,
+  "reportedLockSha256": "278989f2da4e4df3f6362434b5f4763c9d025a5926a5a05edbb9a9127d4b266f",
+  "lockBlob": "30fd44f2fb8458415ffb0f42dd4a68869bd223da",
+  "localMigration": "NOT_REACHED",
+  "failure": "assertion checked stdout only; exact CLI output not logged, cause not conclusively established",
+  "change": "retain exact lock from logs, verify installed package metadata and CLI stdout+stderr; print version output in synthetic test",
+  "retry": "NOT_AUTHORIZED_NOT_STARTED"
+}
