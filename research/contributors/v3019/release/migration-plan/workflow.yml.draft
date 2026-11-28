@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: REVIEWED_IMMUTABLE_COMMIT_REQUIRED
+          ref: 1395a56b50e32b9beb785d20c0d189904ceb991b
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -30,11 +30,13 @@ jobs:
         working-directory: research/contributors/v3019/release/migration-plan/
         run: |
           set -euo pipefail
-          test -f package-lock.json
+          test "$(sha256sum package-lock.json | cut -d ' ' -f1)" = '278989f2da4e4df3f6362434b5f4763c9d025a5926a5a05edbb9a9127d4b266f'
+          test "$(git hash-object migrate-once.mjs)" = '34687d0391d1a74bebd20c0d155750a5f4358cff'
           node check-lock.mjs
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           node --check migrate-once.mjs
           test -x node_modules/.bin/wrangler
+          node -e "if(require('wrangler/package.json').version!=='4.161.0')process.exit(1)"
       - name: Apply only pinned migration, with explicit environment approval
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.REMURA_D1_TEMP_TOKEN }}

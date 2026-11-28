@@ -1,0 +1,25 @@
+{
+  "version": "V30.19.1",
+  "run": 46152235510,
+  "job": 141001172415,
+  "commit": "1395a56b50e32b9beb785d20c0d189904ceb991b",
+  "result": "PASS",
+  "checks": 13,
+  "markerUTC": "2026-11-28T13:58:43.4575097Z",
+  "markers": [
+    "REMURA_V30191_WRANGLER_LOCAL=PASS; CHECKS=13",
+    "REMURA_V30191_MIGRATION_OFFLINE=PASS"
+  ],
+  "lockPackages": 91,
+  "lockSha256": "278989f2da4e4df3f6362434b5f4763c9d025a5926a5a05edbb9a9127d4b266f",
+  "wrangler": "4.161.0",
+  "actualCloudflare": false,
+  "remoteWrapper": "syntax checked, actual remote execution not performed",
+  "registrationMain": "NOT_AUTHORIZED",
+  "mainInspected": "38d5bc45c2cba19e8f7d2b827b52d677807c37cf",
+  "knownMainPushTriggers": [
+    "insights-checks.yml",
+    "price-checks.yml"
+  ],
+  "next": "Authorize registration only, with known incidental checks, after checking branch heads again."
+}
