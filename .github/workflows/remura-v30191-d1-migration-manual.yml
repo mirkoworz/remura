@@ -1,0 +1,48 @@
+# REMURA V30.19.1 — manual registration authorized; execution requires separate approval.
+name: REMURA V30.19.1 protected D1 migration
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type APPLY_V30191_D1_ONLY
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: remura-v30191-d1-migration
+  cancel-in-progress: false
+jobs:
+  migrate:
+    if: github.repository == 'mirkoworz/remura' && github.ref == 'refs/heads/research/remura-v3019-batch-20261128' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && inputs.confirm == 'APPLY_V30191_D1_ONLY'
+    environment: remura-v30191-d1-once
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1395a56b50e32b9beb785d20c0d189904ceb991b
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Verify reviewed dependency lock (no Cloudflare credentials)
+        working-directory: research/contributors/v3019/release/migration-plan/
+        run: |
+          set -euo pipefail
+          test "$(sha256sum package-lock.json | cut -d ' ' -f1)" = '278989f2da4e4df3f6362434b5f4763c9d025a5926a5a05edbb9a9127d4b266f'
+          test "$(git hash-object migrate-once.mjs)" = '34687d0391d1a74bebd20c0d155750a5f4358cff'
+          node check-lock.mjs
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node --check migrate-once.mjs
+          test -x node_modules/.bin/wrangler
+          node -e "if(require('wrangler/package.json').version!=='4.161.0')process.exit(1)"
+      - name: Apply only pinned migration, with explicit environment approval
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.REMURA_D1_TEMP_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.REMURA_D1_ACCOUNT_ID }}
+          REMURA_D1_DATABASE_ID: ${{ secrets.REMURA_D1_DATABASE_ID }}
+          REMURA_FINAL_BOOKMARK: ${{ secrets.REMURA_D1_FINAL_BOOKMARK }}
+          REMURA_FREE_GATE: ${{ vars.REMURA_FREE_GATE }}
+          REMURA_MIGRATION_CONFIRM: ${{ inputs.confirm }}
+        run: node research/contributors/v3019/release/migration-plan/migrate-once.mjs
