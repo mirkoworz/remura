@@ -50,7 +50,7 @@ function adapter(core){
   ok(Array.isArray(settings?.bindings)&&Array.isArray(stop)&&stop.length===1&&stop[0].success===true&&Array.isArray(stop[0].results)&&stop[0].results.length===1);
   const bs=settings.bindings,b=Object.fromEntries(bs.map(x=>[x.name,x]));
   ok(Object.keys(b).length===bs.length&&b.CONTRIBUTORS_DB?.type==="d1"&&(b.CONTRIBUTORS_DB.id??b.CONTRIBUTORS_DB.database_id)===ctx.ids.database);
-  ok(bs.every(x=>["plain_text","secret_text","d1"].includes(x.type)));
+  ok(bs.every(x=>["plain_text","secret_text","d1"].includes(x.type))&&bs.filter(x=>x.type==="d1").length===1);
   const vars=Object.fromEntries(bs.filter(x=>x.type==="plain_text").map(x=>[x.name,x.text]));
   const secretNames=bs.filter(x=>x.type==="secret_text").map(x=>x.name).sort();
   const config={worker:core.WORKER,database:db.name,binding:"CONTRIBUTORS_DB",accessVerified:ctx.attestation.accessVerified,routeVerified:ctx.attestation.routeVerified,previewDisabled:sub?.previews_enabled===false,vars,secretNames,singleModule:true,module:"staging_identity_worker.mjs"};
@@ -108,7 +108,7 @@ async function tests(core,api){
    if(fault==="api_error")return {...envelope({}),body:{success:false,errors:[{message:"SYNTHETIC_SECRET"}]}};
    if(path.endsWith("/deployments"))return envelope({deployments:[{versions:[{version_id:mutated?next:(fault==="race_version"&&requests.filter(x=>x.url.endsWith("/deployments")).length>1?next:base),percentage:fault==="split"?50:100}]}]});
    if(path.includes("/versions?"))return envelope({items:[{id:mutated?next:base}]});
-   if(path.endsWith("/settings"))return envelope({bindings:[...Object.entries(vars).map(([name,text])=>({name,type:"plain_text",text})),...secrets.map(name=>({name,type:"secret_text"})),{name:"CONTRIBUTORS_DB",type:"d1",id:fault==="wrong_db"?"wrong":db},...(fault==="extra_flag"?[{name:"REMURA_V3019_REAL_TELEGRAM",type:"plain_text",text:"EXPLICITLY_AUTHORIZED"}]:[])],compatibility_date:mutated&&fault==="changed_settings"?"2026-01-02":"2026-01-01"});
+   if(path.endsWith("/settings"))return envelope({bindings:[...Object.entries(vars).map(([name,text])=>({name,type:"plain_text",text})),...secrets.map(name=>({name,type:"secret_text"})),{name:"CONTRIBUTORS_DB",type:"d1",id:fault==="wrong_db"?"wrong":db},...(fault==="extra_flag"?[{name:"REMURA_V3019_REAL_TELEGRAM",type:"plain_text",text:"EXPLICITLY_AUTHORIZED"}]:[]),...(fault==="extra_d1"?[{name:"UNEXPECTED_DB",type:"d1",id:db}]:[])],compatibility_date:mutated&&fault==="changed_settings"?"2026-01-02":"2026-01-01"});
    if(path.endsWith("/subdomain"))return envelope({previews_enabled:fault==="preview",enabled:true});
    if(path.endsWith("/query")){if(q.role!=="MONITOR"||q.payload.sql!==api.sql)throw Error("bad query");return envelope([{success:true,results:[{...initial,write:fault==="write_on"?1:0,telegram:fault==="telegram_on"?1:0,history:mutated&&fault==="history_changed"?18:17}]}])}
    if(path.endsWith("/content/v2"))return {status:200,redirected:false,bytes:100,multipart:true,module:"staging_identity_worker.mjs",moduleCount:fault==="multiple_modules"?2:1,blob:mutated&&fault!=="wrong_post_blob"?core.BUNDLE:old};
@@ -122,7 +122,7 @@ async function tests(core,api){
  async function t(name,fn){try{rows.push({name,pass:await fn()===true})}catch{rows.push({name,pass:false})}}
  async function f(fault,status,puts=0,mutate){let c=ctx(),m=mock(fault);if(mutate)mutate(c);let r=await api.run(m.io,c);return r.status===status&&m.stats().puts===puts&&!JSON.stringify(r).includes("SYNTHETIC_SECRET")}
  await t("integrated deploy success 17 CF calls",async()=>{let m=mock(),r=await api.run(m.io,ctx());return r.status==="SIMULATED_PASS"&&r.cloudflareRequests===17&&m.stats().puts===1});
- for(const x of ["redirect","http429","http401","oversized","invalid_json","api_error","split","wrong_db","multiple_modules","journal_error","duplicate","race_journal","race_version","old_status","wrong_run"])await t(x,()=>f(x,"PRECHECK_STOP"));
+ for(const x of ["redirect","http429","http401","oversized","invalid_json","api_error","split","wrong_db","extra_d1","multiple_modules","journal_error","duplicate","race_journal","race_version","old_status","wrong_run"])await t(x,()=>f(x,"PRECHECK_STOP"));
  for(const x of ["write_on","telegram_on"])await t(x,()=>f(x,"STOP_DENIED"));
  for(const x of ["preview","extra_flag"])await t(x,()=>f(x,"CONFIG_DENIED"));
  await t("timeout redacted no retry",()=>f("timeout","UNKNOWN_STOP_NO_RETRY",1));
