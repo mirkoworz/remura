@@ -1,0 +1,43 @@
+name: REMURA V30.19.1 migration local verification (one shot)
+on:
+  push:
+    branches: [research/remura-v3019-batch-20261128]
+    paths: [.github/workflows/remura-v30191-one-shot-migration-local.yml]
+permissions:
+  contents: read
+jobs:
+  local-d1:
+    if: github.repository == 'mirkoworz/remura' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            research/contributors
+      - name: Verify parent and scope
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = '4b76faa7c0707bf32457c054d660a1d5c5dc9ffc'
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 5
+          test "$(git hash-object research/contributors/v3019/proposal-release-migration.sql)" = '9d60a56fbb2bb111048c80bd4a8438f79ac9c0e8'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Resolve public npm dependencies without credentials
+        working-directory: research/contributors/v3019/release/migration-plan/
+        run: |
+          set -euo pipefail
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node check-lock.mjs --emit
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node --check migrate-once.mjs
+          node --check test-wrangler-local.mjs
+      - name: Actual Wrangler local D1 rollback and apply (isolated loopback)
+        run: |
+          set -euo pipefail
+          NODE="$(command -v node)"
+          sudo -n unshare --net -- bash -c 'ip link set lo up; exec env -i PATH="$(dirname "$1"):/usr/bin:/bin" HOME=/tmp CI=true "$1" "$2"' _ "$NODE" "research/contributors/v3019/release/migration-plan/test-wrangler-local.mjs"
+          echo REMURA_V30191_MIGRATION_OFFLINE=PASS

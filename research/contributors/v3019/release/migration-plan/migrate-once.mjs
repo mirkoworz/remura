@@ -12,6 +12,9 @@ const token=req(process.env.CLOUDFLARE_API_TOKEN,x=>typeof x==='string'&&x.lengt
 const bookmark=req(process.env.REMURA_FINAL_BOOKMARK,x=>typeof x==='string'&&x.length>=16&&x.length<=300&&!/\s/.test(x),'final_bookmark_missing');
 req(process.env.REMURA_MIGRATION_CONFIRM,x=>x==='APPLY_V30191_D1_ONLY','approval_missing');
 req(process.env.GITHUB_RUN_ATTEMPT,x=>x==='1','no_retry');
+req(process.env.GITHUB_REPOSITORY,x=>x==='mirkoworz/remura','repo_guard');
+req(process.env.GITHUB_REF,x=>x==='refs/heads/research/remura-v3019-batch-20261128','branch_guard');
+req(process.env.GITHUB_EVENT_NAME,x=>x==='workflow_dispatch','event_guard');
 req(process.env.REMURA_FREE_GATE,x=>x==='FREE_VERIFIED_BELOW_80_PERCENT','quota_confirmation_missing');
 const sql=readFileSync('research/contributors/v3019/proposal-release-migration.sql');
 const hash=createHash('sha1').update('blob '+sql.length+'\0').update(sql).digest('hex');
@@ -47,6 +50,7 @@ try{
  const result=spawnSync(cli,['d1','migrations','apply','CONTRIBUTORS_DB','--remote','--config',join(dir,'wrangler.json')],{cwd:dir,env,encoding:'utf8',timeout:120000,maxBuffer:1024*1024});
  if(result.error||result.status!==0)stop('migration_outcome_uncertain_stop_no_retry');
  const after=await row(pre);
+ if(!Number.isSafeInteger(after.new_objects)||after.new_objects<7)stop('postflight_objects');
  const {new_objects,...unchanged}=expected;expect(after,unchanged);
  const verify=await row("SELECT (SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name IN('lab_proposals_v3019','lab_proposal_outbox_v3019','lab_approval_policy_v3019','lab_proposal_admission_v3019','lab_proposal_decision_v3019','lab_policy_audit_v3019','lab_delivery_realm_v3019')) AS tables,(SELECT realm FROM lab_delivery_realm_v3019 WHERE id=1) AS realm,(SELECT mode FROM lab_approval_policy_v3019 WHERE id=1) AS mode,(SELECT COUNT(*) FROM lab_proposals_v3019) AS proposals,(SELECT COUNT(*) FROM lab_proposal_outbox_v3019) AS outbox");
  expect(verify,{tables:7,realm:'STAGING_CANDIDATE',mode:'AUTOMATIC',proposals:0,outbox:0});
