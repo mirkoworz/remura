@@ -1,0 +1,21 @@
+import {inspect} from './budget_adapter.mjs';
+// Synthetic fixture; never admission evidence.
+function fixture(){
+ const repo="mirkoworz/remura",path=".github/workflows/remura-cloudflare-budget-daily.yml",sha="a".repeat(40),stamp="2026-11-28T16:21:08.900Z";
+ const values={REMURA_CF_ACCOUNT_QUOTA:"OK",REMURA_CF_WORKERS_USAGE:"OK",REMURA_D1_TEST_STORAGE:"OK",REMURA_D1_ACCOUNT_STORAGE:"OK",UTC_DAY:"2026-11-28; SOURCE=ADAPTIVE_GRAPHQL_ESTIMATE; NOT_EXACT_BILLING",WORKERS_UTC_DAY:"2026-11-28; SOURCE=ADAPTIVE_GRAPHQL_ESTIMATE; NOT_EXACT_BILLING",D1_ACCOUNT_SOURCE:"GET_METADATA_ONLY; NOT_EXACT_BILLING",REMURA_BUDGET_REPORT:"GENERATED_NO_SECRETS",WORKERS_ACCOUNT_REQUESTS_ESTIMATE:123,D1_ACCOUNT_ROWS_READ_ESTIMATE:234,D1_ACCOUNT_ROWS_WRITTEN_ESTIMATE:12,D1_ACCOUNT_STORAGE_BYTES:500000,D1_ACCOUNT_LARGEST_DB_BYTES:400000,REMURA_D1_TEST_STORAGE_BYTES:300000,D1_ACCOUNT_DATABASE_COUNT:3,WORKERS_FREE_DAILY_REQUEST_LIMIT:100000,D1_FREE_READ_LIMIT:5000000,D1_FREE_WRITE_LIMIT:100000,D1_ACCOUNT_FREE_STORAGE_LIMIT_BYTES:5000000000,D1_ACCOUNT_FREE_SINGLE_DB_LIMIT_BYTES:500000000,REMURA_D1_TEST_STORAGE_LIMIT_BYTES:500000000,D1_ACCOUNT_FREE_DB_COUNT_LIMIT:10,REMURA_DAILY_BUDGET:"READ_ONLY_COMPLETE"};
+ return {run:{id:1001,repository:{full_name:repo},head_repository:{full_name:repo},workflow_id:417134780,path,head_branch:"main",event:"schedule",run_attempt:1,status:"completed",conclusion:"success",head_sha:sha,run_started_at:"2026-11-28T16:21:03Z",updated_at:"2026-11-28T16:21:17Z"},job:{id:2001,run_id:1001,name:"budget-readonly",status:"completed",conclusion:"success",steps:[{name:"Read-only Cloudflare daily quotas and generate safe GitHub summary",status:"completed",conclusion:"success"}]},workflow:{sha:"3388b464d8e4f9cd070ef8d047cd92cee32bb84c",ref:sha,path},log:Object.entries(values).map(([k,v])=>stamp+" "+k+"="+v).join("\n")+"\n"};
+}
+function suite(){
+ const now=Date.parse("2026-11-28T16:25:00Z"),normal=inspect(fixture(),now);let n=0;
+ const check=(name,ok)=>{if(!ok)throw Error("FAIL "+name);n++};
+ check("normalized",normal.report?.metrics.workers===123&&normal.report?.metrics.d1_reads===234);
+ check("fresh diagnostic",normal.metrics_status==="BELOW_80_FRESH_ESTIMATE_ONLY"&&!normal.live_authorized&&normal.monitor_calls_reserved===0);
+ check("oracle missing",normal.oracle_shared_budget==="UNKNOWN_NOT_CONNECTED");
+ check("observability missing",normal.observability==="UNKNOWN_NOT_MEASURED");
+ for(const [name,mut] of [["repo",e=>e.run.repository.full_name="other/repo"],["fork",e=>e.run.head_repository.full_name="other/repo"],["workflow",e=>e.run.workflow_id=1],["branch",e=>e.run.head_branch="lab"],["event",e=>e.run.event="push"],["rerun",e=>e.run.run_attempt=2],["failed",e=>e.run.conclusion="failure"],["pin",e=>e.workflow.sha="bad"],["ref",e=>e.workflow.ref="bad"],["job",e=>e.job.run_id=1],["step",e=>e.job.steps=[]],["missing",e=>e.log=e.log.replace("WORKERS_ACCOUNT_REQUESTS_ESTIMATE=123","OTHER=123")],["duplicate",e=>e.log+=e.log.split("\n").find(l=>l.includes("WORKERS_ACCOUNT_REQUESTS_ESTIMATE=123"))+"\n"],["bad limit",e=>e.log=e.log.replace("D1_FREE_READ_LIMIT=5000000","D1_FREE_READ_LIMIT=1")],["wrong day",e=>e.log=e.log.replace("WORKERS_UTC_DAY=2026-11-28","WORKERS_UTC_DAY=2026-11-27")],["critical",e=>e.log=e.log.replace("REMURA_CF_ACCOUNT_QUOTA=OK","REMURA_CF_ACCOUNT_QUOTA=CRITICAL")],["threshold",e=>e.log=e.log.replace("WORKERS_ACCOUNT_REQUESTS_ESTIMATE=123","WORKERS_ACCOUNT_REQUESTS_ESTIMATE=80000")],["completion",e=>e.log=e.log.replace("REMURA_DAILY_BUDGET=READ_ONLY_COMPLETE","REMURA_DAILY_BUDGET=INCOMPLETE")],["storage",e=>e.log=e.log.replace("D1_ACCOUNT_LARGEST_DB_BYTES=400000","D1_ACCOUNT_LARGEST_DB_BYTES=1")],["ambiguous source",e=>e.log+="2026-11-28T16:21:08.900Z UTC_DAY=UNKNOWN\n"],["invalid integer",e=>e.log=e.log.replace("WORKERS_ACCOUNT_REQUESTS_ESTIMATE=123","WORKERS_ACCOUNT_REQUESTS_ESTIMATE=-1")]]){const e=fixture();mut(e);const x=inspect(e,now);check(name,x.metrics_status==="STOP"&&!x.live_authorized)}
+ check("future",inspect(fixture(),Date.parse("2026-11-28T16:20:00Z")).metrics_status==="STOP");
+ check("stale",inspect(fixture(),Date.parse("2026-11-28T17:00:00Z")).metrics_status==="STOP");
+ check("next day",inspect(fixture(),Date.parse("2026-11-29T07:05:00Z")).metrics_status==="STOP");
+ return n;
+}
+console.log('PASS '+suite()+' offline cases');

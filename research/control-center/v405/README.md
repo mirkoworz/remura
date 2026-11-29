@@ -1,0 +1,6 @@
+# REMURA V40.5 — offline budget adapter
+29/11/2026 Europe/Rome. No network in module, no workflow changes, no execution admission.
+Trusted caller must retrieve latest DAILY run (never bypass a newer incomplete or failed run), its associated job/log and actual workflow blob at exact run head SHA through authenticated GitHub. Pass ref and path with blob SHA. Checks consistency, not cryptographic authentication. Arbitrary pasted JSON cannot prove provenance. Changed workflow pin requires review. Only estimates, not billing. Fixture entirely synthetic. No raw real logs published.
+Output matches Python V40.5 report schema; JavaScript diagnostic equivalent always returns live_authorized=false. Existing MONITOR environment and variables remain unchanged. No reservation. Integration with Python gate or runtime workflow still pending.
+Oracle interface contract: private authoritative producer, current UTC day, fresh counter snapshot and remaining GraphQL/GET quota, free plan evidence, storage and STOP checks. A future shared atomic reservation must bound D1 SELECT rows independently of HTTP count and coordinate concurrent Oracle consumers. Unknown evidence denies admission. Observability and billing remain unverified. No Oracle access or timer changes.
+Test: node research/control-center/v405/test_budget_adapter.mjs. No dependencies.
