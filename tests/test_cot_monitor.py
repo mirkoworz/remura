@@ -89,6 +89,21 @@ class TestCftcMonitor(unittest.TestCase):
         try:self.assertEqual(db.execute("SELECT count(*) FROM cot_reports").fetchone()[0],14)
         finally:db.close()
 
+    def test_v536_preserves_archive_beyond_request_window(self):
+        old=dt.datetime(2024,1,5,21,0,tzinfo=UTC)
+        cot.collect_once(self.path,old,lambda ds,now:rows(ds,date="2024-01-02"))
+        def snapshot():
+            db=connect(self.path)
+            try:
+                return tuple(db.execute("SELECT * FROM "+table+" WHERE report_date=? ORDER BY dataset,code",("2024-01-02",)).fetchall() for table in ("cot_reports","cot_first_seen"))
+            finally:db.close()
+        before=snapshot()
+        self.assertEqual(tuple(map(len,before)),(14,14))
+        self.assertEqual(cot.collect_once(self.path,NOW,lambda ds,now:rows(ds))["errors"],{})
+        self.assertEqual(snapshot(),before)
+        self.assertEqual(cot.collect_once(self.path,NOW,lambda ds,now:rows(ds))["errors"],{})
+        self.assertEqual(snapshot(),before)
+
     def test_disabled_reports_do_not_claim_monitoring_active(self):
         status=cot.public_status(self.path,False,NOW)
         self.assertEqual(status["state"],"disabled")
