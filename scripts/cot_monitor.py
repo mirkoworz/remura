@@ -34,7 +34,7 @@ DATASETS={
 }
 COMMON=("report_date_as_yyyy_mm_dd","cftc_contract_market_code","open_interest_all")
 MAX_BYTES=6_000_000
-KEEP_DAYS=420
+KEEP_DAYS=420  # Input validation window only; archive retention is unlimited.
 REQUEST_DAYS=410
 
 def build_url(dataset, now=None,host=SOURCES[0]):
@@ -115,6 +115,7 @@ def collect_once(db_path, now=None, fetch=download):
     """At most 2 official dataset requests (with one fallback host each).
 
     Leave older good records untouched when a dataset fetch fails.
+    Keep all previously stored report dates, including outside the fetch window.
     """
     now=now or utcnow()
     db=connect(db_path)
@@ -144,8 +145,8 @@ def collect_once(db_path, now=None, fetch=download):
                         [(kind,code,date,now.isoformat())
                          for (kind,code,date) in records
                          if (code,date) not in existing])
-                    db.execute("DELETE FROM cot_reports WHERE report_date < ?",
-                        ((now-dt.timedelta(days=KEEP_DAYS)).date().isoformat(),))
+                    # V53.6: the request/validation window is not a retention policy.
+                    # Never prune previously captured COT reports or first-seen records.
                 saved[dataset]=len(records)
                 set_status(db,**{"cot_"+dataset+"_last_success":now.isoformat(),
                                   "cot_"+dataset+"_state":"ok"})
