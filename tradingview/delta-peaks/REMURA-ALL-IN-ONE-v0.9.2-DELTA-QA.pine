@@ -38,9 +38,12 @@ showPrevDay = input.bool(true, "Mostra DAY precedente (massimo)")
 // deltaBar rappresenta quindi il delta stimato di una barra.
 // QA candidate is intentionally scoped to the existing FX:EURUSD M5/M1 cohort.
 // The native value stays visible as evidence; never substitute footprint or a zero.
-[deltaOpen, deltaHigh, deltaLow, qa_nativeClose] = tv.requestVolumeDelta("1", timeframe.period)
-[qa_t1, qa_o1, qa_c1, qa_v1] = request.security_lower_tf(syminfo.tickerid, "1", [time, open, close, volume], ignore_invalid_symbol=true, ignore_invalid_timeframe=true)
 bool qa_scope = chart.is_standard and ticker.standard(syminfo.main_tickerid) == "FX:EURUSD" and timeframe.isminutes and timeframe.multiplier == 5 and lowerTF == "1"
+[deltaOpen, deltaHigh, deltaLow, qa_nativeClose] = if qa_scope
+    tv.requestVolumeDelta("1", timeframe.period)
+else
+    [float(na), float(na), float(na), float(na)]
+[qa_t1, qa_o1, qa_c1, qa_v1] = request.security_lower_tf(syminfo.tickerid, "1", [time, open, close, volume], ignore_invalid_symbol=true, ignore_invalid_timeframe=true)
 int qa_n = array.size(qa_t1)
 bool qa_m1OK = qa_scope and not na(time_close) and time_close - time == 300000 and qa_n == 5 and array.size(qa_o1) == 5 and array.size(qa_c1) == 5 and array.size(qa_v1) == 5
 float qa_vol = 0.0
@@ -262,7 +265,7 @@ if timeframe.change("1D")
 // Nessun dato futuro: i livelli possono essere rimpiazzati da picchi piu' forti,
 // ma vengono disegnati solo dopo la chiusura della candela di origine.
 float dayAnchorPrice = dailyAnchor == "POC FOOTPRINT" ? fpPoc : hl2
-bool dayEligible = barstate.isconfirmed and not na(deltaBar) and math.abs(deltaBar) > 0 and not na(dayAnchorPrice) and (dailyMinEffort == 0 or (not na(effort) and effort >= dailyMinEffort))
+bool dayEligible = barstate.isconfirmed and qa_ready and not na(deltaBar) and math.abs(deltaBar) > 0 and not na(dayAnchorPrice) and (dailyMinEffort == 0 or (not na(effort) and effort >= dailyMinEffort))
 if dayEligible
     float candidateScore = math.abs(deltaBar)
     int insertIndex = -1
@@ -338,7 +341,7 @@ if barstate.isconfirmed and showDailyLevels
             line.set_color(previousDayLine, yIntersects ? color.white : color.gray)
 
 // RT appare solo su candela chiusa: un tocco rilevato, NON un ordine.
-plotshape(showDailyLevels and dailyRetest, title="Retest livello delta DAY", style=shape.diamond, location=location.abovebar, color=color.fuchsia, size=size.tiny, text="RT")
+plotshape(showDailyLevels and dailyRetest and qa_ok, title="Retest livello delta DAY (copertura non certificata)", style=shape.diamond, location=location.abovebar, color=color.fuchsia, size=size.tiny, text="RT")
 
 // PANNELLO LIVE: aggiorna celle solo sull'ultima barra.
 var table panel = table.new(position.top_right, 2, 26, bgcolor=color.new(color.black, 15), border_width=1)
@@ -551,7 +554,7 @@ if cvd_chartOk and barstate.isconfirmed
     cvd_latestIntraCount := n
     bool good = true
     string reason = "OK"
-    if na(cvd_fxTime)
+    if na(cvd_fxTime) or na(time_close) or time_close - time != 300000
         good := false
         reason := "PREZZI_5M_ASSENTI"
     else if cvd_fxTime != time
@@ -583,7 +586,7 @@ if cvd_chartOk and barstate.isconfirmed
             float o = array.get(cvd_o1, i)
             float c = array.get(cvd_c1, i)
             float v = array.get(cvd_v1, i)
-            if tm != cvd_fxTime + i * 60000
+            if na(tm) or tm != cvd_fxTime + i * 60000
                 good := false
                 reason := "ORARIO_1M_NON_CONTIGUO"
                 break
@@ -737,17 +740,30 @@ plot(qa_m1OK ? qa_vol : na, "QA VOLUME M1", display=display.data_window)
 plot(qa_repeat, "QA RIPETIZIONI DELTA", display=display.data_window)
 plot(qa_ok ? 1 : 0, "QA DELTA VALIDATO", display=display.data_window)
 plot(qa_ready ? 1 : 0, "QA LOOKBACK PRONTO", display=display.data_window)
+var int qa_lastN = na
+var float qa_lastNative = na
+var bool qa_lastM1OK = false
+var bool qa_lastOK = false
+var bool qa_lastReady = false
+var string qa_lastReason = "ATTESA CHIUSURA"
+if barstate.isconfirmed
+    qa_lastN := qa_n
+    qa_lastNative := qa_nativeClose
+    qa_lastM1OK := qa_m1OK
+    qa_lastOK := qa_ok
+    qa_lastReady := qa_ready
+    qa_lastReason := qa_reason
 var table qa_panel = table.new(position.bottom_center, 2, 6, border_width=1)
 if barstate.islast
     table.cell(qa_panel, 0, 0, "REMURA DELTA QA", text_color=color.white, bgcolor=color.new(color.blue,50))
     table.cell(qa_panel, 1, 0, "v0.9.2 | SCI-A57.3", text_color=color.white, bgcolor=color.new(color.blue,50))
-    table.cell(qa_panel, 0, 1, "M1 / 5", text_color=color.white)
-    table.cell(qa_panel, 1, 1, str.tostring(qa_n) + " / 5", text_color=qa_m1OK ? color.lime : color.orange)
+    table.cell(qa_panel, 0, 1, "M1 / 5 ULTIMA CHIUSA", text_color=color.white)
+    table.cell(qa_panel, 1, 1, str.tostring(qa_lastN) + " / 5", text_color=qa_lastM1OK ? color.lime : color.orange)
     table.cell(qa_panel, 0, 2, "DELTA NATIVO", text_color=color.white)
-    table.cell(qa_panel, 1, 2, str.tostring(qa_nativeClose), text_color=color.yellow)
+    table.cell(qa_panel, 1, 2, str.tostring(qa_lastNative), text_color=color.yellow)
     table.cell(qa_panel, 0, 3, "QUALITA'", text_color=color.white)
-    table.cell(qa_panel, 1, 3, qa_reason, text_color=qa_ok ? color.lime : color.orange)
+    table.cell(qa_panel, 1, 3, qa_lastReason, text_color=qa_lastOK ? color.lime : color.orange)
     table.cell(qa_panel, 0, 4, "ER / DAY", text_color=color.white)
-    table.cell(qa_panel, 1, 4, qa_ready ? "LOOKBACK OK" : "ATTESA / N/D", text_color=qa_ready ? color.lime : color.orange)
+    table.cell(qa_panel, 1, 4, qa_lastReady ? "LOOKBACK OK" : "ATTESA / N/D", text_color=qa_lastReady ? color.lime : color.orange)
     table.cell(qa_panel, 0, 5, "LIVELLI", text_color=color.white)
     table.cell(qa_panel, 1, 5, "COPERTURA NON CERTIFICATA | NO WEBHOOK", text_color=color.yellow)
