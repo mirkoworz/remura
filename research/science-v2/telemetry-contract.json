@@ -1,0 +1,111 @@
+{
+  "project": "REMURA",
+  "version": "SCI-A57.5",
+  "preparedItaly": "2026-12-05T15:57:52+01:00",
+  "status": "REVIEW_ONLY_NOT_DEPLOYED",
+  "schema": "remura.tv.flow.science.v2",
+  "sender": {
+    "pine": "0.9.4-science-v2",
+    "commit": "be64219ea4e153d016dadabab4e400a2afe7017d",
+    "blob": "8dc31529bd6eecae9acbd7fe6bbc069c2fc953c7",
+    "scope": "FX:EURUSD standard M5 / M1 only",
+    "disabledDefault": true,
+    "emit": "one realtime confirmed close; BAR_EVENT for peak/ER/day action/retest or confirmed price/CVD pivot, HEARTBEAT otherwise; not historical backfill",
+    "characterCap": 36000,
+    "providerCharacterLimit": 40960,
+    "fpRowCap": 512,
+    "fpLadderCharacterCap": 28000,
+    "m1RowCap": 16,
+    "diagnosticErrorSchema": "remura.tv.flow.science.v2.error",
+    "noSecrets": true
+  },
+  "sections": {
+    "snapshot": "all v0.9.1 snapshot fields, schema/version changed; delta_intrabar is QA-gated nullable",
+    "configuration": "all original config keys, version changed",
+    "cvd": "existing segmented M1 CVD keys, model tagged V094",
+    "clock": "UTC/NY/Rome close labels with offsets; symbol time zone/session; feed D/W/M anchor, trading day label, NY D/W anchors based on bar OPEN",
+    "chart": "chart volume, syminfo.volumetype, mintick, hl2, hlc3 and runtime bar index",
+    "delta_qa": "raw native OHLC, M1 count/validity/volume, validity/reason, repeated-value count, lookback quality, mean abs delta, peak gap/runtime state",
+    "level_state": "week/month abs max, touch counts/states",
+    "cvd_quality": "quality reason, invalid count, daily baseline/study counts, last good, previous pivot state AFTER processing",
+    "vwap_configuration": "mode, source, sigma multipliers, NY zone/rollover hour, detail option and QA threshold",
+    "vwap_day": "anchor, first observed, resets, quality, count/gap transitions, sum chart volume, mean, sigma, z, zone, six bands, prior same-anchor mean/sigma",
+    "vwap_week": "same as day",
+    "footprint_bounds": "POC/VAH/VAL lower and upper",
+    "m1": {
+      "columns": [
+        "open_ms",
+        "close_ms",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume"
+      ],
+      "statuses": [
+        "COMPLETE_ARRAY",
+        "EMPTY",
+        "SHAPE_MISMATCH",
+        "COUNT_LIMIT"
+      ],
+      "note": "COMPLETE_ARRAY means returned arrays matched, not valid M1 coverage. Require delta_qa.m1_valid and actual five rows; [] with failure status is not zero volume."
+    },
+    "footprint_detail": {
+      "columns": [
+        "price_low",
+        "price_high",
+        "buy",
+        "sell",
+        "delta",
+        "total",
+        "buy_imbalance",
+        "sell_imbalance"
+      ],
+      "statuses": [
+        "COMPLETE_ARRAY",
+        "DISABLED",
+        "UNAVAILABLE",
+        "COUNT_LIMIT",
+        "SIZE_LIMIT",
+        "ENVELOPE_SIZE_LIMIT"
+      ],
+      "note": "If not complete, rows null; preserve summary. For ENVELOPE_SIZE_LIMIT columns omitted intentionally. Never synthesize missing rows."
+    }
+  },
+  "time": {
+    "canonical": "UTC Unix integer milliseconds; display IANA Europe/Rome and America/New_York; no fixed offset. VWAP NY17 FX daily rollover 17:00 NY, week Sunday 17:00 NY, session-mode optional; calendar original levels and CVD preserved. Anchor keyed by bar open; bar closing at rollover stays in old period. Volume observed anchor not proof of entire feed coverage.",
+    "actualReceiverTimestamp": "Store receiver-side UTC received_at_ms and first durable receipt independently. Pine sent_clock_ms is not receipt, do not overwrite or align by a convenient offset.",
+    "joins": "Use only market data, COT/BPR/Futures/Funding/Contributor versions known by decision time, not report date alone; match exact symbol/feed/timeframe/version and verified price side/time."
+  },
+  "receiverRequirements": [
+    "B review existing schema/authentication/actual body caps, CPU/quotas, permissions. Do not connect existing production endpoint to v2 until approved receiver test.",
+    "Validate byte count, strict JSON (reject duplicate keys/nonfinite values), expected schema, symbol/timeframe, bar_close_ms/bar_open_ms, nested shapes, nullability and field types; reject malformed messages without silently filling.",
+    "Compute receiver configuration fingerprint from canonical configuration+vwap_configuration and source pin when known; store raw exact bytes digest, first receipt time, sender version, normalized source identity and schema separately. Pine bar_index and CVD segment_id runtime-local only.",
+    "Idempotent per source/symbol/feed/timeframe/close/configuration/version. Exact repeat no duplicate decision; same key conflicting payload preserve/quarantine, do not overwrite original. Retain v1 separately, no destructive migration.",
+    "Preserve HEARTBEAT, events, invalid and diagnostic rows; no science admission when missing/quality bad/late/unverified. Gap tracking against authorized trading calendar; no synthetic backfill.",
+    "Footprint complete arrays validate count equals reported rows, 8 values per row and finite/null types, price order, arithmetic tolerance, summary vs rows. M1 arrays validate count, 7 values, exact 5 contiguous M1 open/close in M5 window and OHLC/volume; preserve raw nulls and mismatch flags.",
+    "Store structured JSON rather than 219 SQL columns. D1 max 100 columns per query result as of official Nov 20 2026 docs. Historical 121-column candidate must be revised to bounded keyed projections or explicit JSON projection before authorized execution; join offline. No broad dumps or prior denied path bypass.",
+    "Review retention with B: verified archival copy to Oracle before any buffer retirement; no existing data deletion authorized. Track actual payload bytes, D1 row/index writes, usage and disk; no paid upgrade."
+  ],
+  "limits": {
+    "d1FreeDbBytes": 500000000,
+    "accountBytes": 5000000000,
+    "queryColumns": 100,
+    "writesPerDay": 100000,
+    "workerRequestsPerDay": 100000,
+    "oneSymbolUpperFxYear": 74880,
+    "exampleOneRowSyntheticChars": 6056,
+    "exampleAnnualRawBytes": 453473280,
+    "maxAnnualRawBytes": 2695680000,
+    "accountActualUsageVerified": false
+  },
+  "science": "No changes to frozen A54.4/A57.1 and B56.6. New cohort only after receiver validation and applicable rights. No claims of actual institutional identity, executable BID/ASK, L2, or proven edge. Prior data cannot be regenerated from revised script.",
+  "rights": "Provider permissions for external processing still unverified; disabled sender, no market data transfer or real activation in this turn.",
+  "sources": [
+    "https://www.tradingview.com/pine-script-docs/concepts/time/",
+    "https://www.tradingview.com/support/solutions/43000773947-alert-name-and-message-size-limits/",
+    "https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/",
+    "https://developers.cloudflare.com/d1/platform/limits/",
+    "https://developers.cloudflare.com/d1/platform/pricing/"
+  ]
+}
