@@ -16,7 +16,7 @@ import tempfile
 import urllib.request
 from zoneinfo import ZoneInfo
 
-VERSION = "SCI-A56.5"
+VERSION = "SCI-A56.6"
 ROOT = "https://www.cftc.gov/MarketReports/BankParticipation/"
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 CONTRACTS = {
@@ -103,14 +103,17 @@ def parse(raw, month):
         us = group(row[2:7])
         # CFTC may leave the commodity column blank or omit it with rowspan.
         non = doc.rows[i+1][:]
-        if non and not non[0]:
+        if len(non) == 8 and not non[0]:
             non.pop(0)
         if not non or non.pop(0) != "NON U.S.":
             raise ValueError("Missing non-US row")
         non = group(non)
         total = doc.rows[i+2][:]
-        while total and not total[0] and len(total)>5:
+        # Explicit blank commodity cell or rowspan; blank bank type is distinct from count.
+        if len(total) == 8 and not total[0]:
             total.pop(0)
+        if not total or total.pop(0) != "":
+            raise ValueError("Missing aggregate row: " + key)
         total = group(total)
         for k in ("long", "short"):
             if us[k]+non[k] != total[k] or total[k] > oi:
@@ -193,9 +196,9 @@ def page(bundle):
             "<title>REMURA Shark Banks</title><style>body{font:16px system-ui;background:#101820;color:#edf4fa;padding:16px;max-width:1000px;margin:auto}section{border:1px solid #354450;border-radius:12px;padding:12px;margin:12px 0}h3{font-size:15px;color:#a6c5dc}input{font:inherit;width:100%;box-sizing:border-box;padding:12px}table{border-collapse:collapse;white-space:nowrap;width:100%}td,th{padding:9px;text-align:right;border-bottom:1px solid #354450}th:first-child{text-align:left}.scroll{overflow:auto}a{color:#8ed2ff}</style>"
             "<small>"+VERSION+" · "+esc(bundle["generatedItaly"])+"</small><h1>Shark Banks</h1><p>36/38 mercati · 15 riferimenti · "
             +esc(date)+" vs "+esc(old)+"</p><p>Posizioni aggregate, anche di copertura; non segnali. Cross: gambe separate. Brent NYMEX è un proxy. "
-            "La data del report non è la data di acquisizione. Se il mese atteso non è presente, controllare il calendario CFTC.</p><p>Fonti: "+sources+"</p>"
+            "La data del report non è la data di acquisizione. Se il mese atteso non è presente, controllare il calendario CFTC.</p><p>Fonti: "+sources+"</p><p id='freshness' data-month='"+esc(current["month"])+"'>Ultimo mese acquisito: "+esc(current["month"])+"</p>"
             "<label for='q'>Cerca mercato</label><input id='q' placeholder='EURUSD, USOIL…'>"+"".join(sections)
-            +"<script>document.getElementById('q').addEventListener('input',e=>{let q=e.target.value.trim().toUpperCase();document.querySelectorAll('.market').forEach(x=>x.hidden=!x.querySelector('h2').textContent.includes(q))})</script></html>").encode()
+            +"<script>document.getElementById('q').addEventListener('input',e=>{let q=e.target.value.trim().toUpperCase();document.querySelectorAll('.market').forEach(x=>x.hidden=!x.querySelector('h2').textContent.includes(q))});const f=document.getElementById('freshness'),m=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit'}).format(new Date());if(m>f.dataset.month){f.textContent+=' · Mese corrente non ancora acquisito: consultare calendario CFTC';f.style.color='#f1c47b'}</script></html>").encode()
 
 def main():
     a = argparse.ArgumentParser()
@@ -209,9 +212,9 @@ def main():
     prev = (first-dt.timedelta(days=1)).strftime("%Y-%m")
     state = args.state_dir
     latest = state/"latest.json"
-    if latest.exists() and not args.force:
+    if latest.exists():
         old = json.loads(latest.read_text())
-        if old.get("current",{}).get("month")==month and (state/"shark-banks.html").exists():
+        if not args.force and old.get("current",{}).get("month")==month and (state/"shark-banks.html").exists():
             print("Already acquired:",month)
             return
         if old.get("current",{}).get("month","")>month:
