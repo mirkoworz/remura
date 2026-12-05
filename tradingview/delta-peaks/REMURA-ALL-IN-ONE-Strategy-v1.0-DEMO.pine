@@ -1,6 +1,6 @@
 //@version=6
-// REMURA ALL-IN-ONE Premium v0.9.1 CVD TELEMETRY PREVIEW — 14/11/2026 12:45 CET
-// OFFLINE CANDIDATE. NEW SCHEMA NOT ACCEPTED BY EXISTING WORKER. DO NOT CONNECT WEBHOOK.
+// REMURA ALL-IN-ONE STRATEGY v1.0 DEMO — 05/12/2026 07:27 CET
+// Source blob a4f9e609b01d871ee09e156156b356bffbf8fa14. Strategy Tester only; no webhook.
 // CVD D0.8 source: blob 4160994d14240ab2af5eff0c67d00c95671d7567; new feed-specific cohort.
 // Ricerca sperimentale: delta STIMATO, non ordini istituzionali osservati.
 // Nessun collegamento con la versione live di REMURA.
