@@ -1,6 +1,6 @@
 //@version=6
 // REMURA v0.9.4 SCIENCE TELEMETRY CANDIDATE — SCI-A57.5 — 05/12/2026 15:57 CET
-// OFFLINE CANDIDATE. NEW SCHEMA NOT ACCEPTED BY EXISTING WORKER. DO NOT CONNECT WEBHOOK.
+// OFFLINE CANDIDATE. SCIENCE v2 receiver, permissions and quotas not verified. Do not connect existing webhook.
 // CVD D0.8 source: blob 4160994d14240ab2af5eff0c67d00c95671d7567; new feed-specific cohort.
 // Ricerca sperimentale: delta STIMATO, non ordini istituzionali osservati.
 // Nessun collegamento con la versione live di REMURA.
@@ -734,7 +734,7 @@ if barstate.islast and showCvdPanel
     table.cell(cvdPanel, 0, 5, "PREZZO / CVD", text_color=color.white, bgcolor=color.new(color.black, 15))
     table.cell(cvdPanel, 1, 5, cvd_chartOk ? str.tostring(cvd_baseCountToday) + " / " + str.tostring(cvd_cvdCountToday) : "N/D", text_color=color.yellow, bgcolor=color.new(color.black, 15))
 
-// SCI-A57.3 QA: local visual diagnostic ONLY. No alert(), no webhook payload, no schema changes.
+// SCI-A57.3 QA diagnostics retained. SCI-A57.5 adds an isolated disabled-by-default v2 sender below.
 // ER / DAY candidates require quality plus full lookback. WEEK/MONTH update only on valid delta.
 // Existing levels and price retests may reflect incomplete period coverage; do not interpret as certified.
 plot(qa_nativeClose, "QA DELTA NATIVO GREZZO", display=display.data_window)
@@ -771,10 +771,10 @@ if barstate.islast
     table.cell(qa_panel, 0, 5, "LIVELLI", text_color=color.white)
     table.cell(qa_panel, 1, 5, "COPERTURA NON CERTIFICATA | CANDIDATO NON ATTIVO", text_color=color.yellow)
 
-// === SHARK VWAP SCI-A57.4 — 05/12/2026 15:49 CET ===
-// Local visual research only. No requests to other symbols, no alert sender.
+// === SHARK VWAP SCI-A57.5 — 05/12/2026 15:57 CET ===
+// Visual research, no requests to other symbols. Separate disabled-by-default Science v2 sender below.
 // Chart HLC3 weighted by chart volume; FX volume may be tick volume, not global execution volume.
-// Separate DAY/WEEK anchors in the symbol trading calendar, never UTC midnight by assumption.
+// Separate DAY/WEEK anchors: NY17 FX by default, optionally explicit symbol trading calendar.
 // Hide incomplete initial anchor; invalidate an anchor after a missing/negative volume bar.
 // No automatic delta/footprint substitution, no probability or institutional identity inferred.
 string swGroup = "SHARK VWAP | Premium / Discount"
@@ -1090,9 +1090,24 @@ if shouldEmit
         mRows += "]"
     // Full footprint ladder if within bounded count and message size. Never send a partial ladder as complete.
     int fpCount = 0
+    float scPocLow = na
+    float scPocHigh = na
+    float scVahLow = na
+    float scVahHigh = na
+    float scValLow = na
+    float scValHigh = na
     string fpRowsJson = "null"
     string fpRowsStatus = hasFootprint ? "DISABLED" : "UNAVAILABLE"
     if hasFootprint
+        volume_row scP = fp.poc()
+        volume_row scH = fp.vah()
+        volume_row scL = fp.val()
+        scPocLow := scP.down_price()
+        scPocHigh := scP.up_price()
+        scVahLow := scH.down_price()
+        scVahHigh := scH.up_price()
+        scValLow := scL.down_price()
+        scValHigh := scL.up_price()
         array<volume_row> fRows = fp.rows()
         fpCount := array.size(fRows)
         if scienceDetailRows
@@ -1103,7 +1118,7 @@ if shouldEmit
                 fpRowsStatus := "COMPLETE_ARRAY"
                 int frI = 0
                 for fr in fRows
-                    string frText = "[" + tvNum(fr.down_price()) + "," + tvNum(fr.up_price()) + "," + tvNum(fr.buy_volume()) + "," + tvNum(fr.sell_volume()) + "," + tvNum(fr.delta()) + "," + str.tostring(fr.has_buy_imbalance()) + "," + str.tostring(fr.has_sell_imbalance()) + "]"
+                    string frText = "[" + tvNum(fr.down_price()) + "," + tvNum(fr.up_price()) + "," + tvNum(fr.buy_volume()) + "," + tvNum(fr.sell_volume()) + "," + tvNum(fr.delta()) + "," + tvNum(fr.total_volume()) + "," + str.tostring(fr.has_buy_imbalance()) + "," + str.tostring(fr.has_sell_imbalance()) + "]"
                     if str.length(fpRowsJson) + str.length(frText) > 28000
                         fpRowsStatus := "SIZE_LIMIT"
                         fpRowsJson := "null"
@@ -1122,7 +1137,8 @@ if shouldEmit
     core += ",\"vwap_day\":" + ext_vwap_day
     core += ",\"vwap_week\":" + ext_vwap_week
     core += ",\"m1\":{\"status\":" + tvQuote(mStatus) + ",\"columns\":[\"open_ms\",\"close_ms\",\"open\",\"high\",\"low\",\"close\",\"volume\"],\"rows\":" + mRows + "}"
-    string fpTail = ",\"footprint_detail\":{\"total_rows\":" + tvInt(fpCount) + ",\"columns\":[\"price_low\",\"price_high\",\"buy\",\"sell\",\"delta\",\"buy_imbalance\",\"sell_imbalance\"],\"status\":" + tvQuote(fpRowsStatus) + ",\"rows\":" + fpRowsJson + "}}"
+    core += ",\"footprint_bounds\":{\"poc_low\":" + tvNum(scPocLow) + ",\"poc_high\":" + tvNum(scPocHigh) + ",\"vah_low\":" + tvNum(scVahLow) + ",\"vah_high\":" + tvNum(scVahHigh) + ",\"val_low\":" + tvNum(scValLow) + ",\"val_high\":" + tvNum(scValHigh) + "}"
+    string fpTail = ",\"footprint_detail\":{\"total_rows\":" + tvInt(fpCount) + ",\"columns\":[\"price_low\",\"price_high\",\"buy\",\"sell\",\"delta\",\"total\",\"buy_imbalance\",\"sell_imbalance\"],\"status\":" + tvQuote(fpRowsStatus) + ",\"rows\":" + fpRowsJson + "}}"
     string envelope = core + fpTail
     if str.length(envelope) > 36000
         envelope := core + ",\"footprint_detail\":{\"total_rows\":" + tvInt(fpCount) + ",\"status\":\"ENVELOPE_SIZE_LIMIT\",\"rows\":null}}"
