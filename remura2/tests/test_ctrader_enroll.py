@@ -32,6 +32,7 @@ class TestEnroll(unittest.TestCase):
         self.assertFalse(self.path.exists())
     def test_insecure_directory(self):
         self.path.mkdir(mode=0o755)
+        self.path.chmod(0o755)
         with self.assertRaises(PermissionError):save_private(self.path,self.values)
     def test_symlink(self):
         self.path.mkdir(mode=0o700)
