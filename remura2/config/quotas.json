@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "mode": "configured_live",
   "providers": {
     "synthetic": {
@@ -11,7 +11,11 @@
     "cftc": {
       "daily_units": 8,
       "window": "UTC calendar day"
+    },
+    "ecb": {
+      "daily_units": 3,
+      "window": "UTC calendar day"
     }
   },
-  "note": "CFTC cap is conservative local request budget, not a provider limit. No automatic retry on 429."
+  "note": "Local conservative request budgets, not provider guarantees. No automatic retry on 429."
 }
