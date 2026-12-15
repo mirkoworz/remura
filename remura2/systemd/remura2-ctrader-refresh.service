@@ -1,0 +1,13 @@
+[Unit]
+Description=REMURA 2.0 cTrader OAuth token rotation
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/srv/remura2
+ExecStart=/usr/bin/python3 -m collectors.ctrader_refresh
+TimeoutStartSec=90
+UMask=0077
