@@ -8,5 +8,6 @@ User=sentinelx
 Group=sentinelx
 WorkingDirectory=/srv/remura2
 ExecStart=/usr/bin/python3 -m collectors.ecb_fx --root /srv/remura2 --run-id scheduled-ecb
+ExecStartPost=/usr/bin/python3 -m engine.fx_status --root /srv/remura2
 TimeoutStartSec=60
 UMask=0077
