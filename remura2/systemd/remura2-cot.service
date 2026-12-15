@@ -1,0 +1,13 @@
+[Unit]
+Description=REMURA 2.0 CFTC COT public collector
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/srv/remura2
+ExecStart=/usr/bin/python3 -m collectors.cot_live --root /srv/remura2 --run-id scheduled-cot
+TimeoutStartSec=90
+UMask=0077
