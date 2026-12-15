@@ -1,0 +1,10 @@
+[Unit]
+Description=REMURA 2.0 read-only COT quality export
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/srv/remura2
+ExecStart=/usr/bin/python3 -m engine.cot_status --root /srv/remura2
+TimeoutStartSec=30
+UMask=0077
