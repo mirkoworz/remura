@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "mode": "configured_live",
   "providers": {
     "synthetic": {
@@ -15,7 +15,11 @@
     "ecb": {
       "daily_units": 3,
       "window": "UTC calendar day"
+    },
+    "bitstamp": {
+      "daily_units": 4,
+      "window": "UTC calendar day"
     }
   },
-  "note": "Local conservative request budgets, not provider guarantees. No automatic retry on 429."
+  "note": "Local conservative request budgets, not provider guarantees. Bitstamp pilot: private personal research, no redistribution. No automatic retry on 429."
 }
