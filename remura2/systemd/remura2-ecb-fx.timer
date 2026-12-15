@@ -1,0 +1,9 @@
+[Unit]
+Description=REMURA daily ECB FX reference acquisition
+[Timer]
+OnCalendar=Mon..Fri *-*-* 17:30:00 Europe/Rome
+Persistent=true
+AccuracySec=1min
+Unit=remura2-ecb-fx.service
+[Install]
+WantedBy=timers.target
