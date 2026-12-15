@@ -1,0 +1,10 @@
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const {net,minmax,percentile,validate}=require('./app.js');
+const fixture=()=>({schema:'remura.cot.snapshot.v1',kind:'historical_real',generated_at:'2026-01-03T00:00:00Z',rows:[{source:'cftc',synthetic:false,instrument:'099741',series:'cot_tff',report_date:'2026-01-01',market_name:'TEST ONLY',open_interest:100,positions:{asset_mgr_positions_long:40,asset_mgr_positions_short:20,lev_money_positions_long:20,lev_money_positions_short:40},available_at:'2026-01-02T00:00:00Z',received_at:'2026-01-02T00:00:00Z',revision:0}]});
+test('net positive',()=>assert.equal(net(40,20,100),20));
+test('net negative',()=>assert.equal(net(20,40,100),-20));
+test('minmax',()=>assert.equal(minmax([1,3,2]),50));
+test('constant undefined',()=>assert.equal(minmax([2,2]),null));
+test('percentile tie',()=>assert.equal(percentile([1,2,2]),100));
+test('valid test fixture',()=>assert.equal(validate(fixture()).rows.length,1));
+for(const [name,mutate] of [['synthetic',x=>x.rows[0].synthetic=true],['duplicate',x=>x.rows.push(x.rows[0])],['zero oi',x=>x.rows[0].open_interest=0],['chronology',x=>x.rows[0].available_at='2000-01-01T00:00:00Z'],['source',x=>x.rows[0].source='other'],['position',x=>x.rows[0].positions.asset_mgr_positions_long=101]])test('reject '+name,()=>{const x=fixture();mutate(x);assert.throws(()=>validate(x))});
+if(process.env.REMURA_COT_TEST_SNAPSHOT)test('actual snapshot 112 rows, 14 markets, eight per market',()=>{const d=validate(JSON.parse(fs.readFileSync(process.env.REMURA_COT_TEST_SNAPSHOT,'utf8')));assert.equal(d.rows.length,112);const m=new Map();for(const r of d.rows){const k=r.series+':'+r.instrument;m.set(k,(m.get(k)||0)+1)}assert.equal(m.size,14);assert.ok([...m.values()].every(n=>n===8))});
