@@ -1,0 +1,12 @@
+[Unit]
+Description=REMURA 2.0 private Bitstamp EURUSD M15 pilot
+Wants=network-online.target
+After=network-online.target
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/srv/remura2
+ExecStart=/usr/bin/python3 -m collectors.bitstamp_m15 --root /srv/remura2 --run-id scheduled-auto
+TimeoutStartSec=60
+UMask=0077
