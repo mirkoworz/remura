@@ -14,7 +14,7 @@ def select_symbol(payload,aid):
     if len(matches)!=1:raise ProbeError("eurusd_missing_or_ambiguous")
     return integer(matches[0]["symbolId"])
 
-def market_request(sock,stream,kind,payload):
+def market_request(sock,stream,kind,payload,early=None):
     expected={2102:2103,2114:2115,2127:2128}[kind]
     ident=uuid.uuid4().hex
     sock.settimeout(8)
@@ -23,28 +23,42 @@ def market_request(sock,stream,kind,payload):
     for _ in range(500):
         m=stream.receive(deadline);k=m["payloadType"]
         if k in ERRORS or k==2164:raise ProbeError("market_request_error_"+str(k))
+        if k==2131 and early is not None:
+            if len(early)>=500:raise ProbeError("too_many_early_events")
+            early.append(m)
         if k==expected and m.get("clientMsgId")==ident:
             if not isinstance(m.get("payload"),dict):raise ProbeError("invalid_market_response")
             return m["payload"]
     raise ProbeError("response_missing")
 
-def sample(sock,stream,aid,sid):
-    deadline=time.monotonic()+6
-    counts={"events":0,"bid_events":0,"ask_events":0,"timestamp_events":0}
-    while time.monotonic()<deadline and counts["events"]<1000:
-        try:m=stream.receive(deadline)
-        except TimeoutError:break
+def sample(sock,stream,aid,sid,early=(),duration=45,clock=time.monotonic):
+    deadline=clock()+duration
+    heartbeat=clock()+8
+    counts={"events":0,"bid_events":0,"ask_events":0,"timestamp_events":0,
+            "early_events":0,"post_ack_events":0,"heartbeats_sent":0}
+    def record(m,before_ack=False):
         k=m["payloadType"]
         if k in ERRORS or k==2164:raise ProbeError("spot_stream_error_"+str(k))
-        if k!=2131:continue
+        if k!=2131:return
         p=m["payload"]
-        if integer(p["ctidTraderAccountId"])!=aid or integer(p["symbolId"])!=sid:continue
-        if p.get("bid") is None and p.get("ask") is None:continue
+        if integer(p["ctidTraderAccountId"])!=aid or integer(p["symbolId"])!=sid:return
+        if p.get("bid") is None and p.get("ask") is None:return
         q=decode_spot(p)
         counts["events"]+=1
         counts["bid_events"]+=int(q["bid"] is not None)
         counts["ask_events"]+=int(q["ask"] is not None)
         counts["timestamp_events"]+=int(q["source_timestamp_raw"] is not None)
+        counts["early_events" if before_ack else "post_ack_events"]+=1
+    for m in early:record(m,True)
+    while clock()<deadline and counts["events"]<10000:
+        if clock()>=heartbeat:
+            sock.settimeout(3)
+            sock.sendall(frame({"payloadType":51,"payload":{}}))
+            counts["heartbeats_sent"]+=1
+            heartbeat=clock()+8
+        try:m=stream.receive(min(deadline,heartbeat))
+        except TimeoutError:continue
+        record(m)
     return counts
 
 def main():
@@ -67,10 +81,12 @@ def main():
                 print("Conto FP Trading autenticato",flush=True)
                 sid=select_symbol(market_request(sock,stream,2114,{"ctidTraderAccountId":aid,"includeArchivedSymbols":False}),aid)
                 print("EURUSD identificato",flush=True)
-                p=market_request(sock,stream,2127,{"ctidTraderAccountId":aid,"symbolId":[sid],"subscribeToSpotTimestamp":True})
+                early=[]
+                p=market_request(sock,stream,2127,{"ctidTraderAccountId":aid,"symbolId":[sid],"subscribeToSpotTimestamp":True},early=early)
                 if integer(p["ctidTraderAccountId"])!=aid:raise ProbeError("account_mismatch")
-                counts=sample(sock,stream,aid,sid)
-                print(json.dumps({"broker":"FP Trading","environment":"live","symbol":"EURUSD","scope":"accounts","subscription_ack":True,**counts,"stream_updates_observed":counts["events"]>1,"status":"bid_ask_observed" if counts["bid_events"] and counts["ask_events"] else "incomplete_sample"},indent=2))
+                print("Sottoscrizione accettata: osservazione fino a 45 secondi",flush=True)
+                counts=sample(sock,stream,aid,sid,early=early)
+                print(json.dumps({"broker":"FP Trading","environment":"live","symbol":"EURUSD","scope":"accounts","subscription_ack":True,**counts,"multiple_post_ack_events":counts["post_ack_events"]>1,"status":"bid_ask_observed" if counts["bid_events"] and counts["ask_events"] else "incomplete_sample"},indent=2))
                 return 0 if counts["bid_events"] and counts["ask_events"] else 1
     except ProbeError as e:
         print("Test non completato:",str(e),file=sys.stderr);return 1
