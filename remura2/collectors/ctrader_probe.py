@@ -3,7 +3,7 @@ import getpass
 import json
 import socket
 import ssl
-import struct
+import codecs
 import sys
 import time
 import uuid
@@ -15,45 +15,65 @@ MAX_FRAME=4*1024*1024
 REQUESTS={2100:2101,2149:2150}
 ERRORS={50,2142,2147,2148}
 
+class ProbeError(RuntimeError):
+    """Fixed diagnostic codes only; no raw server response."""
+
 def frame(message):
     raw=json.dumps(message,separators=(",",":"),allow_nan=False).encode("utf-8")
-    if not 0<len(raw)<=MAX_FRAME: raise ValueError("invalid frame length")
-    return struct.pack("!I",len(raw))+raw
+    if not 0<len(raw)<=MAX_FRAME: raise ValueError("invalid outbound size")
+    return raw+b"\n"
 
-def read_exact(sock,size,deadline):
-    chunks=bytearray()
-    while len(chunks)<size:
-        remaining=deadline-time.monotonic()
-        if remaining<=0:raise TimeoutError("response deadline")
-        sock.settimeout(remaining)
-        part=sock.recv(size-len(chunks))
-        if not part:raise ConnectionError("closed stream")
-        chunks.extend(part)
-    return bytes(chunks)
+class JsonStream:
+    """JSON/TLS stream with bounded incremental decoding; retains coalesced objects."""
+    def __init__(self,sock):
+        self.sock=sock
+        self.decoder=json.JSONDecoder()
+        self.utf8=codecs.getincrementaldecoder("utf-8")()
+        self.pending=""
+    def receive(self,deadline):
+        while True:
+            if time.monotonic()>=deadline:raise TimeoutError("response deadline")
+            self.pending=self.pending.lstrip()
+            if self.pending and not self.pending.startswith("{"):
+                raise ProbeError("invalid_json_envelope")
+            if self.pending:
+                try:obj,end=self.decoder.raw_decode(self.pending)
+                except json.JSONDecodeError:pass
+                else:
+                    self.pending=self.pending[end:]
+                    if not isinstance(obj,dict) or type(obj.get("payloadType")) is not int:
+                        raise ProbeError("invalid_message_type")
+                    return obj
+            self.sock.settimeout(max(0.001,deadline-time.monotonic()))
+            part=self.sock.recv(16384)
+            if not part:raise ConnectionError("closed stream")
+            self.pending+=self.utf8.decode(part)
+            if len(self.pending.encode("utf-8"))>MAX_FRAME:
+                raise ProbeError("response_too_large")
 
-def receive(sock,deadline):
-    n=struct.unpack("!I",read_exact(sock,4,deadline))[0]
-    if not 0<n<=MAX_FRAME:raise ValueError("invalid inbound frame")
-    obj=json.loads(read_exact(sock,n,deadline))
-    if not isinstance(obj,dict) or type(obj.get("payloadType")) is not int:
-        raise ValueError("invalid envelope")
-    return obj
-
-def request(sock,kind,payload):
+def request(sock,kind,payload,stream):
     expected=REQUESTS[kind]
     ident=uuid.uuid4().hex
     sock.settimeout(8)
     sock.sendall(frame({"clientMsgId":ident,"payloadType":kind,"payload":payload}))
     deadline=time.monotonic()+8
     for _ in range(100):
-        m=receive(sock,deadline)
+        m=stream.receive(deadline)
         k=m["payloadType"]
         if k in ERRORS:
-            # Never log server payload: it may contain account info or credentials.
-            raise RuntimeError("API error message type "+str(k))
+            p=m.get("payload")
+            code=p.get("errorCode") if isinstance(p,dict) else None
+            # Only known constant codes are printed; never arbitrary provider strings.
+            known={"INVALID_REQUEST","INVALID_TOKEN","INVALID_ACCESS_TOKEN","CH_CLIENT_NOT_AUTHENTICATED",
+                   "CH_CLIENT_AUTH_FAILURE","CH_ACCESS_TOKEN_INVALID","CH_ACCESS_TOKEN_EXPIRED",
+                   "CH_ACCESS_TOKEN_INVALIDATED","CH_ACCOUNT_AUTH_FAILURE","CH_CLIENT_ALREADY_AUTHENTICATED",
+                   "REQUEST_FREQUENCY_EXCEEDED","BLOCKED_PAYLOAD_TYPE","TIMEOUT","ACCESS_DENIED",
+                   "AUTHENTICATION_ERROR","INVALID_CLIENT_ID","INVALID_CLIENT_SECRET"}
+            label=code if isinstance(code,str) and code in known else "not_classified"
+            raise ProbeError("api_message_"+str(k)+"_"+label)
         if k==expected and m.get("clientMsgId")==ident:
             p=m.get("payload",{})
-            if not isinstance(p,dict):raise ValueError("invalid response payload")
+            if not isinstance(p,dict):raise ProbeError("invalid_response_payload")
             return p
     raise TimeoutError("response missing")
 
@@ -67,7 +87,7 @@ def integer(value):
 def summarize_accounts(payload):
     scope=payload.get("permissionScope")
     if type(scope) is bool or scope not in (0,"0","SCOPE_VIEW"):
-        raise ValueError("view-only scope not confirmed")
+        raise ProbeError("view_scope_missing" if scope is None else "view_scope_not_confirmed")
     accounts=payload.get("ctidTraderAccount",[])
     if not isinstance(accounts,list) or len(accounts)>1000:raise ValueError("invalid account list")
     result=[];seen=set()
@@ -102,9 +122,16 @@ def discover(env,client_id,secret,token):
     host=ENDPOINTS[env]
     with socket.create_connection((host,5036),timeout=8) as raw:
         with ssl.create_default_context().wrap_socket(raw,server_hostname=host) as sock:
-            request(sock,2100,{"clientId":client_id,"clientSecret":secret})
+            stream=JsonStream(sock)
+            print("TLS OK",flush=True)
+            print("Fase: autenticazione applicazione",flush=True)
+            request(sock,2100,{"clientId":client_id,"clientSecret":secret},stream)
+            print("Applicazione autenticata",flush=True)
             time.sleep(1)
-            return summarize_accounts(request(sock,2149,{"accessToken":token}))
+            print("Fase: elenco account autorizzati",flush=True)
+            payload=request(sock,2149,{"accessToken":token},stream)
+            print("Risposta account ricevuta",flush=True)
+            return summarize_accounts(payload)
 
 def main():
     import argparse
@@ -117,8 +144,12 @@ def main():
         client_id=getpass.getpass("Client ID: ").strip()
         secret=getpass.getpass("New Client Secret: ").strip()
         token=getpass.getpass("Access token (Account info): ").strip()
-        if not all(0<len(x)<=4096 for x in (client_id,secret,token)):raise ValueError("missing credential")
+        if not all(0<len(x)<=4096 for x in (client_id,secret,token)):raise ProbeError("missing_or_invalid_length_credential")
+        if any(any(c.isspace() for c in x) for x in (client_id,secret,token)):raise ProbeError("credential_contains_internal_whitespace")
         print(json.dumps(discover(a.environment,client_id,secret,token),ensure_ascii=False,indent=2))
+    except ProbeError as e:
+        print("Discovery not completed:",str(e),file=sys.stderr)
+        return 1
     except (OSError,ValueError,TypeError,KeyError,RuntimeError) as e:
         print("Discovery not completed:",type(e).__name__,file=sys.stderr)
         return 1
