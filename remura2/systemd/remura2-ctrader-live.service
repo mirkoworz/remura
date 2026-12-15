@@ -1,0 +1,19 @@
+[Unit]
+Description=REMURA 2.0 FP Trading EURUSD private quote collector
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/srv/remura2
+ExecStart=/usr/bin/python3 -m collectors.ctrader_live
+Restart=on-failure
+RestartSec=180
+RestartPreventExitStatus=78
+TimeoutStopSec=30
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
