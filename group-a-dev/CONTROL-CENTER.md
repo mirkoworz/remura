@@ -1,0 +1,10 @@
+# REMURA Control Center — Gruppo A — A-R2-NEW.001
+15 dicembre 2026, 22:19 CET (esecuzione scientifica).
+Stato: modulo quality.py programmato, collaudato con 12 test sintetici, presente su Oracle e GitHub, eseguito manualmente su database reale in sola lettura. Non schedulato. Nessun segnale, probabilità o vantaggio validato.
+- Risultati preliminari: audit descrittivo di copertura, qualità temporale, Bid/Ask parziali, spread nello stesso evento, gap e sequenza; conteggi e dati privati restano su Oracle. Nessuna pubblicazione raw.
+- Risultati validati: comportamento software sui 12 casi sintetici; non validazione finanziaria.
+- Ipotesi: H1 anomalia frequenza aggiornamenti/spread e successivo movimento rispetto a baseline prezzo; H2 COT netto/variazione/OI e contesto intraday; H3 Effort versus Result con volume appropriato. Nessuna ipotesi finanziaria respinta o confermata.
+- Interpretazioni escluse: tick come volume eseguito, Bid/Ask come ordini aggressivi, feed broker come mercato globale, percentili con storico insufficiente.
+- Roadmap: COT e as-of/revisioni, spread e tick, microstruttura, assorbimento/accumulo/distribuzione, Wyckoff, VWAP con volume reale (proxy separati), CVD autentico quando disponibile, COT+intraday, confronto broker, Asia/Londra/NY con DST, L2 locale, multifonte, ML leggero solo a campione sufficiente, walk-forward con costi e Shark Score validato. Preservare confronto price-only vs feature e comune popolazione, astensioni, finestre 1/4/24h come candidati storici, test cronologico con purge/embargo, dipendenza temporale e correzione confronti multipli. 
+- Prossimo: implementare aggregazioni M15 causali da tick chiusi con TTL esplicito, buchi/snapshot/reconnect separati e nessun CVD fittizio; aggiungere adapter COT latest eligible revision per cutoff e normalizzazione OI, storico ufficiale coordinato con B; fissare protocollo price-only vs microstruttura prima degli outcome.
+- Ramo indipendente, zero nuove richieste provider, nessun servizio, nessun costo nuovo deliberato. Sito Control Center del Gruppo C non modificato: questo è handoff per integrazione autorizzata, non dashboard live.
