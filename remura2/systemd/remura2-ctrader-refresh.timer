@@ -1,0 +1,11 @@
+[Unit]
+Description=REMURA cTrader token rotation twice monthly
+
+[Timer]
+OnCalendar=*-*-01,15 05:45:00 Europe/Rome
+Persistent=true
+AccuracySec=1min
+Unit=remura2-ctrader-refresh.service
+
+[Install]
+WantedBy=timers.target
