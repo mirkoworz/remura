@@ -1,0 +1,25 @@
+[Unit]
+Description=REMURA COT release calendar through 2027
+
+[Timer]
+# Source: https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm
+# Tentative official dates as checked 2026-12-15. Refresh before 2028.
+OnCalendar=2026-12-16,18,23,30 22:10:00 Europe/Rome
+OnCalendar=2027-01-04,06,08,13,15,20,22,27,29 22:10:00 Europe/Rome
+OnCalendar=2027-02-03,05,10,12,17,19,24,26 22:10:00 Europe/Rome
+OnCalendar=2027-03-03,05,10,12,17,19,24,26,31 22:10:00 Europe/Rome
+OnCalendar=2027-04-02,07,09,14,16,21,23,28,30 22:10:00 Europe/Rome
+OnCalendar=2027-05-05,07,12,14,19,21,26,28 22:10:00 Europe/Rome
+OnCalendar=2027-06-02,04,09,11,16,21,23,25,30 22:10:00 Europe/Rome
+OnCalendar=2027-07-02,07,09,14,16,21,23,28,30 22:10:00 Europe/Rome
+OnCalendar=2027-08-04,06,11,13,18,20,25,27 22:10:00 Europe/Rome
+OnCalendar=2027-09-01,03,08,10,15,17,22,24,29 22:10:00 Europe/Rome
+OnCalendar=2027-10-01,06,08,13,15,20,22,27,29 22:10:00 Europe/Rome
+OnCalendar=2027-11-03,05,10,15,17,19,24,29 22:10:00 Europe/Rome
+OnCalendar=2027-12-01,03,08,10,15,17,22,27,29 22:10:00 Europe/Rome
+Persistent=true
+AccuracySec=1min
+Unit=remura2-cot.service
+
+[Install]
+WantedBy=timers.target
