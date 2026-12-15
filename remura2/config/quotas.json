@@ -1,12 +1,17 @@
 {
-  "version": 1,
-  "mode": "synthetic_only",
+  "version": 2,
+  "mode": "configured_live",
   "providers": {
     "synthetic": {
       "daily_units": 100,
       "window": "UTC calendar day"
     }
   },
-  "live_providers": {},
-  "note": "No live provider caps inferred. Validate provider-specific units and reset windows before integration."
+  "live_providers": {
+    "cftc": {
+      "daily_units": 8,
+      "window": "UTC calendar day"
+    }
+  },
+  "note": "CFTC cap is conservative local request budget, not a provider limit. No automatic retry on 429."
 }
