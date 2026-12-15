@@ -1,1 +1,1 @@
-REMURA synthetic test A
+REMURA synthetic test B
