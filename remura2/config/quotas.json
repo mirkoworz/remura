@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "mode": "synthetic_only",
+  "providers": {
+    "synthetic": {
+      "daily_units": 100,
+      "window": "UTC calendar day"
+    }
+  },
+  "live_providers": {},
+  "note": "No live provider caps inferred. Validate provider-specific units and reset windows before integration."
+}
