@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "mode": "configured_live",
   "providers": {
     "synthetic": {
@@ -18,6 +18,10 @@
     },
     "bitstamp": {
       "daily_units": 4,
+      "window": "UTC calendar day"
+    },
+    "ctrader_auth": {
+      "daily_units": 12,
       "window": "UTC calendar day"
     }
   },
