@@ -1,0 +1,9 @@
+[Unit]
+Description=REMURA private EURUSD M15 six-hour pilot
+[Timer]
+OnCalendar=*-*-* 00,06,12,18:05:00 UTC
+Persistent=true
+AccuracySec=1min
+Unit=remura2-bitstamp-m15.service
+[Install]
+WantedBy=timers.target
