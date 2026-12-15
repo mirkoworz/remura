@@ -1,0 +1,12 @@
+[Unit]
+Description=REMURA 2.0 ECB FX reference rates
+Wants=network-online.target
+After=network-online.target
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/srv/remura2
+ExecStart=/usr/bin/python3 -m collectors.ecb_fx --root /srv/remura2 --run-id scheduled-ecb
+TimeoutStartSec=60
+UMask=0077
