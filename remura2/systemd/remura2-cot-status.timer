@@ -1,0 +1,10 @@
+[Unit]
+Description=REMURA daily local COT freshness check
+[Timer]
+OnCalendar=*-*-* 08:00:00 Europe/Rome
+OnCalendar=*-*-* 22:30:00 Europe/Rome
+Persistent=true
+AccuracySec=1min
+Unit=remura2-cot-status.service
+[Install]
+WantedBy=timers.target
