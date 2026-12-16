@@ -1,0 +1,10 @@
+[Unit]
+Description=REMURA finite private M1 backfill planner
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/srv/remura2
+ExecStart=/usr/bin/python3 -m collectors.ctrader_backfill_plan --root /srv/remura2
+TimeoutStartSec=30
+UMask=0077
