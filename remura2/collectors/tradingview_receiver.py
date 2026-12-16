@@ -1,19 +1,28 @@
-"""R2-NEW.028: private archival receiver, loopback only; no trading or analysis."""
+"""R2-NEW.029: private archival receiver, loopback only; no trading or analysis."""
 import argparse,hashlib,hmac,json,os,re,secrets,shutil,socket,sqlite3,stat,time
 from pathlib import Path
 from contextlib import closing
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler,HTTPServer
-VERSION="R2-NEW.028"
+VERSION="R2-NEW.029"
 SCHEMA="remura-tv-2"
-MAX_BODY=16384
+NATIVE_MAX_BODY=16384
+MAX_BODY=144000
+LEGACY_CHAR_LIMIT=36000
+SCIENCE="remura.tv.flow.science.v2"
+SCIENCE_ERROR=SCIENCE+".error"
+SCIENCE_KEYS={"schema","snapshot","configuration","cvd","clock","chart","delta_qa","level_state","cvd_quality","vwap_configuration","vwap_day","vwap_week","m1","footprint_bounds","footprint_detail"}
 CAP=256*1024**2
 FLOOR=12*1024**3
 ID=re.compile(r"[A-Za-z0-9._:-]{1,128}")
 SQL="""CREATE TABLE IF NOT EXISTS alerts(
  event_id TEXT PRIMARY KEY, received_us INTEGER NOT NULL, emitted_at TEXT NOT NULL,
  alert_id TEXT NOT NULL, sha256 TEXT NOT NULL, body BLOB NOT NULL,
- synthetic INTEGER NOT NULL CHECK(synthetic IN (0,1)));"""
+ synthetic INTEGER NOT NULL CHECK(synthetic IN (0,1)));
+CREATE TABLE IF NOT EXISTS science_archive(
+ sha256 TEXT PRIMARY KEY, received_us INTEGER NOT NULL, schema_name TEXT NOT NULL,
+ symbol TEXT NOT NULL, bar_close_ms INTEGER NOT NULL, sent_clock_ms INTEGER,
+ body BLOB NOT NULL, synthetic INTEGER NOT NULL CHECK(synthetic IN (0,1)));"""
 class Reject(Exception):
     def __init__(self,status,reason):self.status=status;self.reason=reason
 def pairs(items):
@@ -27,6 +36,9 @@ def validate(raw):
     if not 0<len(raw)<=MAX_BODY:raise Reject(413,"body_size")
     try:
         x=json.loads(raw.decode("utf-8"),object_pairs_hook=pairs,parse_constant=bad_constant)
+        if isinstance(x,dict) and x.get("schema") in (SCIENCE,SCIENCE_ERROR):
+            return validate_science(x,raw)
+        if len(raw)>NATIVE_MAX_BODY:raise Reject(413,"native_body_size")
         if not isinstance(x,dict) or set(x)!={"schema","event_id","alert_id","emitted_at","payload"} or x["schema"]!=SCHEMA:raise ValueError("envelope")
         if any(not isinstance(x[k],str) or not ID.fullmatch(x[k]) for k in ("event_id","alert_id")):raise ValueError("identity")
         t=x["emitted_at"]
@@ -35,6 +47,29 @@ def validate(raw):
         # Raw bytes retained, no conversion of market values or source-time assumptions.
         return x
     except (ValueError,TypeError,KeyError,UnicodeError,RecursionError,OverflowError):raise Reject(400,"invalid_envelope") from None
+def epoch_ms(value):
+    if type(value) is not int or not 946684800000<=value<4102444800000:
+        raise ValueError("invalid epoch ms")
+    return value
+def validate_science(x,raw):
+    if len(raw.decode("utf-8"))>LEGACY_CHAR_LIMIT:raise Reject(413,"science_character_limit")
+    if x["schema"]==SCIENCE_ERROR:
+        if set(x)!={"schema","reason","symbol","bar_close_ms"} or x["reason"]!="CORE_SIZE_LIMIT" or x["symbol"]!="FX:EURUSD":
+            raise ValueError("science diagnostic envelope")
+        epoch_ms(x["bar_close_ms"])
+        return x
+    if set(x)!=SCIENCE_KEYS or any(not isinstance(x[k],dict) for k in SCIENCE_KEYS-{"schema"}):
+        raise ValueError("science envelope")
+    s=x["snapshot"]
+    if s.get("schema")!="remura.tv.flow.science.snapshot.v2":raise ValueError("snapshot schema")
+    if (s.get("source"),s.get("indicator"),s.get("version"),s.get("symbol"),s.get("feed"))!=("TRADINGVIEW_INTRABAR_ESTIMATE","REMURA_ALL_IN_ONE_PREMIUM","0.9.4-science-v2","FX:EURUSD","FX"):
+        raise ValueError("snapshot identity")
+    if s.get("confirmed") is not True or s.get("realtime") is not True or s.get("event_type") not in ("BAR_EVENT","HEARTBEAT"):
+        raise ValueError("snapshot flags")
+    if not isinstance(s.get("timeframe"),str) or not ID.fullmatch(s["timeframe"]):raise ValueError("timeframe")
+    if epoch_ms(s["bar_open_ms"])>=epoch_ms(s["bar_close_ms"]):raise ValueError("bar bounds")
+    epoch_ms(s["sent_clock_ms"])
+    return x
 def file_size(p):
     total=0
     for s in ("","-wal","-shm"):
@@ -66,6 +101,15 @@ class Archive:
         x=validate(raw);digest=hashlib.sha256(raw).hexdigest()
         with closing(self.connect()) as c:
             c.execute("BEGIN IMMEDIATE")
+            if x["schema"] in (SCIENCE,SCIENCE_ERROR):
+                previous=c.execute("SELECT body FROM science_archive WHERE sha256=?",(digest,)).fetchone()
+                if previous:
+                    if previous[0]!=raw:raise Reject(409,"digest_conflict")
+                    c.commit();return "duplicate"
+                if file_size(self.path)>=self.cap or shutil.disk_usage(self.path.parent).free<self.floor:raise Reject(507,"storage_review")
+                s=x["snapshot"] if x["schema"]==SCIENCE else x
+                c.execute("INSERT INTO science_archive VALUES(?,?,?,?,?,?,?,?)",(digest,received_us,x["schema"],s["symbol"],s["bar_close_ms"],s.get("sent_clock_ms"),raw,int(self.synthetic)))
+                c.commit();return "archived"
             old=c.execute("SELECT sha256 FROM alerts WHERE event_id=?",(x["event_id"],)).fetchone()
             if old:
                 if old[0]!=digest:raise Reject(409,"identity_conflict")
