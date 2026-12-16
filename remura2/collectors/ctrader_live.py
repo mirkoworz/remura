@@ -77,7 +77,7 @@ def flush(store,session,batch):
         c.execute("UPDATE ctrader_sessions SET ticks=ticks+? WHERE session=?",(len(batch),session))
     batch.clear()
 
-def run(store,quota,directory,seconds=0):
+def run(store,quota,directory,seconds=0,shared_m1=True):
     setup(store)
     session=uuid.uuid4().hex
     if quota.reserve("ctrader_spot",session,units=5)!="granted":
@@ -85,7 +85,7 @@ def run(store,quota,directory,seconds=0):
     generation=file_generation(directory)
     v=load_private(directory)
     if generation!=file_generation(directory):raise ProbeError("credential_changed_during_read")
-    batch=[];seq=0;outcome="session_failed";subscribed=False
+    batch=[];seq=0;outcome="session_failed";subscribed=False;shared=None
     with store.connect() as c:
         c.execute("INSERT INTO ctrader_sessions(session,source,instrument,started_us,outcome) VALUES (?,?,?,?,?)",
                   (session,SOURCE,SYMBOL,us(),"connecting"))
@@ -112,6 +112,12 @@ def run(store,quota,directory,seconds=0):
                     row=normalize(m,aid,sid,us() if received is None else received,seq+1,session,pre)
                     if row is not None:seq+=1;batch.append(row)
                 for m,received in early:record(m,True,received)
+                if shared_m1:
+                    try:
+                        from collectors.ctrader_shared_m1 import SharedM1
+                        shared=SharedM1(store,quota,aid,sid)
+                    except Exception:
+                        print("Shared M1 unavailable; live continues",flush=True)
                 now=time.monotonic();heart=now+8;next_flush=now+2;last_input=now;next_check=now+8
                 end=now+seconds if seconds else float("inf")
                 while not STOP and time.monotonic()<end:
@@ -125,14 +131,30 @@ def run(store,quota,directory,seconds=0):
                     if now-last_input>60:raise ProbeError("connection_silent")
                     if now>=heart:
                         sock.settimeout(3);sock.sendall(frame({"payloadType":51,"payload":{}}));heart=now+8
+                    if shared is not None:
+                        try:shared.poll(sock)
+                        except OSError:raise
+                        except Exception:
+                            print("Shared M1 local failure; live continues",flush=True)
+                            shared=None
                     try:m=stream.receive(min(heart,next_flush,next_check,end))
                     except TimeoutError:continue
-                    last_input=time.monotonic();record(m)
+                    last_input=time.monotonic()
+                    handled=False
+                    if shared is not None:
+                        try:handled=shared.handle(m)
+                        except Exception:
+                            print("Shared M1 result handling failure",flush=True)
+                            shared=None
+                    if not handled:record(m)
                 outcome="stopped" if STOP else "sample_complete"
     except ProbeError as e:
         outcome=str(e) if str(e) in ("storage_budget_reached","credential_rotated_reconnect","connection_silent","provider_stream_error","unexpected_price_scale","timestamp_out_of_range") else "protocol_error"
         raise
     finally:
+        if shared is not None:
+            try:shared.close()
+            except Exception:print("Shared M1 final state unresolved",flush=True)
         try:
             flush(store,session,batch)
         finally:
@@ -141,7 +163,7 @@ def run(store,quota,directory,seconds=0):
     return seq
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--seconds",type=int,default=0);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--seconds",type=int,default=0);p.add_argument("--no-shared-m1",action="store_true");a=p.parse_args()
     if not 0<=a.seconds<=300:return 2
     signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop)
     try:
@@ -152,7 +174,7 @@ def main():
             if not stat.S_ISREG(st.st_mode) or st.st_uid!=os.geteuid() or stat.S_IMODE(st.st_mode)!=0o600:
                 raise PermissionError("unsafe_lock")
             fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
-            n=run(s,QuotaManager(s,root/"config/quotas.json"),ROOT,a.seconds)
+            n=run(s,QuotaManager(s,root/"config/quotas.json"),ROOT,a.seconds,not a.no_shared_m1)
             return 0 if not a.seconds or n else 1
         finally:os.close(fd)
     except Exception as e:
