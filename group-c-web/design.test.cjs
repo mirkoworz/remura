@@ -30,6 +30,11 @@ async function runDesignTests(src){
  ids["menu-toggle"].onclick();check("menu opens",ids.sidebar.className.includes("is-open")&&ids["menu-toggle"].getAttribute("aria-expanded")==="true");ids.nav.children[1].dispatch("click");check("menu closes",!ids.sidebar.className.includes("is-open"));
  for(const [id,title] of app.pages){loc.hash="#"+id;win.dispatch("hashchange");check("route "+id,ids.heading.textContent===title&&ids.content.children.length>0&&ids.nav.children.find(a=>a.hash==="#"+id).getAttribute("aria-current")==="page")}
  loc.hash="#home";win.dispatch("hashchange");check("mobile current",ids["bottom-nav"].children[0].getAttribute("aria-current")==="page");
+ loc.hash="#control";win.dispatch("hashchange");
+ check("control coverage",ids.content.textContent.includes("560")&&ids.content.textContent.includes("14 / 14")&&ids.content.textContent.includes("7 / 7"));
+ check("control private telemetry not claimed",ids.content.textContent.includes("Telemetria privata")&&ids.content.textContent.includes("Fatturazione non verificata"));
+ check("control publisher inactive",ids.content.textContent.includes("Non attivata"));
+ loc.hash="#home";win.dispatch("hashchange");
  ids["page-find"].value="Prezzi";ids["page-find"].dispatch("keydown",{key:"Enter",preventDefault(){}});check("search navigates",loc.hash==="prezzi"||loc.hash==="#prezzi");check("suggestions",ids["page-options"].children.length===16);
  loc.hash="#home";win.dispatch("hashchange");failFx=true;await app.loadFx();check("last valid data retained on HTTP error",ids.content.textContent.includes("1.0733")&&ids.content.textContent.includes("Attenzione"));
  const rgb=h=>h.match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);const lum=h=>rgb(h).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
