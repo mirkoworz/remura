@@ -1,3 +1,14 @@
+# REMURA Control Center — Gruppo A — A-R2-NEW.004
+16 dicembre 2026, 13:21:36 CET — microstruttura scientifica.
+- Modulo microstructure.py installato, 20 nuovi test, suite 71/71, eseguito manualmente su dati reali. Nessun servizio o timer nuovo, nessuna chiamata provider aggiuntiva.
+- Finestre causali M1/M5/M15/H1 chiuse UTC; tick rate e accelerazione, spread e variazione, percorso e range midpoint, efficienza, persistenza campionata, proxy aggiornamenti/path pip. Copertura stimata prudenziale, esclusione delle discontinuità rilevate, no fill. Proxy non equivale a volume negoziato o assorbimento.
+- Esito preliminare: conteggio messaggi depth non vuoti identico a conteggio spot post-ack in tutte le finestre M1 comparabili del campione; verificato indipendentemente via SQL. Non dare doppio peso a questa feature; nessuna prova di ridondanza di tutte le altre feature depth. Imbalance e concentrazione costanti nel campione precedente. Risultati privati su Oracle.
+- Elaborazione finestre limitate con warmup; nessun replay completo della sessione necessario per i soli conteggi raw depth. Checkpoint incrementale persistente del book non ancora implementato. Limiti: commit-time ignoto, snapshot DB separati, soglie sperimentali, pochi campioni comuni, assenza di outcome e test finanziari. Nessun edge dimostrato.
+- Prossimo: protocollo preregistrato price-only vs microstruttura su finestre comuni, COT as-of con revisioni e sessioni DST, walk-forward con spread/costi, eventuale replay incrementale book e osservazione delle nuove sessioni dopo recovery. Conservare tutta la roadmap precedente.
+- Handoff di stato per Control Center; sito e rami B/C non modificati, nessun prezzo o dato grezzo pubblicato.
+
+---
+
 # REMURA Control Center — Gruppo A — A-R2-NEW.003
 16 dicembre 2026, 13:14:55 CET — replay scientifico.
 - Modulo depth_science.py implementato e installato, 21 nuovi test, suite 51/51, eseguito manualmente su dati reali. Nessun servizio o timer nuovo. Nessun costo o chiamata provider aggiuntiva.
