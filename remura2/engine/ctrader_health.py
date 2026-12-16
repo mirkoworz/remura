@@ -97,4 +97,16 @@ def main():
         "diagnostics":data,"note":"Private diagnostic only; quiet market and closure can cause stale flags. No completeness or clock accuracy guarantee. No market prices or automated restart."}
     write_atomic(path,report)
     print("ctrader health:",report["status"])
+    # Independent depth report; do not change the existing backfill health contract.
+    try:
+        from engine.ctrader_depth_health import report as depth_report
+        target=a.root/"private/ctrader-depth-health-v1.json"
+        previous=None
+        try:previous=json.loads(target.read_text())
+        except (OSError,ValueError):pass
+        write_atomic(target,depth_report(a.root,time.time_ns()//1000,previous,proc))
+        print("ctrader depth health: written")
+    except (OSError,ValueError,KeyError,TypeError,sqlite3.Error) as exc:
+        print("ctrader depth health: diagnostic error",type(exc).__name__)
+
 if __name__=="__main__":main()
