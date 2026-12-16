@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "mode": "configured_live",
   "providers": {
     "synthetic": {
@@ -27,7 +27,11 @@
     "ctrader_spot": {
       "daily_units": 120,
       "window": "UTC calendar day"
+    },
+    "ctrader_history": {
+      "daily_units": 20,
+      "window": "UTC calendar day"
     }
   },
-  "note": "Local conservative request budgets, not provider guarantees. cTrader spot: 5 request units per session; transport heartbeats excluded. No automatic retry of token refresh."
+  "note": "Local conservative request budgets, not provider guarantees. cTrader spot: 5 request units per session; transport heartbeats excluded. No automatic retry of token refresh. Historical pilot: 20 data requests/day; setup charged 5 spot units per session."
 }
