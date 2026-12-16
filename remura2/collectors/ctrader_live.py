@@ -52,6 +52,15 @@ def setup(store):
     disk_guard(store.path)
     with store.connect() as c:c.executescript(SCHEMA)
 
+def reconcile_abandoned(store):
+    """Call only while holding the existing exclusive collector lock.
+    Preserve the committed prefix; the actual end of a killed process is unknown.
+    """
+    with store.connect() as c:
+        return c.execute("""UPDATE ctrader_sessions SET outcome='interrupted'
+            WHERE source=? AND instrument=? AND ended_us IS NULL
+            AND outcome IN ('connecting','streaming')""",(SOURCE,SYMBOL)).rowcount
+
 def normalize(m,aid,sid,received_us,seq,session,early=False):
     if m.get("payloadType")!=2131:return None
     p=m["payload"]
@@ -202,6 +211,9 @@ def main():
             if not stat.S_ISREG(st.st_mode) or st.st_uid!=os.geteuid() or stat.S_IMODE(st.st_mode)!=0o600:
                 raise PermissionError("unsafe_lock")
             fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            setup(s)
+            abandoned=reconcile_abandoned(s)
+            if abandoned:print("Interrupted spot sessions reconciled:",abandoned,flush=True)
             continuous=False
             if not a.seconds and not a.depth_pilot_seconds:
                 try:
