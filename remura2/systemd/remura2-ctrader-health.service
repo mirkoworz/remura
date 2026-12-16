@@ -1,0 +1,10 @@
+[Unit]
+Description=REMURA private cTrader operational health
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/srv/remura2
+ExecStart=/usr/bin/python3 -m engine.ctrader_health --root /srv/remura2
+TimeoutStartSec=30
+UMask=0077
