@@ -4,8 +4,9 @@ from collectors.ctrader_probe import frame,integer
 from collectors.ctrader_depth_journal import Journal,Recorder,now_us
 
 class Pilot:
-    def __init__(self,journal,quota,aid,sid,seconds,*,clock=time.monotonic,wall=now_us):
-        if type(seconds) is not int or not 1<=seconds<=120:raise ValueError("pilot duration")
+    def __init__(self,journal,quota,aid,sid,seconds,*,continuous=False,clock=time.monotonic,wall=now_us):
+        if type(continuous) is not bool or type(seconds) is not int or (seconds!=0 if continuous else not 1<=seconds<=120):raise ValueError("depth duration")
+        self.continuous=continuous;self.subscribe_ack=False;self.unsubscribe_ack=False;self.guard_at=0
         self.journal=journal;self.quota=quota;self.aid=aid;self.sid=sid
         self.seconds=seconds;self.clock=clock;self.wall=wall
         self.state="ready";self.reason=None;self.rec=None;self.sub=None;self.unsub=None
@@ -45,8 +46,12 @@ class Pilot:
         now=self.clock()
         if self.state in ("subscribing","active"):
             if self.state=="subscribing" and now>=self.deadline:self.stop("subscribe_timeout")
-            elif self.state=="active" and now>=self.end_at:self.stop("duration_elapsed","complete")
-            elif now>=self.flush_at:
+            elif self.state=="active" and self.end_at is not None and now>=self.end_at:self.stop("duration_elapsed","complete")
+            elif now>=self.guard_at:
+                try:self.journal.guard();self.guard_at=now+5
+                except Exception:
+                    self.rec.batch.clear();self.stop("storage_limit","storage_limit")
+            if self.state in ("subscribing","active") and now>=self.flush_at:
                 try:self.rec.flush();self.flush_at=now+1
                 except Exception:
                     # Do not retry potentially failed batch.
@@ -72,11 +77,12 @@ class Pilot:
                 try:
                     if integer(m["payload"]["ctidTraderAccountId"])!=self.aid:raise ValueError("account mismatch")
                 except Exception:self.stop("invalid_subscribe_ack");return True
-                self.state="active";self.end_at=self.clock()+self.seconds
+                self.state="active";self.subscribe_ack=True;self.end_at=None if self.continuous else self.clock()+self.seconds
             elif kind==2159 and self.state=="unsubscribing" and ident==self.unsub:
                 try:
                     if integer(m["payload"]["ctidTraderAccountId"])!=self.aid:raise ValueError("account mismatch")
                 except Exception:self.reason="unsubscribe_unconfirmed"
+                else:self.unsubscribe_ack=True
                 self.state="done"
             return True
         if kind in (50,2142):
@@ -85,6 +91,17 @@ class Pilot:
             if ident==self.unsub and self.unsub is not None and self.state=="unsubscribing":
                 self.state="done";self.reason="unsubscribe_unconfirmed";return True
         return False
+    def status(self):
+        r=self.rec
+        return {"version":"R2-NEW.024","generated_us":self.wall(),"continuous":self.continuous,
+                "state":self.state,"reason":self.reason,"subscribe_ack":self.subscribe_ack,
+                "unsubscribe_ack":self.unsubscribe_ack,"session":r.id if r else None,
+                "observed_events":r.book.sequence if r else 0,
+                "pending_events":len(r.batch) if r else 0,
+                "last_received_us":r.book.received_us if r else None,
+                "unknown_deletes":r.book.unknown_deletes if r else 0,
+                "book_state":r.book.view(self.wall())["state"] if r else "empty",
+                "snapshot_complete":False}
     def close(self):
         if self.state not in ("ready","done"):
             self.finish_record("interrupted")
