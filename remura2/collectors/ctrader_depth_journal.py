@@ -95,6 +95,8 @@ class Journal:
             v=b.view(cutoff)
             if ended:v["state"]="session_ended_"+s[2]
             v["session_state"]=s[2] if ended else "recorded_prefix"
+            v["journal_state_at_query"]=s[2]
+            v["termination_time_unknown"]=s[2]!="recording" and s[1] is None
             v["synthetic"]=bool(s[4])
             v["availability_basis"]="local_receipt_not_commit"
             return v
