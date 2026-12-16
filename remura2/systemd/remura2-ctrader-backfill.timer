@@ -1,0 +1,9 @@
+[Unit]
+Description=REMURA finite M1 backfill planner every 15 minutes
+[Timer]
+OnCalendar=*-*-* *:02/15:00
+Persistent=false
+AccuracySec=15s
+Unit=remura2-ctrader-backfill.service
+[Install]
+WantedBy=timers.target
