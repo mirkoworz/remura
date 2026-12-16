@@ -1,3 +1,13 @@
+# REMURA Control Center — Gruppo A — A-R2-NEW.002
+16 dicembre 2026, 12:02:14 CET — esecuzione scientifica.
+- Motore causal_bars.py implementato, 18 nuovi test, 30/30 suite, eseguito su Oracle con dati reali in sola lettura. Non schedulato. Nessuna nuova chiamata al provider o spesa deliberata.
+- Aggregazioni causali M1/M5/M15/H1 per tempo di ricezione UTC, spread e OHLC midpoint su campioni bid/ask contemporaneamente validi; nessun fill sintetico, gap e sessioni separati. TTL provvisorio 5s, diagnostica sensibilità 2/10s. Barre osservate parziali, non complete. Nessun dato grezzo o risultato privato pubblicato. 
+- Contratto CAUSAL-BARS-CONTRACT-v1.md. Ricezione non equivale al commit, primo evento post-ack può ancora essere snapshot; nessuna prova di accuratezza clock, completezza feed o edge.
+- Prossimo: replay Level II locale con freshness e reset sessione, imbalance esposizione e variazioni per ID, join causale con spot; distinguere cancellazioni/aggiornamenti da eseguiti. COT as-of/revisioni e normalizzazione OI, storico M1 separato, protocollo baseline price-only vs microstruttura, costi e walk-forward. Roadmap precedente integralmente conservata sotto.
+- Solo stato software per Control Center; valori e barre private su Oracle. Nessuna modifica sito pubblico, collector, database B, permessi, altri rami o servizi. 
+
+---
+
 # REMURA Control Center — Gruppo A — A-R2-NEW.001
 15 dicembre 2026, 22:19 CET (esecuzione scientifica).
 Stato: modulo quality.py programmato, collaudato con 12 test sintetici, presente su Oracle e GitHub, eseguito manualmente su database reale in sola lettura. Non schedulato. Nessun segnale, probabilità o vantaggio validato.
