@@ -17,12 +17,15 @@ async function runDesignTests(src){
  const doc=new N(),skip=new N("a");doc.createElement=t=>new N(t);doc.createElementNS=(ns,t)=>new N(t);doc.getElementById=id=>ids[id];doc.querySelector=()=>skip;
  const win=new N(),loc={hash:"#home"};let failFx=false;
  const fetch=async path=>failFx&&path.includes("fx-public")?{ok:false,status:503}:{ok:true,text:async()=>src[path.replace("./","")]};
- const boot=new Function("document","window","location","fetch",src["fx.js"]+"\n"+src["shell.js"]+"\n"+src["app.js"]+"\nreturn {pages,render,loadPublished,loadFx,homeDashboard,validateFx,fxAge};");
+ const boot=new Function("document","window","location","fetch",src["fx.js"]+"\n"+src["shell.js"]+"\n"+src["app.js"]+"\nreturn {pages,render,loadPublished,loadFx,homeDashboard,validateFx,fxAge,normalizeWatch};");
  const app=boot(doc,win,loc,fetch);doc.dispatch("DOMContentLoaded");
  await app.loadPublished();await app.loadFx();
  const passed=[];function check(name,v){if(!v)throw Error(name);passed.push(name)}
  check("16 sidebar links",ids.nav.children.length===16);check("5 mobile links",ids["bottom-nav"].children.length===5);check("21 vector icons",[...ids.nav.children,...ids["bottom-nav"].children].every(a=>a.children[0]?.tag==="svg"));
  check("home real BCE",ids.content.textContent.includes("1.0733"));check("home real COT",ids.content.textContent.includes("Institutional"));check("home catalog",ids.content.textContent.includes("38"));check("home no fake signals",ids.content.textContent.includes("nessuna stima"));
+ check("watch rejects duplicate and unknown",JSON.stringify(app.normalizeWatch(["EURUSD","EURUSD","INVALID","EURJPY"]))==='["EURUSD","EURJPY"]');check("watch accepts empty list",app.normalizeWatch([]).length===0);check("watch default list",app.normalizeWatch(null).length===7);
+ const watch=()=>ids.content.children[0].children.find(n=>n.className.includes("home-watch")).children.find(n=>n.className==="watch-rows");
+ check("watch seven initial rows",watch().children.length===7);watch().children[0].children[0].onclick();check("watch removes a favorite",watch().children.length===6);
  check("home heatmap from 7 pairs",ids.content.children[0].children.find(n=>n.className.includes("home-panel"))?.children.find(n=>n.className==="heatmap")?.children.length===7);
  ids["menu-toggle"].onclick();check("menu opens",ids.sidebar.className.includes("is-open")&&ids["menu-toggle"].getAttribute("aria-expanded")==="true");ids.nav.children[1].dispatch("click");check("menu closes",!ids.sidebar.className.includes("is-open"));
  for(const [id,title] of app.pages){loc.hash="#"+id;win.dispatch("hashchange");check("route "+id,ids.heading.textContent===title&&ids.content.children.length>0&&ids.nav.children.find(a=>a.hash==="#"+id).getAttribute("aria-current")==="page")}
