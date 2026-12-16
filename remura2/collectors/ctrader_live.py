@@ -114,8 +114,8 @@ def run(store,quota,directory,seconds=0,shared_m1=True):
                 for m,received in early:record(m,True,received)
                 if shared_m1:
                     try:
-                        from collectors.ctrader_shared_m1 import SharedM1
-                        shared=SharedM1(store,quota,aid,sid)
+                        from collectors.ctrader_shared_ticks import SharedHistory
+                        shared=SharedHistory(store,quota,aid,sid)
                     except Exception:
                         print("Shared M1 unavailable; live continues",flush=True)
                 now=time.monotonic();heart=now+8;next_flush=now+2;last_input=now;next_check=now+8
