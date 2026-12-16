@@ -1,3 +1,13 @@
+# REMURA Control Center — Gruppo A — A-R2-NEW.005
+16 dicembre 2026, 13:24:27 CET — Institutional Positioning Intelligence.
+- Motore cot_science.py installato, 19 nuovi test, suite 90/90, esecuzione reale Oracle in sola lettura. CFTC TFF Futures Only e Disaggregated Futures Only separati, selezione as-of della revisione eleggibile per mercato/data, net long-short, net/OI, delta long/short/net, OI e delta normalizzato, percentile trailing 26 settimane solo con storia consecutiva sufficiente. Nessun segnale, probabilità o edge validato.
+- Dati attuali: quattro categorie raccolte, Dealer/Legacy/altre classi esplicitamente non raccolte; percentile non disponibile per storia insufficiente. Non equiparare posizioni futures a ordini spot. As-of basato su prima acquisizione reale, non pubblicazione storica presunta. Divergenza prezzo/posizioni non ancora implementata.
+- Richiesta tecnica Gruppo B: estendere collector CFTC entro quote condivise a Dealer/Intermediary, restanti categorie TFF/Disagg e Legacy separato, con mappature ufficiali e test; recuperare almeno 27 report consecutivi (preferibile 3–5 anni), preservare revisioni e timestamp effettivi. Storico current-vintage non equivalente a point-in-time storico. Nessuna chiamata aggiuntiva da A.
+- Prossimo: protocollo preregistrato e implementazione dataset M15 price-only vs microstruttura vs COT, allineamento as-of e sessioni DST, confronto su giorni futuri e costi bid/ask; backtest solo con campione sufficiente, niente peso doppio delle feature ridondanti. Conservare replay incrementale book e roadmap precedente.
+- Nessun nuovo servizio, permesso, policy, package o costo deliberato. Handoff per C, non aggiornamento sito; nessun valore di mercato pubblicato su GitHub.
+
+---
+
 # REMURA Control Center — Gruppo A — A-R2-NEW.004
 16 dicembre 2026, 13:21:36 CET — microstruttura scientifica.
 - Modulo microstructure.py installato, 20 nuovi test, suite 71/71, eseguito manualmente su dati reali. Nessun servizio o timer nuovo, nessuna chiamata provider aggiuntiva.
