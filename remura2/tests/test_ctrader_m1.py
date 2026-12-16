@@ -58,3 +58,28 @@ class M1(unittest.TestCase):
         sent=json.loads(sock.sendall.call_args.args[0])
         self.assertNotIn("count",sent["payload"])
         self.assertEqual(sent["payload"]["toTimestamp"],B-1)
+
+    def test_adaptive_split(self):
+        from collectors.ctrader_m1 import process_windows,Truncated
+        seen=[]
+        def fetch(a,b):
+            if b-a>MINUTE:raise Truncated()
+            return {},False,B+1000
+        r=process_windows([(A,B)],fetch,lambda bars,acquired,a,b:seen.append((a,b)) or {},lambda *a:True)
+        self.assertEqual(seen,[(A,A+MINUTE),(A+MINUTE,B)])
+        self.assertEqual(r["attempts"],3);self.assertEqual(r["splits"],1);self.assertFalse(r["unresolved"])
+    def test_single_minute_truncation(self):
+        from collectors.ctrader_m1 import process_windows,Truncated
+        def fetch(*a):raise Truncated()
+        r=process_windows([(A,A+MINUTE)],fetch,lambda *a:self.fail(),lambda *a:True)
+        self.assertEqual(r["failure"],"single_minute_truncated")
+    def test_split_budget(self):
+        from collectors.ctrader_m1 import process_windows,Truncated
+        def fetch(*a):raise Truncated()
+        r=process_windows([(A,B)],fetch,lambda *a:self.fail(),lambda *a:True,limit=1)
+        self.assertEqual(r["unresolved"],[[A,A+MINUTE],[A+MINUTE,B]])
+    def test_no_retry_nontruncation(self):
+        from collectors.ctrader_m1 import process_windows
+        def fetch(*a):raise TimeoutError()
+        r=process_windows([(A,B)],fetch,lambda *a:self.fail(),lambda *a:True)
+        self.assertEqual(r["failure"],"TimeoutError");self.assertEqual(r["attempts"],1)
