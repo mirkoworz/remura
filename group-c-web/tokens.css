@@ -1,0 +1,13 @@
+:root {
+ color-scheme:dark;
+ --rm-bg:#071219;--rm-sidebar:#0B1C24;--rm-surface:#10252D;--rm-surface-hover:#15343D;--rm-surface-raised:#142D36;
+ --rm-primary:#00E5D1;--rm-primary-hover:#00C4B4;--rm-primary-soft:rgba(0,229,209,.10);--rm-primary-glow:rgba(0,229,209,.16);
+ --rm-text:#F1F5F9;--rm-text-muted:#94AAB8;--rm-text-on-primary:#071219;--rm-border:#203D46;
+ --rm-positive:#00C896;--rm-negative:#FF4757;--rm-warning:#FFC107;--rm-info:#38BDF8;--rm-science:#A78BFA;--rm-neutral:#64748B;
+ --rm-chart-grid:#19313B;--rm-chart-up:#00C896;--rm-chart-down:#FF4757;
+ --rm-radius-sm:6px;--rm-radius-md:10px;--rm-radius-lg:14px;--rm-radius-xl:20px;
+ --rm-space-1:4px;--rm-space-2:8px;--rm-space-3:12px;--rm-space-4:16px;--rm-space-5:20px;--rm-space-6:24px;--rm-space-8:32px;
+ --rm-sidebar-width:232px;--rm-header-height:64px;
+ --rm-font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--rm-font-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+ --rm-shadow:0 4px 16px rgba(0,0,0,.24);
+}
