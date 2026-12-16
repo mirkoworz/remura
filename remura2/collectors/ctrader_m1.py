@@ -17,6 +17,35 @@ SERIES="ohlcv_m1"
 SYMBOL="EURUSD"
 MINUTE=60000
 MAX_MINUTES=720
+MAX_REQUESTS=6
+class Truncated(ValueError):pass
+
+def split_window(a,b):
+    if b-a<=MINUTE:return None
+    m=a+((b-a)//MINUTE//2)*MINUTE
+    return (a,m),(m,b)
+
+def process_windows(windows,fetch_decode,commit,allowed,limit=MAX_REQUESTS):
+    from collections import deque
+    queue=deque(windows);completed=[];attempts=0;splits=0
+    while queue:
+        a,b=queue.popleft()
+        try:
+            if attempts>=limit or not allowed(a,b):
+                return {"completed":completed,"unresolved":[list(w) for w in [(a,b),*queue]],"failure":"budget_or_batch_limit","attempts":attempts,"splits":splits}
+            attempts+=1
+            bars,more,acquired=fetch_decode(a,b)
+            counts=commit(bars,acquired,a,b)
+            completed.append({"start_ms":a,"end_ms":b,"expected_slots":(b-a)//MINUTE,"returned":len(bars),"missing_slots":(b-a)//MINUTE-len(bars),"has_more":more,**counts})
+        except Truncated:
+            parts=split_window(a,b)
+            if parts is None:
+                return {"completed":completed,"unresolved":[list(w) for w in [(a,b),*queue]],"failure":"single_minute_truncated","attempts":attempts,"splits":splits}
+            queue.appendleft(parts[1]);queue.appendleft(parts[0]);splits+=1
+        except Exception as e:
+            return {"completed":completed,"unresolved":[list(w) for w in [(a,b),*queue]],"failure":type(e).__name__,"attempts":attempts,"splits":splits}
+    return {"completed":completed,"unresolved":[],"failure":None,"attempts":attempts,"splits":splits}
+
 def stamp(ms):return datetime.fromtimestamp(ms/1000,timezone.utc).isoformat(timespec="microseconds")
 def period(v):return v in (1,"1","M1") and type(v) is not bool
 def window(a,b,now):
@@ -29,7 +58,7 @@ def decode(payload,aid,sid,a,b,acquired):
     if "symbolId" in payload and integer(payload["symbolId"])!=sid:raise ValueError("symbol mismatch")
     more=payload.get("hasMore")
     if more is not None and type(more) is not bool:raise ValueError("hasMore")
-    if more is True:raise ValueError("truncated response")
+    if more is True:raise Truncated("truncated response")
     raw=payload.get("trendbar",[])
     if not isinstance(raw,list) or len(raw)>MAX_MINUTES:raise ValueError("bar count")
     result={}
@@ -99,18 +128,15 @@ def run(root,windows):
                 p=market_request(sock,stream,2102,{"ctidTraderAccountId":aid,"accessToken":v["access_token"]})
                 if integer(p["ctidTraderAccountId"])!=aid:raise ProbeError("account mismatch")
                 sid=select_symbol(market_request(sock,stream,2114,{"ctidTraderAccountId":aid,"includeArchivedSymbols":False}),aid)
-                for a,b in windows:
-                    try:
-                        disk_guard(store.path)
-                        if quota.reserve("ctrader_history","m1-"+uuid.uuid4().hex,units=1)!="granted":raise ProbeError("history budget")
-                        sock.settimeout(3);sock.sendall(frame({"payloadType":51,"payload":{}}));time.sleep(.25)
-                        p=fetch(sock,stream,aid,sid,a,b);acquired=time.time_ns()//1_000_000
-                        bars,more=decode(p,aid,sid,a,b,acquired)
-                        counts=persist(store,bars,acquired)
-                        results.append({"start_ms":a,"end_ms":b,"expected_slots":(b-a)//MINUTE,"returned":len(bars),"missing_slots":(b-a)//MINUTE-len(bars),"has_more":more,**counts})
-                    except Exception as e:
-                        return {"completed":results,"unresolved":[list(w) for w in windows[len(results):]],"failure":type(e).__name__}
-        return {"completed":results,"unresolved":[],"failure":None}
+                def allowed(a,b):
+                    disk_guard(store.path)
+                    return quota.reserve("ctrader_history","m1-"+uuid.uuid4().hex,units=1)=="granted"
+                def fetch_decode(a,b):
+                    sock.settimeout(3);sock.sendall(frame({"payloadType":51,"payload":{}}));time.sleep(.25)
+                    p=fetch(sock,stream,aid,sid,a,b);acquired=time.time_ns()//1_000_000
+                    bars,more=decode(p,aid,sid,a,b,acquired)
+                    return bars,more,acquired
+                return process_windows(windows,fetch_decode,lambda bars,acquired,a,b:persist(store,bars,acquired),allowed)
     finally:os.close(fd)
 
 def main():
