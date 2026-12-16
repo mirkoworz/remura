@@ -1,0 +1,40 @@
+'use strict';
+// Exact deployed sources + real public snapshots; lightweight DOM emulator.
+// This is NOT a layout, browser or device test.
+async function runDesignTests(src){
+ class N{
+ constructor(tag="div"){this.tag=tag;this.children=[];this.attrs={};this.events={};this.value="";this._text="";this._class="";this.classList={toggle:x=>{const a=this._class.split(" ").filter(Boolean),on=!a.includes(x);this._class=(on?[...a,x]:a.filter(t=>t!==x)).join(" ");return on},remove:x=>this._class=this._class.split(" ").filter(t=>t!==x).join(" ")}}
+ set textContent(t){this._text=String(t);this.children=[]}get textContent(){return this._text+this.children.map(c=>c.textContent||"").join(" ")}
+ set className(v){this._class=v}get className(){return this._class}
+ get hash(){return this.href?.startsWith("#")?this.href:""}
+ setAttribute(k,v){this.attrs[k]=String(v)}removeAttribute(k){delete this.attrs[k]}getAttribute(k){return this.attrs[k]??null}
+ append(...c){this.children.push(...c)}prepend(...c){this.children.unshift(...c)}replaceChildren(...c){this._text="";this.children=c}querySelectorAll(tag){return this.children.filter(n=>n.tag===tag)}
+ addEventListener(k,f){(this.events[k]??=[]).push(f)}dispatch(k,e={}){for(const f of this.events[k]||[])f(e)}
+ setCustomValidity(v){this.validity=v}reportValidity(){}focus(){}scrollIntoView(){}
+ }
+ const ids={};for(const id of ["nav","heading","subtitle","status","content","main","sidebar","menu-toggle","bottom-nav","page-find","page-options"])ids[id]=new N();
+ for(const id of ["home","radar","mercati","segnali","control"]){let a=new N("a");a.href="#"+id;a.textContent=id;ids["bottom-nav"].append(a)}
+ const doc=new N(),skip=new N("a");doc.createElement=t=>new N(t);doc.createElementNS=(ns,t)=>new N(t);doc.getElementById=id=>ids[id];doc.querySelector=()=>skip;
+ const win=new N(),loc={hash:"#home"};let failFx=false;
+ const fetch=async path=>failFx&&path.includes("fx-public")?{ok:false,status:503}:{ok:true,text:async()=>src[path.replace("./","")]};
+ const boot=new Function("document","window","location","fetch",src["fx.js"]+"\n"+src["shell.js"]+"\n"+src["app.js"]+"\nreturn {pages,render,loadPublished,loadFx,homeDashboard,validateFx,fxAge};");
+ const app=boot(doc,win,loc,fetch);doc.dispatch("DOMContentLoaded");
+ await app.loadPublished();await app.loadFx();
+ const passed=[];function check(name,v){if(!v)throw Error(name);passed.push(name)}
+ check("16 sidebar links",ids.nav.children.length===16);check("5 mobile links",ids["bottom-nav"].children.length===5);check("21 vector icons",[...ids.nav.children,...ids["bottom-nav"].children].every(a=>a.children[0]?.tag==="svg"));
+ check("home real BCE",ids.content.textContent.includes("1.0733"));check("home real COT",ids.content.textContent.includes("Institutional"));check("home catalog",ids.content.textContent.includes("38"));check("home no fake signals",ids.content.textContent.includes("nessuna stima"));
+ check("home heatmap from 7 pairs",ids.content.children[0].children.find(n=>n.className.includes("home-panel"))?.children.find(n=>n.className==="heatmap")?.children.length===7);
+ ids["menu-toggle"].onclick();check("menu opens",ids.sidebar.className.includes("is-open")&&ids["menu-toggle"].getAttribute("aria-expanded")==="true");ids.nav.children[1].dispatch("click");check("menu closes",!ids.sidebar.className.includes("is-open"));
+ for(const [id,title] of app.pages){loc.hash="#"+id;win.dispatch("hashchange");check("route "+id,ids.heading.textContent===title&&ids.content.children.length>0&&ids.nav.children.find(a=>a.hash==="#"+id).getAttribute("aria-current")==="page")}
+ loc.hash="#home";win.dispatch("hashchange");check("mobile current",ids["bottom-nav"].children[0].getAttribute("aria-current")==="page");
+ ids["page-find"].value="Prezzi";ids["page-find"].dispatch("keydown",{key:"Enter",preventDefault(){}});check("search navigates",loc.hash==="prezzi"||loc.hash==="#prezzi");check("suggestions",ids["page-options"].children.length===16);
+ loc.hash="#home";win.dispatch("hashchange");failFx=true;await app.loadFx();check("last valid data retained on HTTP error",ids.content.textContent.includes("1.0733")&&ids.content.textContent.includes("Attenzione"));
+ const rgb=h=>h.match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);const lum=h=>rgb(h).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+ const pairs=[["F1F5F9","071219"],["94AAB8","10252D"],["94AAB8","0B1C24"],["00E5D1","10252D"],["071219","00E5D1"]];const ratios=pairs.map(([a,b])=>({a,b,ratio:Number(contrast(a,b).toFixed(2))}));check("core contrast >=4.5",ratios.every(x=>x.ratio>=4.5));
+ check("CSS shared tokens",src["tokens.css"].includes("--rm-primary:#00E5D1")&&src["style.css"].includes("var(--rm-primary)"));
+ check("CSS mobile and reduced motion",src["style.css"].includes("@media(max-width:900px)")&&src["style.css"].includes("prefers-reduced-motion")&&src["style.css"].includes("safe-area-inset-bottom"));
+ check("CSP and local assets",src["index.html"].includes("script-src 'self'")&&!src["index.html"].includes("https://"));
+ return {passed:passed.length,tests:passed,ratios,scope:"isolated DOM emulator; no browser rendering"};
+}
+if(typeof module!=="undefined")module.exports={runDesignTests};
+if(typeof require!=="undefined"&&require.main===module){const fs=require("node:fs"),path=require("node:path"),names=["fx.js","shell.js","app.js","cot-public.json","fx-public.json","tokens.css","style.css","index.html"];const src=Object.fromEntries(names.map(n=>[n,fs.readFileSync(path.join(__dirname,n),"utf8")]));runDesignTests(src).then(r=>console.log(JSON.stringify(r,null,2))).catch(e=>{console.error(e);process.exitCode=1});}
