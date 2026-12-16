@@ -1,3 +1,14 @@
+# REMURA Control Center — Gruppo A — A-R2-NEW.003
+16 dicembre 2026, 13:14:55 CET — replay scientifico.
+- Modulo depth_science.py implementato e installato, 21 nuovi test, suite 51/51, eseguito manualmente su dati reali. Nessun servizio o timer nuovo. Nessun costo o chiamata provider aggiuntiva.
+- Replay session-local completo del prefisso, controllo sequenza, top 1/3/5 livelli, imbalance e concentrazione, variazioni ID e size esposte, join spot strettamente precedente con TTL di entrambi i lati, esclusione dei casi ambigui. Nessun volume eseguito o CVD inferito.
+- Risultato scientifico preliminare: feature di squilibrio dimensionale e concentrazione senza variabilità nel campione osservato, non ammissibili per Shark Score finché non emerga variabilità e verifica fuori campione. Non attribuire identità istituzionali o assorbimento. Valori e conteggi privati restano su Oracle.
+- Limiti: book parziale, sessioni associate per intervallo temporale e non ID connessione condiviso, ricezione non equivale a commit, cap del prefisso 50000 depth/200000 spot; con crescita della sessione occorre checkpoint replay incrementale verificabile prima del limite. Nessun edge dimostrato.
+- Prossimo: feature temporali di microstruttura con copertura, separare aggiornamenti/repricing da pressione, preregistrare confronto price-only su popolazione comune e walk-forward con costi; COT as-of, sessioni DST, storico M1 separato e roadmap precedente mantenuti.
+- Solo handoff di stato per Control Center; sito e rami B/C non modificati, nessun dato mercato raw pubblicato.
+
+---
+
 # REMURA Control Center — Gruppo A — A-R2-NEW.002
 16 dicembre 2026, 12:02:14 CET — esecuzione scientifica.
 - Motore causal_bars.py implementato, 18 nuovi test, 30/30 suite, eseguito su Oracle con dati reali in sola lettura. Non schedulato. Nessuna nuova chiamata al provider o spesa deliberata.
