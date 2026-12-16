@@ -77,7 +77,7 @@ def flush(store,session,batch):
         c.execute("UPDATE ctrader_sessions SET ticks=ticks+? WHERE session=?",(len(batch),session))
     batch.clear()
 
-def run(store,quota,directory,seconds=0,shared_m1=True,depth_seconds=0):
+def run(store,quota,directory,seconds=0,shared_m1=True,depth_seconds=0,depth_continuous=False):
     setup(store)
     session=uuid.uuid4().hex
     if quota.reserve("ctrader_spot",session,units=5)!="granted":
@@ -118,11 +118,12 @@ def run(store,quota,directory,seconds=0,shared_m1=True,depth_seconds=0):
                         shared=SharedHistory(store,quota,aid,sid)
                     except Exception:
                         print("Shared M1 unavailable; live continues",flush=True)
-                if depth_seconds:
+                depth_report=directory/"ctrader-depth-status.json";depth_report_at=0
+                if depth_seconds or depth_continuous:
                     try:
                         from collectors.ctrader_depth_pilot import Pilot
                         from collectors.ctrader_depth_journal import Journal
-                        depth=Pilot(Journal(store.path.parent/"ctrader-depth.sqlite"),quota,aid,sid,depth_seconds)
+                        depth=Pilot(Journal(store.path.parent/"ctrader-depth.sqlite"),quota,aid,sid,depth_seconds,continuous=depth_continuous)
                     except Exception:
                         print("Depth pilot setup unavailable; spot continues",flush=True)
                         depth=None
@@ -142,7 +143,13 @@ def run(store,quota,directory,seconds=0,shared_m1=True,depth_seconds=0):
                         sock.settimeout(3);sock.sendall(frame({"payloadType":51,"payload":{}}));heart=now+8
                     if depth is not None:
                         depth.poll(sock)
-                    if shared is not None and (depth is None or depth.state=="done"):
+                        if now>=depth_report_at:
+                            try:
+                                from engine.ctrader_health import write_atomic
+                                write_atomic(depth_report,depth.status())
+                            except Exception:print("Depth status write failed",flush=True)
+                            depth_report_at=now+10
+                    if shared is not None and (depth is None or depth.state=="done" or (depth.continuous and depth.state=="active")):
                         try:shared.poll(sock)
                         except OSError:raise
                         except Exception:
@@ -168,7 +175,11 @@ def run(store,quota,directory,seconds=0,shared_m1=True,depth_seconds=0):
         if depth is not None:
             try:depth.close()
             except Exception:print("Depth journal final state unresolved",flush=True)
-            print("Depth pilot:",depth.reason or "closed",flush=True)
+            try:
+                from engine.ctrader_health import write_atomic
+                write_atomic(directory/"ctrader-depth-status.json",depth.status())
+            except Exception:print("Depth status write failed",flush=True)
+            print("Depth session:",depth.reason or "closed",flush=True)
         if shared is not None:
             try:shared.close()
             except Exception:print("Shared M1 final state unresolved",flush=True)
@@ -191,7 +202,15 @@ def main():
             if not stat.S_ISREG(st.st_mode) or st.st_uid!=os.geteuid() or stat.S_IMODE(st.st_mode)!=0o600:
                 raise PermissionError("unsafe_lock")
             fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
-            n=run(s,QuotaManager(s,root/"config/quotas.json"),ROOT,a.seconds,not a.no_shared_m1,a.depth_pilot_seconds)
+            continuous=False
+            if not a.seconds and not a.depth_pilot_seconds:
+                try:
+                    cfg=json.loads((root/"config/ctrader-depth.json").read_text())
+                    if cfg.get("version")!=1 or type(cfg.get("enabled")) is not bool:raise ValueError("depth config")
+                    continuous=cfg["enabled"]
+                except FileNotFoundError:pass
+                except Exception:print("Depth config invalid; spot continues",flush=True)
+            n=run(s,QuotaManager(s,root/"config/quotas.json"),ROOT,a.seconds,not a.no_shared_m1,a.depth_pilot_seconds,continuous)
             return 0 if not a.seconds or n else 1
         finally:os.close(fd)
     except Exception as e:
