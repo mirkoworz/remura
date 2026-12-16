@@ -37,3 +37,38 @@ function initShell(){
  window.addEventListener('hashchange',update);update();
 }
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',initShell);
+
+function publicSourceHealth(now=Date.now()){
+ const age=t=>t&&Number.isFinite(Date.parse(t))?(now-Date.parse(t))/3600000:null;
+ const ca=age(statusB?.generated_at),fa=age(fxData?.generated_at);
+ const cotRows=origin==='published'?(data?.rows||[]):[];
+ const markets=origin==='published'?(statusB?.markets||[]):[];
+ const pairs=fxData?.pairs||[];
+ const state=(n,a,error)=>error?'Errore di caricamento':!n?'Non disponibile':a===null||a<0||a>26?'Da verificare':'Snapshot disponibile';
+ return {cotRows,markets,pairs,cotAge:ca,fxAge:fa,cotState:state(cotRows.length,ca,feedError),fxState:state(pairs.filter(p=>p.history.length).length,fa,fxError)};
+}
+function healthBar(parent,label,done,total,note){
+ const row=el('div',null,'health-row'),head=el('div',null,'health-head');head.append(el('span',label),el('strong',total?done+' / '+total:'—'));row.append(head);
+ if(total){const progress=el('progress');progress.max=total;progress.value=done;progress.setAttribute('aria-label',label+' '+done+' su '+total);row.append(progress)}
+ row.append(el('p',note,'muted'));parent.append(row);
+}
+function controlDashboard(root){
+ const s=publicSourceHealth(),g=el('div',null,'control-grid'),k=el('div',null,'home-kpis');
+ const nfx=s.pairs.reduce((n,p)=>n+p.history.length,0),nc=s.cotRows.length;
+ k.append(card('Fonti pubbliche caricate',String(Number(nc>0)+Number(nfx>0))+' / 2','Caricamento snapshot nel browser, non stato dei collector'),
+ card('Osservazioni pubbliche',nc||nfx?String(nc+nfx):'—','COT + BCE, unità e frequenze differenti'),
+ card('Telemetria privata','—','Non collegata al LAB pubblico'),card('Costi effettivi','—','Fatturazione non verificata'));g.append(k);
+ const sources=panel('Stato delle fonti','qualita','control-half');
+ const items=[['CFTC',s.cotState,statusB?.generated_at||'—',s.cotAge],['BCE',s.fxState,fxData?.generated_at||'—',s.fxAge]];
+ for(const [name,state,t,a] of items){const row=el('div',null,'source-health'),title=el('div',null,'health-head');title.append(el('strong',name),el('span',state,state==='Snapshot disponibile'?'health-ok':'health-warn'));row.append(title,el('p','Export: '+t,'muted'),el('p',a===null?'Età non disponibile':a<0?'Orologio non coerente':'Età export: '+f(a)+' ore','muted'));sources.append(row)}
+ const refresh=el('button','Ricarica fonti pubbliche');refresh.type='button';refresh.onclick=()=>Promise.all([loadPublished(),loadFx()]);sources.append(refresh,el('p','Soglia di 26 ore diagnostica: non è un SLA o un controllo del calendario di mercato.','muted'));
+ const coverage=panel('Copertura dati pubblici','qualita','control-half');
+ healthBar(coverage,'Contratti COT con report',s.markets.filter(m=>m.state!=='missing').length,s.markets.length,'Stato al momento dell’export');
+ healthBar(coverage,'Contratti allineati al calendario atteso',s.markets.filter(m=>m.state==='up_to_expected').length,s.markets.length,'Calendario provvisorio; non certifica qualità globale');
+ healthBar(coverage,'Coppie BCE con storico',s.pairs.filter(p=>p.history.length).length,s.pairs.length,'Riferimenti giornalieri, non prezzi negoziabili');
+ const infra=panel('Infrastruttura e collector','risorse','control-half');
+ infra.append(table(['Componente','Disponibilità in LAB'],[['Oracle / CPU / RAM / Disco','Telemetria privata'],['Database / crescita / backup','Telemetria privata'],['Collector cTrader / Level II','Feed privato non pubblicato'],['TradingView','Non collegato al LAB'],['Cloudflare / quote / fatturazione','Non verificate in tempo reale'],['GitHub / SentinelX','Amministrazione nativa']]),el('p','Il report capacità del Gruppo B resta su Oracle. Nessuna percentuale inventata.','muted'));
+ const dep=panel('Deployment e sincronizzazione','roadmap','control-half');
+ dep.append(table(['Voce','Stato'],[['Ambiente','Cloudflare LAB · asset statici'],['Pubblicatore nativo','Programmato · test isolati'],['Sincronizzazione periodica','Non attivata'],['Credenziale LAB dedicata','Da configurare'],['Versione software','Vedi barra superiore']]),el('p','La ricarica delle fonti legge gli snapshot già pubblicati: non lancia i collector.','muted'));
+ g.append(sources,coverage,infra,dep);root.append(g);
+}
