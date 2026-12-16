@@ -77,7 +77,7 @@ def flush(store,session,batch):
         c.execute("UPDATE ctrader_sessions SET ticks=ticks+? WHERE session=?",(len(batch),session))
     batch.clear()
 
-def run(store,quota,directory,seconds=0,shared_m1=True):
+def run(store,quota,directory,seconds=0,shared_m1=True,depth_seconds=0):
     setup(store)
     session=uuid.uuid4().hex
     if quota.reserve("ctrader_spot",session,units=5)!="granted":
@@ -85,7 +85,7 @@ def run(store,quota,directory,seconds=0,shared_m1=True):
     generation=file_generation(directory)
     v=load_private(directory)
     if generation!=file_generation(directory):raise ProbeError("credential_changed_during_read")
-    batch=[];seq=0;outcome="session_failed";subscribed=False;shared=None
+    batch=[];seq=0;outcome="session_failed";subscribed=False;shared=None;depth=None
     with store.connect() as c:
         c.execute("INSERT INTO ctrader_sessions(session,source,instrument,started_us,outcome) VALUES (?,?,?,?,?)",
                   (session,SOURCE,SYMBOL,us(),"connecting"))
@@ -118,6 +118,15 @@ def run(store,quota,directory,seconds=0,shared_m1=True):
                         shared=SharedHistory(store,quota,aid,sid)
                     except Exception:
                         print("Shared M1 unavailable; live continues",flush=True)
+                if depth_seconds:
+                    try:
+                        from collectors.ctrader_depth_pilot import Pilot
+                        from collectors.ctrader_depth_journal import Journal
+                        depth=Pilot(Journal(store.path.parent/"ctrader-depth.sqlite"),quota,aid,sid,depth_seconds)
+                    except Exception:
+                        print("Depth pilot setup unavailable; spot continues",flush=True)
+                        depth=None
+                    if depth is not None:depth.start(sock)
                 now=time.monotonic();heart=now+8;next_flush=now+2;last_input=now;next_check=now+8
                 end=now+seconds if seconds else float("inf")
                 while not STOP and time.monotonic()<end:
@@ -131,7 +140,9 @@ def run(store,quota,directory,seconds=0,shared_m1=True):
                     if now-last_input>60:raise ProbeError("connection_silent")
                     if now>=heart:
                         sock.settimeout(3);sock.sendall(frame({"payloadType":51,"payload":{}}));heart=now+8
-                    if shared is not None:
+                    if depth is not None:
+                        depth.poll(sock)
+                    if shared is not None and (depth is None or depth.state=="done"):
                         try:shared.poll(sock)
                         except OSError:raise
                         except Exception:
@@ -141,7 +152,9 @@ def run(store,quota,directory,seconds=0,shared_m1=True):
                     except TimeoutError:continue
                     last_input=time.monotonic()
                     handled=False
-                    if shared is not None:
+                    if depth is not None:
+                        handled=depth.handle(m,us())
+                    if not handled and shared is not None:
                         try:handled=shared.handle(m)
                         except Exception:
                             print("Shared M1 result handling failure",flush=True)
@@ -152,6 +165,10 @@ def run(store,quota,directory,seconds=0,shared_m1=True):
         outcome=str(e) if str(e) in ("storage_budget_reached","credential_rotated_reconnect","connection_silent","provider_stream_error","unexpected_price_scale","timestamp_out_of_range") else "protocol_error"
         raise
     finally:
+        if depth is not None:
+            try:depth.close()
+            except Exception:print("Depth journal final state unresolved",flush=True)
+            print("Depth pilot:",depth.reason or "closed",flush=True)
         if shared is not None:
             try:shared.close()
             except Exception:print("Shared M1 final state unresolved",flush=True)
@@ -163,8 +180,8 @@ def run(store,quota,directory,seconds=0,shared_m1=True):
     return seq
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--seconds",type=int,default=0);p.add_argument("--no-shared-m1",action="store_true");a=p.parse_args()
-    if not 0<=a.seconds<=300:return 2
+    p=argparse.ArgumentParser();p.add_argument("--seconds",type=int,default=0);p.add_argument("--no-shared-m1",action="store_true");p.add_argument("--depth-pilot-seconds",type=int,default=0);a=p.parse_args()
+    if not 0<=a.seconds<=300 or not 0<=a.depth_pilot_seconds<=120:return 2
     signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop)
     try:
         root=ROOT.parent;s=Store(root/"data/remura.sqlite")
@@ -174,7 +191,7 @@ def main():
             if not stat.S_ISREG(st.st_mode) or st.st_uid!=os.geteuid() or stat.S_IMODE(st.st_mode)!=0o600:
                 raise PermissionError("unsafe_lock")
             fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
-            n=run(s,QuotaManager(s,root/"config/quotas.json"),ROOT,a.seconds,not a.no_shared_m1)
+            n=run(s,QuotaManager(s,root/"config/quotas.json"),ROOT,a.seconds,not a.no_shared_m1,a.depth_pilot_seconds)
             return 0 if not a.seconds or n else 1
         finally:os.close(fd)
     except Exception as e:
