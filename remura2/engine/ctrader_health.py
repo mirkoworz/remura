@@ -109,4 +109,16 @@ def main():
     except (OSError,ValueError,KeyError,TypeError,sqlite3.Error) as exc:
         print("ctrader depth health: diagnostic error",type(exc).__name__)
 
+    # Independent resource diagnostics, no change to planner health flags.
+    try:
+        from engine.remura_capacity import report as capacity_report
+        target=a.root/"private/remura-capacity-v1.json"
+        previous=None
+        try:previous=json.loads(target.read_text())
+        except (OSError,ValueError):pass
+        write_atomic(target,capacity_report(a.root,time.time_ns()//1000,previous,proc))
+        print("remura capacity: written")
+    except (OSError,ValueError,KeyError,TypeError,sqlite3.Error) as exc:
+        print("remura capacity: diagnostic error",type(exc).__name__)
+
 if __name__=="__main__":main()
