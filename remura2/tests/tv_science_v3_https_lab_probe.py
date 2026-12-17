@@ -35,7 +35,7 @@ def probe():
     opener=urllib.request.build_opener(bridge.NoRedirect(),urllib.request.ProxyHandler({}))
     result={"version":"R2-NEW.040","synthetic":True,"sha256":sha,"raw_bytes":len(body),"requests":[]}
     def send(path,token,data,expected,extra=None):
-        headers={"Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"application/json"}
+        headers={"Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"application/json","User-Agent":"REMURA-Science-v3-LAB/1.0"}
         if extra:headers.update(extra)
         req=urllib.request.Request(bridge.BASE+path,data=data,headers=headers)
         start=time.monotonic()
