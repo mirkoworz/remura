@@ -104,10 +104,17 @@ def run(store,quota,directory,seconds=0,shared_m1=True,depth_seconds=0,depth_con
             with ssl.create_default_context().wrap_socket(raw,server_hostname=host) as sock:
                 stream=JsonStream(sock)
                 request(sock,2100,{"clientId":v["client_id"],"clientSecret":v["client_secret"]},stream)
-                aid=select_account(request(sock,2149,{"accessToken":v["access_token"]},stream))
+                accounts=request(sock,2149,{"accessToken":v["access_token"]},stream)
+                aid=select_account(accounts)
                 p=market_request(sock,stream,2102,{"ctidTraderAccountId":aid,"accessToken":v["access_token"]})
                 if integer(p["ctidTraderAccountId"])!=aid:raise ProbeError("account_mismatch")
-                sid=select_symbol(market_request(sock,stream,2114,{"ctidTraderAccountId":aid,"includeArchivedSymbols":False}),aid)
+                symbols=market_request(sock,stream,2114,{"ctidTraderAccountId":aid,"includeArchivedSymbols":False})
+                sid=select_symbol(symbols,aid)
+                try:
+                    from collectors.ctrader_symbol_inventory import save
+                    save(directory,symbols,aid,accounts)
+                except Exception:
+                    print("Symbol inventory unavailable; spot continues",flush=True)
                 early=EarlyEvents()
                 p=market_request(sock,stream,2127,{"ctidTraderAccountId":aid,"symbolId":[sid],"subscribeToSpotTimestamp":True},early=early)
                 if integer(p["ctidTraderAccountId"])!=aid:raise ProbeError("account_mismatch")
