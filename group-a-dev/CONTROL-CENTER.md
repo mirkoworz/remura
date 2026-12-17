@@ -1,3 +1,13 @@
+# REMURA Control Center — Gruppo A — A-R2-NEW.006
+17 dicembre 2026, 19:54:25 CET — Scientific Fusion Engine.
+- Nuovo fusion_science.py, test_fusion_science.py, FUSION-PROTOCOL-v1.md, suite 105/105 (15 nuovi), installati e collaudati con dati reali in sola lettura. Protocollo versionato su GitHub prima del run reale, nessun outcome finanziario esaminato. Coorte prospettica non prima del 18/12/2026 00 UTC, disponibilità online da registrare separatamente.
+- Dataset M15 chiuso, price-only vs microstructure vs micro+COT su popolazione comune; quote fresche, copertura proxy, confini e sessioni, Tokyo/Londra/NY con DST, Euro FX COT as-of stretto. Helper costi bid/ask ipotetici e split rolling per giorni, non ancora label extraction/training/backtest. Nessuna probabilità o edge validato.
+- COT ampliato B .046: storico current-vintage non equivalente a point-in-time storico. Nel report corrente l'ultima data CFTC dista sei giorni dalla precedente; requisito provvisorio sette giorni esatti esclude i delta e percentile attuali. Non forzare soglie per aumentare campione; verificare calendario ufficiale ed esplicitare eccezioni prima di nuova versione. Dati COT storici non retrodatati.
+- Priorità prossima A.007: ledger privato di disponibilità e label extraction da quote successive con latenza, TTL, gap, sessioni e costi come da protocollo; test su fixture, prima verifica calendario COT e revisione motivata del protocollo se necessaria. Poi walk-forward e confronto nested quando campione adeguato; mantenere replay incrementale Level II, XAUUSD distinto, cross-market, QA TradingView e diritti, sentiment e macro da B, roadmap precedente.
+- Nessuna modifica collector, database, quote, servizi, sito, altri rami o nuove chiamate provider; report privati, handoff di stato per C.
+
+---
+
 # REMURA Control Center — Gruppo A — A-R2-NEW.005
 16 dicembre 2026, 13:24:27 CET — Institutional Positioning Intelligence.
 - Motore cot_science.py installato, 19 nuovi test, suite 90/90, esecuzione reale Oracle in sola lettura. CFTC TFF Futures Only e Disaggregated Futures Only separati, selezione as-of della revisione eleggibile per mercato/data, net long-short, net/OI, delta long/short/net, OI e delta normalizzato, percentile trailing 26 settimane solo con storia consecutiva sufficiente. Nessun segnale, probabilità o edge validato.
