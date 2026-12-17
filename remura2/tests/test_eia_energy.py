@@ -6,7 +6,7 @@ from engine.quota import QuotaManager
 S="PET.WCESTUS1.W";A="2026-01-01";B="2026-12-17";T="2026-12-17T21:00:00Z";KEY="fixture_key_not_real_123456"
 def fixture(**kw):
     r={"period":"2026-12-11","series":"WCESTUS1","series-description":"Fixture crude inventory","units":"MBBL","value":"123.45"}
-    r.update(kw);return json.dumps({"response":{"total":"1","data":[r]}}).encode()
+    r.update(kw);return json.dumps({"response":{"total":"1","frequency":"weekly","dateFormat":"YYYY-MM-DD","data":[r]}}).encode()
 class Energy(unittest.TestCase):
     def setUp(self):
         self.t=tempfile.TemporaryDirectory();self.addCleanup(self.t.cleanup)
@@ -20,6 +20,11 @@ class Energy(unittest.TestCase):
         with self.assertRaises(Reject):normalize(fixture(series="OTHER"),S,A,B)
     def test_scope(self):
         with self.assertRaises(Reject):normalize(fixture(period="2025-01-03"),S,A,B)
+    def test_translator_full_history(self):
+        r=json.loads(fixture());r["response"]["data"].append(dict(r["response"]["data"][0],period="1985-01-04"));r["response"]["total"]="2"
+        self.assertEqual(len(normalize(json.dumps(r).encode(),S,A,B)),1)
+        r["response"]["data"][1]["series"]="OTHER"
+        with self.assertRaises(Reject):normalize(json.dumps(r).encode(),S,A,B)
     def test_pagination(self):
         r=json.loads(fixture());r["response"]["total"]="2"
         with self.assertRaises(Reject):normalize(json.dumps(r).encode(),S,A,B)
