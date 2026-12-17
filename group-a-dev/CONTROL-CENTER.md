@@ -1,3 +1,13 @@
+# REMURA Control Center — Gruppo A — A-R2-NEW.007
+17 dicembre 2026, 20:47:03 CET — Outcome & Execution Engine.
+- Nuovi outcome_science.py, test_outcome_science.py, OUTCOME-PROTOCOL-v2.md; 19 test nuovi, suite124/124. Installato, eseguito manualmente in sola lettura. Protocollo v2 versionato prima della diagnostica reale; A.006 conservato. Nessun rendimento reale simulato, modello, probabilità o edge.
+- CFTC comunicato ufficiale 9336-26 del 14/12/2026 e calendario release: dal16/12 pubblicazione due volte a settimana, dati lunedì/mercoledì, uscita mercoledì/venerdì ordinariamente 15:30 New York. Adattatore COT Euro FX transizione 8->14 dicembre, variazione normalizzata per giorni, controllo report atteso e first-observed; eccezioni calendario non certificate fanno astenere, non inventare pubblicazioni. Conservare separazione vintage storico e point-in-time. Segnalare a B e C aggiornamento frequenza.
+- Engine quote entry/exit, latenza1s, TTL5s, 1/4/24h, stesso feature-session e percorso, nove scenari costi Bid/Ask, copertura minima80%, nessun fill inventato. Fixture verifica PnL ipotetico; run reale solo readiness. Nessun caso pienamente idoneo a 1h nel campione; principalmente lato mancante/scaduto, criterio path_invalid globale potenzialmente troppo restrittivo. Non allentare retroattivamente; nuova revisione preregistrata motivata prima di outcomes, distinguere qualità entry/exit vs monitoraggio percorso, analisi sensibilità TTL e coverage.
+- Capture A privato manuale con digest input/moduli, record esclusivo + ricevuta completamento, solo freeze e deadline effettivi. Nessun capture prospettico ancora; non schedulato, non attestation indipendente, verifica ledger futura. Non modificati collector, DB, servizi, quote, sito o altri rami.
+- Prossimo A.008: audit quote expiry e revisione motivata path eligibility su fixture prima di outcomes, verifica capture con trigger nativo A concordato e latenza effettiva; poi walk-forward nested, calendario COT completo, categorie versionate B, replay incrementale book e XAUUSD/cross-market, TV QA/diritti, sentiment e macro. Roadmap precedente preservata. Handoff per C solo stato, no pubblicazione raw.
+
+---
+
 # REMURA Control Center — Gruppo A — A-R2-NEW.006
 17 dicembre 2026, 19:54:25 CET — Scientific Fusion Engine.
 - Nuovo fusion_science.py, test_fusion_science.py, FUSION-PROTOCOL-v1.md, suite 105/105 (15 nuovi), installati e collaudati con dati reali in sola lettura. Protocollo versionato su GitHub prima del run reale, nessun outcome finanziario esaminato. Coorte prospettica non prima del 18/12/2026 00 UTC, disponibilità online da registrare separatamente.
