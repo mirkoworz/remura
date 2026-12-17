@@ -1,0 +1,11 @@
+[Unit]
+Description=REMURA 2.0 EIA weekly energy schedule
+
+[Timer]
+OnCalendar=Fri *-*-* 20:30:00 Europe/Rome
+AccuracySec=1min
+Persistent=false
+Unit=remura2-eia-weekly.service
+
+[Install]
+WantedBy=timers.target
