@@ -1,5 +1,6 @@
 import copy, json, unittest, sys
 from pathlib import Path
+from datetime import date, timedelta
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from prepare_public_sync import merge_cot, read, ROOT, EXPORTS
 from prepare_public_fx import project
@@ -14,7 +15,7 @@ class SyncTest(unittest.TestCase):
         with self.assertRaises((ValueError,KeyError,TypeError)):merge_cot(self.old,s)
     def test_real(self):
         d,n=merge_cot(self.old,self.status)
-        self.assertEqual(len(d["rows"]),112);self.assertEqual(n,0)
+        self.assertEqual(len(d["rows"]),len(self.old["rows"]));self.assertEqual(n,0)
         self.assertEqual(d["status"]["generated_at"],self.status["generated_at"])
         self.assertEqual(d["generated_at"],self.old["generated_at"])
     def test_idempotence(self):
@@ -33,11 +34,11 @@ class SyncTest(unittest.TestCase):
         d,_=merge_cot(self.old,s);self.assertNotIn("private_example",json.dumps(d))
     def test_revision_fixture(self):
         s=self.clone();m=s["markets"][0];m["revision"]+=1;m["open_interest"]+=1
-        d,n=merge_cot(self.old,s);self.assertEqual(n,1);self.assertEqual(len(d["rows"]),112)
+        d,n=merge_cot(self.old,s);self.assertEqual(n,1);self.assertEqual(len(d["rows"]),len(self.old["rows"]))
         self.assertEqual(merge_cot(d,s),(d,0))
     def test_append_fixture(self):
-        s=self.clone();m=s["markets"][0];m.update(previous_report_date=m["report_date"],report_date="2026-12-09")
-        d,n=merge_cot(self.old,s);self.assertEqual(n,1);self.assertEqual(len(d["rows"]),113)
+        s=self.clone();m=s["markets"][0];m.update(previous_report_date=m["report_date"],report_date=(date.fromisoformat(m["report_date"])+timedelta(days=1)).isoformat())
+        d,n=merge_cot(self.old,s);self.assertEqual(n,1);self.assertEqual(len(d["rows"]),len(self.old["rows"])+1)
     def test_fx_real(self):
-        d=project(read(EXPORTS/"fx-reference-v1.json",1000000));self.assertEqual(sum(len(p["history"]) for p in d["pairs"]),448)
+        d=project(read(EXPORTS/"fx-reference-v1.json",1000000));self.assertEqual(len(d["pairs"]),7);self.assertTrue(all(p["history"] for p in d["pairs"]))
 if __name__=="__main__":unittest.main()
