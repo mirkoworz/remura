@@ -1,0 +1,11 @@
+[Unit]
+Description=REMURA 2.0 FRED ALFRED daily snapshot schedule
+
+[Timer]
+OnCalendar=*-*-* 08:15:00 Europe/Rome
+AccuracySec=1min
+Persistent=false
+Unit=remura2-fred-daily.service
+
+[Install]
+WantedBy=timers.target
