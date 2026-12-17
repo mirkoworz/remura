@@ -15,7 +15,8 @@ SERIES={
  "CPIAUCSL":("inflation","M"),"CPILFESL":("inflation","M"),"PCEPI":("inflation","M"),"PCEPILFE":("inflation","M"),
  "PCE":("consumption","M"),"PCEC96":("consumption","M"),"UNRATE":("labor","M"),"PAYEMS":("labor","M"),"ICSA":("labor","W"),
  "DFF":("rates","D"),"DGS2":("rates","D"),"DGS10":("rates","D"),"T10Y2Y":("rates","D"),
- "M2SL":("liquidity","M"),"WALCL":("liquidity","W"),"WTREGEN":("liquidity","W"),"WRESBAL":("liquidity","W"),"RRPONTSYD":("liquidity","D")
+ "M2SL":("liquidity","M"),"WALCL":("liquidity","W"),"WTREGEN":("liquidity","W"),"WRESBAL":("liquidity","W"),"RRPONTSYD":("liquidity","D"),
+ "STLFSI4":("financial_stress","W"),"NFCI":("financial_stress","W"),"ANFCI":("financial_stress","W")
 }
 LIMIT=10000;MAX_BYTES=4*1024**2;CAP=256*1024**2;FLOOR=12*1024**3
 SCHEMA="""CREATE TABLE IF NOT EXISTS fred_captures(
