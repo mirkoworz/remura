@@ -8,7 +8,7 @@ from urllib.error import HTTPError
 from engine.storage import Store,stamp
 from engine.quota import QuotaManager
 
-VERSION="R2-NEW.055"
+VERSION="R2-NEW.056"
 BASE="https://api.eia.gov/v2/seriesid/"
 # Source keys checked against EIA weekly balance sheet and natural gas data.
 # API translator response identity/units still require a real pilot.
@@ -78,24 +78,30 @@ def text_value(v):
     d=decimal.Decimal(s)
     if not d.is_finite() or abs(d)>decimal.Decimal("1e18") or not -24<=d.as_tuple().exponent<=18:raise Reject("value range")
     return s
-def normalize(raw,series,start,end):
+def normalize(raw,series,start,end,*,received_day=None):
+    # The legacy translator can return the entire weekly series despite date parameters.
+    # Validate the full bounded response, then explicitly select the requested window.
+    a,b=day(start),day(end);latest=day(received_day or end)
     if not isinstance(raw,bytes) or not 1<=len(raw)<=MAX_BYTES:raise Reject("size")
     obj=json.loads(raw,parse_float=decimal.Decimal,parse_constant=bad_constant,object_pairs_hook=unique)
     r=obj.get("response") if isinstance(obj,dict) else None
     if not isinstance(r,dict) or obj.get("error") or r.get("warnings") or obj.get("warnings"):raise Reject("response warning or error")
+    if r.get("frequency")!="weekly" or r.get("dateFormat")!="YYYY-MM-DD":raise Reject("frequency metadata")
     rows=r.get("data");total=r.get("total")
     if type(total) not in (str,int) or not str(total).isdigit() or not isinstance(rows,list) or not 1<=len(rows)<LIMIT or int(total)!=len(rows):raise Reject("empty/truncated")
     result=[];seen=set();units_seen=set();expected=series.split(".")[1]
     for x in rows:
         period=x["period"];d=day(period)
-        if not day(start)<=d<=day(end) or period in seen:raise Reject("period scope")
+        if d>latest or period in seen:raise Reject("period scope")
         if x.get("series")!=expected:raise Reject("source identity")
         units=x.get("units",x.get("value-units"))
         desc=x.get("series-description")
         if not isinstance(units,str) or not units.strip() or len(units)>100 or not isinstance(desc,str) or not desc.strip() or len(desc)>300:raise Reject("metadata")
         if "value" not in x:raise Reject("missing value field")
-        seen.add(period);units_seen.add(units);result.append((period,expected,text_value(x["value"]),units,desc))
+        seen.add(period);units_seen.add(units);v=text_value(x["value"])
+        if a<=d<=b:result.append((period,expected,v,units,desc))
     if len(units_seen)!=1:raise Reject("mixed units")
+    if not result:raise Reject("empty selected window")
     return sorted(result)
 def guard(db):
     size=sum(p.stat().st_size for p in (db,Path(str(db)+"-wal"),Path(str(db)+"-shm")) if p.exists())
@@ -106,11 +112,11 @@ def collect(store,quota,key,series,start,end,*,transport=fetch,clock=now):
     with store.connect() as c:
         c.executescript(SCHEMA)
         if c.execute("SELECT 1 FROM eia_captures WHERE id=?",(ident,)).fetchone():return {"status":"already_captured"}
-    decision=quota.reserve("eia","eia-v1:"+ident,now=at)
+    decision=quota.reserve("eia","eia-v2:"+ident,now=at)
     if decision!="granted":return {"status":decision}
     raw=transport(series,p,key)
     if not isinstance(raw,bytes) or key.encode() in raw:raise Reject("response contains credential or invalid type")
-    rows=normalize(raw,series,start,end);received=stamp(clock())
+    received=stamp(clock());rows=normalize(raw,series,start,end,received_day=received[:10])
     if received<stamp(at):raise Reject("clock")
     digest=hashlib.sha256(raw).hexdigest();guard(store.path)
     with store.connect() as c:
@@ -156,6 +162,6 @@ def main():
         r=collect(Store(db),QuotaManager(Store(main_db),x.root/"config/quotas.json"),key,x.series,x.start,x.end)
         print(json.dumps(r,sort_keys=True));return 0 if r["status"] in ("ok","already_captured") else 1
     except Exception as e:
-        print("EIA:",str(e) if isinstance(e,Reject) and str(e) in ("http_429","http_error","transport_error","key format","source identity","metadata","empty/truncated","storage review","response contains credential or invalid type") else "local setup or validation error")
+        print("EIA:",str(e) if isinstance(e,Reject) and str(e) in ("http_429","http_error","transport_error","key format","source identity","metadata","empty/truncated","storage review","response contains credential or invalid type","frequency metadata","period scope","empty selected window","mixed units","value format","response warning or error") else "local setup or validation error")
         return 1
 if __name__=="__main__":raise SystemExit(main())
