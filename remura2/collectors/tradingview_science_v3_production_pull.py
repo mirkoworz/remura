@@ -1,0 +1,102 @@
+"""R2-NEW.042: isolated production EURUSD pilot pull. No LAB credentials."""
+import argparse
+import hashlib
+import json
+import os
+import re
+import stat
+import urllib.request
+from pathlib import Path
+from collectors import tradingview_science_v3 as archive_v3
+
+BASE = "https://remura2-science-v3-production.mirkoworz.workers.dev"
+PILOT_SYMBOL = "FX:EURUSD"
+BATCH = 8
+MAX_REPLY = 4 * 1024**2
+VERSION = "R2-NEW.042"
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+def read_token(path):
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+    with os.fdopen(fd,"r",encoding="utf-8") as f:
+        st=os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode) or st.st_uid!=os.geteuid() or stat.S_IMODE(st.st_mode)!=0o600 or st.st_nlink!=1:
+            raise PermissionError("private credentials required")
+        data=f.read(4097)
+    if len(data)>4096:raise ValueError("credential size")
+    token=json.loads(data)["pull"]
+    if not isinstance(token,str) or not re.fullmatch(r"[a-f0-9]{64}",token):
+        raise ValueError("invalid production credential")
+    return token
+
+class ProductionTransport:
+    def __init__(self, token):
+        if not isinstance(token,str) or not re.fullmatch(r"[a-f0-9]{64}",token):
+            raise ValueError("invalid token")
+        self.token=token
+        self.opener=urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({}))
+    def request(self,path,payload=None):
+        if path not in ("/v3/production/pull","/v3/production/ack"):raise ValueError("production route")
+        if (path=="/v3/production/pull")!=(payload is None):raise ValueError("method")
+        headers={"Authorization":"Bearer "+self.token,"Accept":"application/json","User-Agent":"REMURA-Science-v3-Production/1.0"}
+        body=None
+        if payload is not None:
+            body=json.dumps(payload,separators=(",",":")).encode()
+            headers["Content-Type"]="application/json"
+        request=urllib.request.Request(BASE+path,data=body,headers=headers)
+        with self.opener.open(request,timeout=10) as response:
+            if response.status!=200 or response.headers.get_content_type()!="application/json":
+                raise ValueError("unexpected production response")
+            raw=response.read(MAX_REPLY+1)
+        if len(raw)>MAX_REPLY:raise ValueError("reply too large")
+        return json.loads(raw.decode("utf-8"),object_pairs_hook=archive_v3.pairs,parse_constant=archive_v3.invalid_constant,parse_float=archive_v3.finite_float)
+    def pull(self):return self.request("/v3/production/pull")
+    def ack(self,digests):return self.request("/v3/production/ack",{"sha":digests})
+
+def sync_once(archive,transport):
+    if archive.synthetic is not False:raise ValueError("production requires real archive")
+    batch=transport.pull()
+    if not isinstance(batch,dict) or batch.get("mode")!="PRODUCTION_PILOT" or not isinstance(batch.get("packets"),list) or len(batch["packets"])>BATCH:
+        raise ValueError("unexpected production mode or batch")
+    verified=[]
+    for packet in batch["packets"]:
+        if not isinstance(packet,dict) or set(packet)!={"sha","received_ms","body","raw_bytes"}:
+            raise ValueError("packet fields")
+        sha=packet["sha"];size=packet["raw_bytes"];stamp=packet["received_ms"]
+        if not isinstance(sha,str) or not re.fullmatch(r"[a-f0-9]{64}",sha) or type(size) is not int or not isinstance(packet["body"],str):
+            raise ValueError("packet types")
+        raw=packet["body"].encode("utf-8")
+        if not 0<size<=archive_v3.MAX_BODY or len(raw)!=size or hashlib.sha256(raw).hexdigest()!=sha:
+            raise ValueError("transport integrity")
+        archive_v3.epoch(stamp)
+        if archive_v3.validate(raw).symbol!=PILOT_SYMBOL:
+            raise ValueError("not the approved pilot cohort")
+        if abs(stamp-archive_v3.validate(raw).close_ms)>86400000:
+            raise ValueError("pilot receipt outside 24h of bar close")
+        verified.append((sha,raw,stamp))
+    if len({s for s,_,_ in verified})!=len(verified):raise ValueError("duplicate batch identity")
+    results={}
+    for sha,raw,stamp in verified:
+        result=archive.accept(raw,stamp*1000)
+        if result not in ("archived","archived_conflict","duplicate"):
+            raise ValueError("archive receipt")
+        results[sha]=result
+    if not results:return {"version":VERSION,"received":0,"acknowledged":0}
+    # All local transactions have committed before any removal from the transport spool.
+    ack=transport.ack(list(results))
+    if not isinstance(ack,dict) or ack.get("status")!="acknowledged" or type(ack.get("deleted")) is not int or not 0<=ack["deleted"]<=len(results):
+        raise ValueError("unexpected ACK response")
+    return {"version":VERSION,"received":len(results),"acknowledged":ack["deleted"],"results":list(results.values())}
+
+def main():
+    p=argparse.ArgumentParser(description="One-shot production pilot pull")
+    p.add_argument("--credentials",type=Path,required=True)
+    p.add_argument("--db",type=Path,required=True)
+    a=p.parse_args()
+    if a.db.name!="tv-v3-production-real.sqlite":p.error("dedicated production archive required")
+    transport=ProductionTransport(read_token(a.credentials))
+    print(json.dumps(sync_once(archive_v3.Archive(a.db,synthetic=False),transport)))
+if __name__=="__main__":main()
