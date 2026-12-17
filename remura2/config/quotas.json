@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "mode": "configured_live",
   "providers": {
     "synthetic": {
@@ -39,7 +39,11 @@
     "eia": {
       "daily_units": 24,
       "window": "UTC calendar day"
+    },
+    "treasury": {
+      "daily_units": 6,
+      "window": "UTC calendar day"
     }
   },
-  "note": "Local conservative request budgets, not provider guarantees. cTrader spot: 5 request units per session; transport heartbeats excluded. No automatic retry of token refresh. Historical pilot: 20 data requests/day; setup charged 5 spot units per session. FRED: 48 local request units/day, one per official API request; not a provider rate limit. EIA: 24 local request units/day, one per official API request; not a provider rate limit."
+  "note": "Local conservative request budgets, not provider guarantees. cTrader spot: 5 request units per session; transport heartbeats excluded. No automatic retry of token refresh. Historical pilot: 20 data requests/day; setup charged 5 spot units per session. FRED: 48 local request units/day, one per official API request; not a provider rate limit. EIA: 24 local request units/day, one per official API request; not a provider rate limit. Treasury Fiscal Data: 6 local units/day."
 }
