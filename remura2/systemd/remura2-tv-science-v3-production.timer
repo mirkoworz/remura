@@ -1,0 +1,11 @@
+[Unit]
+Description=REMURA Science v3 production EURUSD pilot once per minute
+
+[Timer]
+OnBootSec=60s
+OnUnitInactiveSec=60s
+AccuracySec=5s
+Unit=remura2-tv-science-v3-production.service
+
+[Install]
+WantedBy=timers.target
