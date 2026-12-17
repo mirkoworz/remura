@@ -94,7 +94,7 @@ def run(store,quota,directory,seconds=0,shared_m1=True,depth_seconds=0,depth_con
     generation=file_generation(directory)
     v=load_private(directory)
     if generation!=file_generation(directory):raise ProbeError("credential_changed_during_read")
-    batch=[];seq=0;outcome="session_failed";subscribed=False;shared=None;depth=None
+    batch=[];seq=0;outcome="session_failed";subscribed=False;shared=None;depth=None;extra=None;inventory_report=None
     with store.connect() as c:
         c.execute("INSERT INTO ctrader_sessions(session,source,instrument,started_us,outcome) VALUES (?,?,?,?,?)",
                   (session,SOURCE,SYMBOL,us(),"connecting"))
@@ -112,7 +112,7 @@ def run(store,quota,directory,seconds=0,shared_m1=True,depth_seconds=0,depth_con
                 sid=select_symbol(symbols,aid)
                 try:
                     from collectors.ctrader_symbol_inventory import save
-                    save(directory,symbols,aid,accounts)
+                    inventory_report=save(directory,symbols,aid,accounts)
                 except Exception:
                     print("Symbol inventory unavailable; spot continues",flush=True)
                 early=EarlyEvents()
@@ -144,6 +144,12 @@ def run(store,quota,directory,seconds=0,shared_m1=True,depth_seconds=0,depth_con
                         print("Depth pilot setup unavailable; spot continues",flush=True)
                         depth=None
                     if depth is not None:depth.start(sock)
+                if inventory_report is not None and not seconds and not depth_seconds:
+                    try:
+                        from collectors.ctrader_extra_pilot import Extra
+                        extra=Extra(directory.parent,quota,aid,sid,inventory_report,symbols)
+                    except Exception:
+                        print("Extra symbol pilot unavailable; EURUSD continues",flush=True)
                 now=time.monotonic();heart=now+8;next_flush=now+2;last_input=now;next_check=now+8
                 end=now+seconds if seconds else float("inf")
                 while not STOP and time.monotonic()<end:
@@ -165,6 +171,8 @@ def run(store,quota,directory,seconds=0,shared_m1=True,depth_seconds=0,depth_con
                                 write_atomic(depth_report,depth.status())
                             except Exception:print("Depth status write failed",flush=True)
                             depth_report_at=now+10
+                    if extra is not None:
+                        extra.poll(sock)
                     if shared is not None and (depth is None or depth.state=="done" or (depth.continuous and depth.state=="active")):
                         try:shared.poll(sock)
                         except OSError:raise
@@ -175,7 +183,9 @@ def run(store,quota,directory,seconds=0,shared_m1=True,depth_seconds=0,depth_con
                     except TimeoutError:continue
                     last_input=time.monotonic()
                     handled=False
-                    if depth is not None:
+                    if extra is not None:
+                        handled=extra.handle(m,us())
+                    if not handled and depth is not None:
                         handled=depth.handle(m,us())
                     if not handled and shared is not None:
                         try:handled=shared.handle(m)
@@ -188,6 +198,9 @@ def run(store,quota,directory,seconds=0,shared_m1=True,depth_seconds=0,depth_con
         outcome=str(e) if str(e) in ("storage_budget_reached","credential_rotated_reconnect","connection_silent","provider_stream_error","unexpected_price_scale","timestamp_out_of_range") else "protocol_error"
         raise
     finally:
+        if extra is not None:
+            try:extra.close()
+            except Exception:print("Extra pilot final state unresolved",flush=True)
         if depth is not None:
             try:depth.close()
             except Exception:print("Depth journal final state unresolved",flush=True)
