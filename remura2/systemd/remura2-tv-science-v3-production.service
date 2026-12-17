@@ -1,0 +1,13 @@
+[Unit]
+Description=REMURA Science v3 production EURUSD pilot transfer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/srv/remura2
+ExecStart=/usr/bin/python3 -m collectors.tradingview_science_v3_production_pull --credentials /srv/remura2/private/tv-v3-production-credentials.json --db /srv/remura2/private/tv-v3-production-real.sqlite
+TimeoutStartSec=45
+UMask=0077
