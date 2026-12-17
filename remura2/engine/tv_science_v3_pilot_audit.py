@@ -1,0 +1,77 @@
+"""R2-NEW.044: read-only numerical audit of the EURUSD Science v3 pilot."""
+import argparse
+import collections
+import json
+import math
+import sqlite3
+import statistics
+from contextlib import closing
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+from collectors import tradingview_science_v3 as v
+
+VERSION = "R2-NEW.044"
+DB = Path("/srv/remura2/private/tv-v3-production-real.sqlite")
+
+def num(x):
+    return type(x) in (int,float) and math.isfinite(x)
+
+def near(a,b,tol=1e-8):
+    return num(a) and num(b) and abs(a-b)<=tol
+
+def audit_payload(x):
+    s=x["snapshot"]; q=x["delta_qa"]; ch=x["chart"]; rows=x["m1"]["rows"]
+    complete=len(rows)==5 and s["bar_close_ms"]-s["bar_open_ms"]==300000
+    if complete:
+        for i,r in enumerate(rows):
+            complete=complete and r[0]==s["bar_open_ms"]+i*60000 and r[1]==r[0]+60000 and all(num(z) for z in r[2:]) and r[3]>=max(r[2],r[5]) and r[4]<=min(r[2],r[5]) and r[6]>=0
+    ohlc=volume=None
+    if complete:
+        agg=(rows[0][2],max(r[3] for r in rows),min(r[4] for r in rows),rows[-1][5])
+        ohlc=all(near(a,s["ohlc"][k],ch["mintick"]*0.5) for a,k in zip(agg,("open","high","low","close")))
+        total=sum(r[6] for r in rows); vol=ch["volume"]
+        volume=near(total,vol,max(1e-6,max(abs(vol),total)*1e-6)) if num(vol) else False
+    f=x["footprint_detail"]; summary=s["footprint"]
+    fp=None
+    if f["status"]=="COMPLETE_ARRAY":
+        rs=f["rows"]
+        fp=all(all(num(z) for z in r[:6]) and r[2]>=0 and r[3]>=0 and r[1]>r[0] and near(r[2]-r[3],r[4]) and near(r[2]+r[3],r[5]) for r in rs)
+        fp=fp and all(near(sum(r[i] for r in rs),summary.get(k),max(1e-6,abs(summary[k])*1e-6) if num(summary.get(k)) else 1e-6) for i,k in ((2,"buy"),(3,"sell"),(4,"delta"),(5,"total")))
+    c=x["cvd"]
+    cvd_consistent=not c["eligible"] or (num(c["trusted_delta"]) and q["science_eligible"] is True)
+    def bands(w):
+        if not w["valid_observed"]: return None
+        a=w["vwap"]; b=w["sigma"]
+        if not num(a) or not num(b) or b<0:return False
+        return all(near(w.get("upper"+str(i)),a+i*b) and near(w.get("lower"+str(i)),a-i*b) for i in (1,2,3))
+    return {"m1_complete":complete,"m1_ohlc_match":ohlc,"m1_volume_match":volume,"ohlc_flag_agrees":ohlc==q["m1_m5_ohlc_match"] if ohlc is not None else None,"volume_flag_agrees":volume==q["m1_m5_volume_match"] if volume is not None else None,"footprint_totals_match":fp,"cvd_eligible_consistent":cvd_consistent,"vwap_day_bands_match":bands(x["vwap_day"]),"vwap_week_bands_match":bands(x["vwap_week"]),"vwap_week_full_coverage":x["vwap_week"]["coverage_contiguous_from_anchor"],"science_claim":q["science_eligible"],"reason":q["reason"]}
+
+def report(path=DB,limit=288):
+    if not 1<=limit<=2016:raise ValueError("sample limit")
+    with closing(sqlite3.connect(Path(path).resolve().as_uri()+"?mode=ro",uri=True)) as c:
+        c.execute("PRAGMA query_only=ON")
+        c.execute("BEGIN")
+        total=c.execute("SELECT count(*) FROM packets").fetchone()[0]
+        rows=c.execute("SELECT sha256,compressed,raw_bytes,close_ms,sent_ms,received_us,identity_conflict,config_sha256 FROM packets ORDER BY close_ms DESC,sha256 LIMIT ?",(limit,)).fetchall()[::-1]
+    counters=collections.defaultdict(collections.Counter); reasons=collections.Counter(); schemas=collections.Counter(); delays=[]; config=set(); failures=0; raw_size=packed_size=0
+    for digest,blob,n,close,sent,received,conflict,cfg in rows:
+        try:
+            raw=v.restore(blob,n,digest); m=v.validate(raw); x=json.loads(raw)
+            if m.symbol!="FX:EURUSD" or m.close_ms!=close or m.sent_ms!=sent:raise ValueError("pilot metadata mismatch")
+            schemas[m.schema]+=1
+            if cfg:config.add(cfg)
+            raw_size+=n;packed_size+=len(blob)
+            if sent is not None:delays.append(received/1000-sent)
+            if m.schema==v.SCHEMA:
+                q=audit_payload(x);reasons[q.pop("reason")]+=1
+                for k,val in q.items():counters[k]["yes" if val is True else "no" if val is False else "unknown"]+=1
+        except (ValueError,TypeError,KeyError,IndexError,OverflowError,v.Reject,v.zlib.error):failures+=1
+    closes=sorted(set(r[3] for r in rows));gaps=[b-a for a,b in zip(closes,closes[1:])]
+    stamp=lambda ms:datetime.fromtimestamp(ms/1000,ZoneInfo("Europe/Rome")).isoformat()
+    return {"version":VERSION,"generated_italy":datetime.now(ZoneInfo("Europe/Rome")).isoformat(),"archive_count":total,"sample_count":len(rows),"sample_first_close":stamp(closes[0]) if closes else None,"sample_last_close":stamp(closes[-1]) if closes else None,"sample_gap_transitions":sum(g!=300000 for g in gaps),"sample_identity_conflicts":sum(r[6] for r in rows),"sample_integrity_or_audit_failures":failures,"schema_counts":dict(schemas),"configuration_count":len(config),"raw_bytes":raw_size,"compressed_bytes":packed_size,"edge_delay_ms_median":statistics.median(delays) if delays else None,"edge_delay_ms_max":max(delays) if delays else None,"checks":{k:dict(z) for k,z in counters.items()},"reasons":dict(reasons),"note":"Internal consistency only; no external feed parity, historical anchor reconstruction or trading edge established. Gaps include possible market closures."}
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--db",type=Path,default=DB);p.add_argument("--limit",type=int,default=288);a=p.parse_args()
+    print(json.dumps(report(a.db,a.limit),ensure_ascii=False,sort_keys=True))
+if __name__=="__main__":main()
