@@ -11,7 +11,7 @@ try{const saved=localStorage.getItem(watchKey);if(saved!==null)favoritePairs=nor
 function setFavorite(pair){if(!watchAllowed.includes(pair))return;favoritePairs=favoritePairs.includes(pair)?favoritePairs.filter(x=>x!==pair):[...favoritePairs,pair];try{localStorage.setItem(watchKey,JSON.stringify(favoritePairs))}catch(e){}render()}
 function homeDashboard(root){
  const m=groups(),g=el('div',null,'home-grid'),k=el('div',null,'home-kpis'),pairs=fxData?.pairs||[],covered=pairs.filter(p=>p.history.length);
- k.append(card('Mercati in catalogo',String(fxPairs.length+others.length),'Catalogo; non tutti collegati'),card('Contratti COT',data?String(m.size):'—','Snapshot CFTC'),card('Riferimenti BCE',fxData?String(covered.length):'—','Coppie con storico giornaliero'),card('Segnali validati','—','Ricerca in corso; nessuna stima'));g.append(k);
+ k.append(card('Mercati previsti','48','38 base + QQQ + 9 futures; non feed attivi'),card('Contratti COT',data?String(m.size):'—','Snapshot CFTC'),card('Riferimenti BCE',fxData?String(covered.length):'—','Coppie con storico giornaliero'),card('Segnali validati','—','Ricerca in corso; nessuna stima'));g.append(k);
  const chart=panel('Riferimenti giornalieri BCE','prezzi','home-chart'),watch=panel('Watchlist BCE','prezzi','home-watch'),heat=panel('Variazioni BCE','prezzi','home-panel'),radar=panel('Shark Radar · contesto COT','radar','home-panel'),cotPanel=panel('Institutional · COT','cot','home-wide');
  if(covered.length){
  const sel=el('select');sel.setAttribute('aria-label','Mercato grafico BCE');for(const p of covered){const o=el('option',p.pair);o.value=p.pair;sel.append(o)}if(!covered.some(p=>p.pair===fxPriceSelected))fxPriceSelected=covered[0].pair;sel.value=fxPriceSelected;sel.onchange=()=>{fxPriceSelected=sel.value;render()};const p=covered.find(p=>p.pair===fxPriceSelected),r=p.history.at(-1);const toolbar=el('div',null,'chart-toolbar');toolbar.append(sel);const range=el('select');range.setAttribute('aria-label','Intervallo storico BCE');for(const n of [10,30,90]){const o=el('option',n===90?'Tutto lo storico':n+' rilevazioni');o.value=String(n);range.append(o)}range.value=String(chartWindow);range.onchange=()=>{chartWindow=Number(range.value);render()};toolbar.append(range);chart.append(toolbar,el('div',r.rate,'metric'),el('p',p.pair+' · '+r.date+' · '+changeLabel(changeRate(p))+' vs precedente','muted'),fxChart(p.history.slice(-chartWindow)),el('p','European Central Bank · dati giornalieri, non quotazione live','muted'));const age=(Date.now()-Date.parse(fxData.generated_at))/3600000;if(fxError||age>26||age<0||fxAge(r.date)>4||fxAge(r.date)<0||p.state==='review_required')chart.append(el('p','Attenzione: verificare freschezza dello snapshot BCE. '+(fxError||''),'muted'));
@@ -71,4 +71,36 @@ function controlDashboard(root){
  const dep=panel('Deployment e sincronizzazione','roadmap','control-half');
  dep.append(table(['Voce','Stato'],[['Ambiente','Cloudflare LAB · asset statici'],['Pubblicatore nativo','Programmato · test isolati'],['Sincronizzazione periodica','Non attivata'],['Credenziale LAB dedicata','Da configurare'],['Versione software','Vedi barra superiore']]),el('p','La ricarica delle fonti legge gli snapshot già pubblicati: non lancia i collector.','muted'));
  g.append(sources,coverage,infra,dep);root.append(g);
+}
+
+function marketUniverse(){
+ const core=fxPairs.map(symbol=>({symbol,kind:'Forex',scope:'Core'}));
+ for(const [id,code] of others){const symbol=id==='GER30'?'DAX40':id;const kind=['XAUUSD','XAGUSD'].includes(symbol)?'Metalli':['US500','NAS100','US30','DAX40'].includes(symbol)?'Indici':'Complementari';core.push({symbol,kind,scope:kind==='Complementari'?'Complementare':'Core',cot:code})}
+ core.push({symbol:'QQQ',kind:'ETF',scope:'Piano 48'});
+ for(const root of ['NQ','ES','YM','GC','SI','CL','6E','6B','6J'])core.push({symbol:root+'1!',kind:'Future continuo',scope:'Piano 48'});
+ for(const root of ['MNQ','MES','MYM','MGC','SIL','MCL','M6E','M6B','MJY'])core.push({symbol:root+'1!',kind:'Micro future continuo',scope:'Compatibilità Pine · raccolta non approvata'});
+ return core;
+}
+let marketSelection='EURUSD',marketSearch='',marketKind='Tutti';
+function marketDashboard(root){
+ const universe=marketUniverse(),g=el('div',null,'market-grid'),counts=el('div',null,'home-kpis');
+ counts.append(card('Universo raccolta previsto','48','Non equivale a feed attivi'),card('Catalogo core e extra','38','34 core + 4 complementari'),card('Micro futures candidati','9','Solo compatibilità Pine; non raccolta attiva'),card('Prezzi pubblici BCE',fxData?String(fxData.pairs.filter(p=>p.history.length).length):'—','Riferimenti giornalieri, non live'));g.append(counts);
+ const list=panel('Seleziona mercato',null,'market-wide');
+ const filter=el('input');filter.type='search';filter.value=marketSearch;filter.placeholder='EURUSD, QQQ, MNQ1!…';filter.setAttribute('aria-label','Cerca mercato');
+ const kind=el('select');kind.setAttribute('aria-label','Tipo mercato');for(const v of ['Tutti',...new Set(universe.map(x=>x.kind))]){const o=el('option',v);o.value=v;kind.append(o)}kind.value=marketKind;
+ const select=el('select');select.setAttribute('aria-label','Strumento selezionato');
+ function fill(){const items=universe.filter(x=>(marketKind==='Tutti'||x.kind===marketKind)&&x.symbol.toLowerCase().includes(marketSearch.toLowerCase()));select.replaceChildren();if(!items.length){const o=el('option','Nessun risultato');o.value='';select.append(o);select.disabled=true;return}select.disabled=false;for(const x of items){const o=el('option',x.symbol+' · '+x.kind);o.value=x.symbol;select.append(o)}select.value=items.some(x=>x.symbol===marketSelection)?marketSelection:items[0].symbol}
+ const open=el('button','Apri scheda');open.type='button';open.onclick=()=>{if(select.value&&universe.some(x=>x.symbol===select.value)){marketSelection=select.value;render()}};
+ filter.oninput=()=>{marketSearch=filter.value;fill()};kind.onchange=()=>{marketKind=kind.value;fill()};fill();
+ const tools=el('div',null,'chart-toolbar');tools.append(filter,kind,select,open);list.append(tools);g.append(list);
+ const m=universe.find(x=>x.symbol===marketSelection)||universe[0],title=panel(m.symbol+' · '+m.kind,null,'market-wide');
+ title.append(el('p',m.scope+' · identità del ticker/feed da verificare prima del collegamento.','muted'));
+ const p=fxData?.pairs.find(x=>x.pair===m.symbol),last=p?.history.at(-1),price=panel('Prezzi e storico','prezzi','market-half'),cotPanel=panel('Posizionamento COT','cot','market-half');
+ if(last){price.append(el('div',last.rate,'metric'),el('p','BCE · '+last.date+' · '+changeLabel(changeRate(p))+' vs precedente','muted'),fxChart(p.history),el('p','Export: '+fxData.generated_at+' · riferimento giornaliero, non prezzo negoziabile.','muted'));if(fxError||fxAge(last.date)>4||fxAge(last.date)<0||p.state==='review_required'||(Date.now()-Date.parse(fxData.generated_at))/3600000>26)price.append(el('p','Verificare freschezza BCE.','muted'))}else price.append(el('p','Nessun prezzo pubblico disponibile per questo strumento. Non sostituito con altri mercati.','muted'));
+ if(m.kind==='Forex'){const v=pairSeries(m.symbol,data?.rows||[]);if(v.length)cotPanel.append(table(['Report','Asset Manager · pp','Leveraged Funds · pp'],v.slice().reverse().map(x=>[x.date,...x.net.map(f)])));else cotPanel.append(el('p','Nessun report comune disponibile.'));cotPanel.append(el('p','Differenza dei netti/OI dei futures valutari; USD riferimento zero. Non flusso spot, non segnale.','muted'))}
+ else if(m.cot){const a=[...groups().values()].find(x=>x.at(-1)?.instrument===m.cot);if(a?.length){const r=a.at(-1),k=fields[r.series];cotPanel.append(el('p','Contratto di riferimento: '+r.market_name+' · '+r.instrument,'muted'),table(['Report',k[0]+' netto %',k[1]+' netto %'],a.slice().reverse().map(x=>[x.report_date,...stats(x).map(f)])));}else cotPanel.append(el('p','Report non disponibile.'));cotPanel.append(el('p','Riferimento futures distinto dal mercato selezionato.','muted'))}
+ else cotPanel.append(el('p','Nessun mapping COT verificato per questo strumento. Non ereditato da indice, ETF, future standard o micro.','muted'));
+ const live=panel('Order Flow e prezzi intraday','tradingview','market-wide');
+ live.append(table(['Metrica','Stato'],[['Bid / Ask / spread','Feed privato non collegato'],['M1 / M5 / M15 / H1','Non disponibili nel LAB'],['Volume / CVD / delta','Non disponibili'],['VWAP / sessioni / volatilità','Non disponibili'],['Level II','Nessun book pubblico'],['Anomalie validate','Nessun risultato pubblicato']]),el('p','I campi mancanti non sono zero. Micro e standard, ETF, CFD e indici restano serie distinte.','muted'));
+ g.append(title,price,cotPanel,live);root.append(g);
 }
