@@ -40,7 +40,7 @@ class LabTransport:
     def request(self,path,payload=None):
         if path not in ("/v3/lab/pull","/v3/lab/ack"):raise ValueError("lab route")
         if (path=="/v3/lab/pull")!=(payload is None):raise ValueError("method")
-        headers={"Authorization":"Bearer "+self.token,"Accept":"application/json"}
+        headers={"Authorization":"Bearer "+self.token,"Accept":"application/json","User-Agent":"REMURA-Science-v3-LAB/1.0"}
         body=None
         if payload is not None:
             body=json.dumps(payload,separators=(",",":")).encode()
