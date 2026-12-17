@@ -17,7 +17,7 @@ def check(browser, engine, base, out):
         page.locator(".home-chart .metric").wait_for()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), (engine,w,h,"body overflow")
         assert page.locator("#nav a").count()==16
-        mobile=w<=900
+        mobile=w<=1023
         assert page.locator("#bottom-nav").is_visible()==mobile
         page.screenshot(path=str(out/f"{engine}-{w}x{h}-home.png"),full_page=True)
         for route,title in (("radar","Shark Radar"),("control","Control Center"),("prezzi","Prezzi")):
