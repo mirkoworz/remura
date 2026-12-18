@@ -1,0 +1,11 @@
+[Unit]
+Description=REMURA 2.0 SEC 13F rotating discovery
+
+[Timer]
+OnCalendar=Mon..Thu *-*-* 23:55:00 Europe/Rome
+AccuracySec=1min
+Persistent=false
+Unit=remura2-sec13f-discovery.service
+
+[Install]
+WantedBy=timers.target
