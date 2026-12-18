@@ -1,6 +1,6 @@
-import json,tempfile,unittest,sqlite3,zlib
+import json,tempfile,unittest,sqlite3,zlib,os
 from pathlib import Path
-from collectors.myfxbook_sentiment import normalize,collect,setup,reserve,mark,Reject,DAY,INTERVAL
+from collectors.myfxbook_sentiment import normalize,collect,setup,reserve,mark,Reject,DAY,INTERVAL,probe,status
 def raw(**fields):
     r={"name":"EURUSD","shortPercentage":55,"longPercentage":44,"shortVolume":10.25,"longVolume":8.1,"longPositions":3,"shortPositions":4,"totalPositions":2,"avgLongPrice":1.1,"avgShortPrice":1.2}
     r.update(fields)
@@ -42,3 +42,23 @@ class Sentiment(unittest.TestCase):
         self.assertEqual(collect(self.db,"fixture",fetch=fetch,clock=lambda:10**18+INTERVAL*10**9)["status"],"quota_or_interval")
     def test_clock_reversal(self):
         setup(self.db);self.assertTrue(reserve(self.db,200000,"a"));self.assertFalse(reserve(self.db,199999,"b"))
+    def test_probe_no_archive(self):
+        r=probe(self.db,"fixture",fetch=lambda *a:raw(),clock=lambda:10**18)
+        self.assertEqual(r["status"],"ok")
+        self.assertFalse(r["market_data_archived"])
+        with sqlite3.connect(self.db) as c:
+            self.assertEqual(c.execute("SELECT count(*) FROM snapshots").fetchone()[0],0)
+            self.assertEqual(c.execute("SELECT count(*) FROM sentiment").fetchone()[0],0)
+            self.assertEqual(c.execute("SELECT state FROM attempts").fetchone()[0],"probe_ok")
+    def test_probe_shared_interval(self):
+        probe(self.db,"fixture",fetch=lambda *a:raw(),clock=lambda:10**18)
+        r=collect(self.db,"fixture",fetch=lambda *a:self.fail("unexpected request"),clock=lambda:10**18)
+        self.assertEqual(r["status"],"quota_or_interval")
+    def test_status_without_archive(self):
+        p=Path(self.t.name)
+        self.assertEqual(status(p)["session"],"absent")
+        self.assertFalse((p/"myfxbook-sentiment.sqlite").exists())
+    def test_status_counts(self):
+        p=Path(self.t.name);db=p/"myfxbook-sentiment.sqlite"
+        setup(db);os.chmod(db,0o600);reserve(db,100000,"a");mark(db,"a","login_ok")
+        r=status(p,100001);self.assertEqual(r["attempts_24h"],1);self.assertEqual(r["retry_after_seconds"],1199)
