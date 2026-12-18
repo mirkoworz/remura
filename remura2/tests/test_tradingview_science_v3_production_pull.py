@@ -134,3 +134,102 @@ class Pull(unittest.TestCase):
             t=Transport([packet(fixture(name,"futures",root))],mode="PRODUCTION_INTERCLASS")
             with self.assertRaises(v.Reject):bridge.sync_once(self.a,t)
             self.assertFalse(t.acks)
+
+    def stream(self, count):
+        rows = [packet(fixture("FX:EURUSD", profile=f"profile-{i+1}")) for i in range(count)]
+        class Stream(Transport):
+            def pull(self):
+                return {"mode":self.mode, "packets":self.packets[:bridge.BATCH]}
+            def ack(self,digests):
+                self.packets = [p for p in self.packets if p["sha"] not in digests]
+                return super().ack(digests)
+        return Stream(rows)
+
+    def test_adaptive_48(self):
+        t = self.stream(48)
+        for expected in [24,48]:
+            r = bridge.drain(self.a,t)
+            self.assertEqual((r["polls"],r["received"],r["acknowledged"]),(3,24,24))
+            self.assertEqual(len(self.rows()),expected)
+            self.assertFalse(r["ack_shortfall"] or r["storage_review"])
+        self.assertEqual(len(t.packets),0)
+        self.assertEqual(len(t.acks),6)
+        for digest,_,blob,size in self.rows():
+            self.assertEqual(hashlib.sha256(v.restore(blob,size,digest)).hexdigest(),digest)
+
+    def test_sparse_traffic(self):
+        for count in (0,1,7):
+            t=self.stream(count)
+            r=bridge.drain(self.a,t)
+            self.assertEqual((r["polls"],r["acknowledged"]),(1,count))
+
+    def test_deadline_prevents_another_batch(self):
+        t=self.stream(17)
+        times=iter([10,25])
+        r=bridge.drain(self.a,t,clock=lambda:next(times))
+        self.assertEqual((r["polls"],r["received"],len(t.packets)),(1,8,9))
+
+    def test_partial_ack_stops(self):
+        t=self.stream(12)
+        t.ack=lambda ids:{"status":"acknowledged","deleted":2}
+        r=bridge.drain(self.a,t)
+        self.assertTrue(r["ack_shortfall"])
+        self.assertEqual((r["polls"],len(self.rows())),(1,8))
+        retry=self.stream(12)
+        self.assertEqual(bridge.drain(self.a,retry)["results"],["duplicate"]*8+["archived"]*4)
+        self.assertEqual(len(self.rows()),12)
+
+    def test_sql_failure_rolls_back_whole_batch(self):
+        t=self.stream(8)
+        with closing(self.a.connect()) as c:
+            c.execute("""CREATE TRIGGER test_fail BEFORE INSERT ON packets
+                WHEN (SELECT count(*) FROM packets)=3 BEGIN SELECT RAISE(ABORT,'test'); END""")
+        with self.assertRaises(sqlite3.IntegrityError):
+            bridge.drain(self.a,t)
+        self.assertEqual(self.rows(),[])
+        self.assertEqual(t.acks,[])
+
+    def test_conflict_marked_in_batch(self):
+        one=fixture()
+        two=fixture()
+        two["snapshot"]["ohlc"]["close"]=1.234
+        t=Transport([packet(one),packet(two)])
+        self.assertEqual(bridge.drain(self.a,t)["results"],["archived","archived_conflict"])
+        with closing(self.a.connect()) as c:
+            self.assertEqual(c.execute("select sum(identity_conflict) from packets").fetchone()[0],2)
+
+    def test_commit_visible_for_full_batch(self):
+        t=self.stream(8)
+        ack=t.ack
+        def visible(hashes):
+            self.assertEqual(set(hashes),{row[0] for row in self.rows()})
+            return ack(hashes)
+        t.ack=visible
+        self.assertEqual(bridge.drain(self.a,t)["acknowledged"],8)
+
+    def test_batch_size_and_invalid_element(self):
+        for entries in ([],[(raw(fixture()),1)]*9,[(raw(fixture()),1),(raw(fixture()),0)]):
+            with self.assertRaises(ValueError):
+                self.a.accept_many(entries)
+        self.assertEqual(len(self.rows()),0)
+
+    def test_per_market_audit(self):
+        from engine.tv_science_v3_pilot_audit import cohort_report,report
+        from test_tv_science_v3_pilot_audit import sample
+        x=sample()
+        y=fixture("NASDAQ:QQQ","fund")
+        y["chart"].update(mintick=.01,volume=50)
+        y["snapshot"]["footprint"]=x["snapshot"]["footprint"]
+        for key in ("delta_qa","cvd","vwap_day","vwap_week"):
+            y[key]=x[key]
+        bridge.drain(self.a,Transport([packet(x),packet(y)],mode="PRODUCTION_INTERCLASS"))
+        out=cohort_report(self.db)
+        self.assertEqual([r["archive_count"] for r in out["markets"]],[1,1,0,0])
+        self.assertEqual(sum(r["sample_integrity_or_audit_failures"] for r in out["markets"]),0)
+        self.assertEqual(report(self.db)["symbol"],"FX:EURUSD")
+        with self.assertRaises(ValueError):
+            report(self.db,symbol="CME_MINI:RTY1!")
+        with closing(self.a.connect()) as c:
+            c.execute("update packets set config_sha256='wrong' where symbol='NASDAQ:QQQ'")
+            c.commit()
+        self.assertEqual(report(self.db,symbol="NASDAQ:QQQ")["sample_integrity_or_audit_failures"],1)
