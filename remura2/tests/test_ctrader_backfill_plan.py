@@ -48,3 +48,34 @@ class Plan(unittest.TestCase):
         i=enqueue(self.s,A,B,instrument="GBPUSD")
         with self.s.connect() as c:c.execute("UPDATE ctrader_m1_jobs SET state='done' WHERE id=?",(i,))
         self.assertEqual(self.runplan()["job_id"],plan_id(A,B))
+
+    def extra(self):
+        self.p["extra"]={"enabled":True,"max_jobs_per_utc_day":4,"windows_ms":[[A,B]]}
+        self.mh={"generated_us":NOW,"markets":{n:{"state":"streaming","flags":[]} for n in ("XAUUSD","GBPUSD","USDJPY","USDCHF")}}
+    def multi(self):return schedule(self.s,self.p,self.q,self.h,self.proc,self.free,self.total,NOW,self.mh)
+    def test_extra_after_primary_cap(self):
+        self.extra();self.p["max_jobs_per_utc_day"]=1
+        self.s.reserve("ctrader_history","shared-m1-auto-m1-old",1,20,now="2026-12-16T00:00:00Z")
+        r=self.multi();self.assertEqual(r["market"],"XAUUSD")
+        with self.s.connect() as c:self.assertEqual(c.execute("SELECT instrument FROM ctrader_m1_job_markets").fetchone()[0],"XAUUSD")
+    def test_extra_health_blocks_only_extra(self):
+        self.extra();self.mh["generated_us"]=NOW-361000000
+        self.assertEqual(self.multi()["market"],"EURUSD")
+    def test_extra_missing_health(self):
+        self.extra();self.p["windows_ms"]=[];self.mh={}
+        self.assertEqual(self.multi()["state"],"paused_extra_health")
+    def test_extra_manual_overlap_next_market(self):
+        self.extra();self.p["windows_ms"]=[]
+        i=enqueue(self.s,A,B,instrument="XAUUSD")
+        with self.s.connect() as c:c.execute("UPDATE ctrader_m1_jobs SET state='done' WHERE id=?",(i,))
+        self.assertEqual(self.multi()["market"],"GBPUSD")
+    def test_extra_cap(self):
+        self.extra();self.p["windows_ms"]=[];self.p["extra"]["max_jobs_per_utc_day"]=1
+        self.s.reserve("ctrader_history","shared-m1-auto-extra-m1-old",1,20,now="2026-12-16T00:00:00Z")
+        self.assertEqual(self.multi()["state"],"paused_daily_plan_limit")
+    def test_extra_reserve(self):
+        self.extra();self.s.reserve("ctrader_history","manual",16,20,now="2026-12-16T00:00:00Z")
+        self.assertEqual(self.multi()["state"],"paused_quota")
+    def test_extra_plan_overlap(self):
+        self.extra();self.p["extra"]["windows_ms"].append([A,B+60000])
+        with self.assertRaises(ValueError):self.multi()
