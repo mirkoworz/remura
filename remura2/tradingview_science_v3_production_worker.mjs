@@ -1,9 +1,11 @@
-// R2-NEW.077 — bounded interclass cohort, pilot-compatible. No LAB secrets.
+// R2-NEW.083 — exact watchlist identities, distinct provider feeds. No LAB secrets.
 const MAX=144000, CAP=512, BATCH=8;
 const COHORTS={
   PRODUCTION_PILOT:{"FX:EURUSD":["forex"]},
-  PRODUCTION_INTERCLASS:{"FX:EURUSD":["forex"],"NASDAQ:QQQ":["fund","stock"],"CME_MINI:NQ1!":["futures"],"CME_MINI:MNQ1!":["futures"]}
+  PRODUCTION_INTERCLASS:{"FX:EURUSD":["forex"],"NASDAQ:QQQ":["fund","stock"],"CME_MINI:NQ1!":["futures"],"CME_MINI:MNQ1!":["futures"],"BATS:QQQ":["fund","stock"],"CME_MINI_DL:NQ1!":["futures"],"CME_MINI_DL:MNQ1!":["futures"]}
 };
+const WATCHLIST_IDENTITIES=new Map(Object.entries({"={\"session\":\"24h\",\"symbol\":\"BATS:QQQ\"}":"BATS:QQQ","={\"settlement-as-close\":true,\"symbol\":\"CME_MINI_DL:NQ1!\"}":"CME_MINI_DL:NQ1!","={\"settlement-as-close\":true,\"symbol\":\"CME_MINI_DL:MNQ1!\"}":"CME_MINI_DL:MNQ1!"}));
+function archiveSymbol(s){return WATCHLIST_IDENTITIES.get(s)??s}
 function cohort(mode){return Object.hasOwn(COHORTS,mode)?COHORTS[mode]:null}
 function validEventId(symbol,close,event){
   if(typeof event!=="string"||!Number.isSafeInteger(close)||close<946684800000||close>=4102444800000)return false;
@@ -14,13 +16,15 @@ function cohortAllowed(x,allowed){
   if(!x||!allowed)return false;
   const s=x.snapshot,ch=x.chart,c=x.configuration;
   if(x.schema==="remura.tv.flow.science.v3.error"){
-    return Object.keys(x).length===5&&Object.hasOwn(allowed,x.symbol)&&x.reason==="CORE_SIZE_LIMIT"&&validEventId(x.symbol,x.bar_close_ms,x.event_id);
+    return Object.keys(x).length===5&&Object.hasOwn(allowed,archiveSymbol(x.symbol))&&x.reason==="CORE_SIZE_LIMIT"&&validEventId(x.symbol,x.bar_close_ms,x.event_id);
   }
-  if(x.schema!=="remura.tv.flow.science.v3"||!s||!ch||!c||!Object.hasOwn(allowed,s.symbol))return false;
-  if(s.version!=="1.0.0-rc3.3"||s.timeframe!=="5"||s.confirmed!==true||s.realtime!==true||!validEventId(s.symbol,s.bar_close_ms,s.event_id)||ch.ticker_standard!==s.symbol||s.feed!==s.symbol.split(":")[0]||!allowed[s.symbol].includes(ch.instrument_type))return false;
+  if(x.schema!=="remura.tv.flow.science.v3"||!s||!ch||!c)return false;
+  const symbol=archiveSymbol(s.symbol);
+  if(typeof symbol!=="string"||!Object.hasOwn(allowed,symbol))return false;
+  if(s.version!=="1.0.0-rc3.3"||s.timeframe!=="5"||s.confirmed!==true||s.realtime!==true||!validEventId(s.symbol,s.bar_close_ms,s.event_id)||ch.ticker_standard!==symbol||s.feed!==symbol.split(":")[0]||!allowed[symbol].includes(ch.instrument_type))return false;
   if(c.symbol!==s.symbol||c.timeframe!=="5"||c.indicator_version!==s.version||c.profile!==s.profile||c.lower_tf!=="1"||c.telemetry_enabled!==true||c.telemetry_heartbeat!==true)return false;
   if(ch.futures_roll_history_verified!==false)return false;
-  return ch.instrument_type==="futures"?ch.futures_continuous===true&&ch.futures_root===s.symbol.split(":")[1].slice(0,-2):ch.futures_continuous===false;
+  return ch.instrument_type==="futures"?ch.futures_continuous===true&&ch.futures_root===symbol.split(":")[1].slice(0,-2):ch.futures_continuous===false;
 }
 export {cohort,cohortAllowed};
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
