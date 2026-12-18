@@ -83,3 +83,15 @@ class M1(unittest.TestCase):
         def fetch(*a):raise TimeoutError()
         r=process_windows([(A,B)],fetch,lambda *a:self.fail(),lambda *a:True)
         self.assertEqual(r["failure"],"TimeoutError");self.assertEqual(r["attempts"],1)
+
+    def test_three_new_histories_keep_exact_instrument_and_source(self):
+        with tempfile.TemporaryDirectory() as td:
+            s=Store(Path(td)/"test.sqlite");s.init()
+            bars,_=self.dec(self.payload([self.bar()]))
+            for n in ("AUDUSD","NZDUSD","USDCAD"):
+                with patch("collectors.ctrader_m1.disk_guard"):
+                    self.assertEqual(persist(s,bars,B+1000,instrument=n)["new"],1)
+                    self.assertEqual(persist(s,bars,B+2000,instrument=n)["duplicates"],1)
+            with s.connect() as c:
+                self.assertEqual(c.execute("SELECT source,instrument,synthetic FROM observations ORDER BY instrument").fetchall(),
+                    [("ctrader_fp_extra_history",n,0) for n in ("AUDUSD","NZDUSD","USDCAD")])
