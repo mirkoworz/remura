@@ -8,15 +8,16 @@ from collectors.ctrader_probe import integer,ProbeError
 from engine.storage import Store
 from engine.market_catalog import catalog
 
-VERSION="R2-NEW.048"
-PRIORITY=("XAUUSD","GBPUSD","USDJPY","USDCHF")
+VERSION="R2-NEW.081"
+PRIORITY=("XAUUSD","GBPUSD","USDJPY","USDCHF","AUDUSD","NZDUSD","USDCAD")
+MAX_EXTRA=len(PRIORITY)
 SOURCE="ctrader_fp_extra_live"
-CAP=512*1024**2
+CAP=1024**3
 FLOOR=12*1024**3
 
 def candidates(report,names):
     if report.get("provider")!="FP Trading LIVE":raise ValueError("provider")
-    if not isinstance(names,(list,tuple)) or not 1<=len(names)<=4 or len(set(names))!=len(names):raise ValueError("pilot size")
+    if not isinstance(names,(list,tuple)) or not 1<=len(names)<=MAX_EXTRA or len(set(names))!=len(names):raise ValueError("pilot size")
     found={}
     for name in names:
         if name not in PRIORITY or name not in catalog():raise ValueError("pilot market")
@@ -30,7 +31,7 @@ def candidates(report,names):
     return found
 
 def subscription(aid,mapping):
-    if not mapping or len(mapping)>4:raise ValueError("pilot size")
+    if not mapping or len(mapping)>MAX_EXTRA:raise ValueError("pilot size")
     return {"ctidTraderAccountId":integer(aid),"symbolId":[integer(k) for k in mapping],"subscribeToSpotTimestamp":True}
 
 class Router:
@@ -39,7 +40,7 @@ class Router:
     """
     def __init__(self,store,aid,mapping,primary_sid,started_us,*,cap=CAP,floor=FLOOR):
         self.store=store;self.aid=integer(aid);self.mapping=dict(mapping);self.cap=cap;self.floor=floor
-        if not 1<=len(mapping)<=4 or integer(primary_sid) in mapping or len(set(mapping.values()))!=len(mapping) or any(type(k) is not int or integer(k)!=k or v not in PRIORITY for k,v in mapping.items()):raise ValueError("mapping")
+        if not 1<=len(mapping)<=MAX_EXTRA or integer(primary_sid) in mapping or len(set(mapping.values()))!=len(mapping) or any(type(k) is not int or integer(k)!=k or v not in PRIORITY for k,v in mapping.items()):raise ValueError("mapping")
         self.sessions={sid:uuid.uuid4().hex for sid in mapping};self.seq=dict.fromkeys(mapping,0);self.batch=[];self.closed=False
         self.guard();store.init()
         with store.connect() as c:
