@@ -121,4 +121,16 @@ def main():
     except (OSError,ValueError,KeyError,TypeError,sqlite3.Error) as exc:
         print("remura capacity: diagnostic error",type(exc).__name__)
 
+    # Per-market diagnostics share the existing health timer, not the live reader.
+    try:
+        from engine.ctrader_market_health import report as market_report
+        target=a.root/"private/ctrader-market-health-v1.json"
+        previous=None
+        try:previous=json.loads(target.read_text())
+        except (OSError,ValueError):pass
+        write_atomic(target,market_report(a.root,time.time_ns()//1000,previous,proc))
+        print("ctrader market health: written")
+    except (OSError,ValueError,KeyError,TypeError,sqlite3.Error) as exc:
+        print("ctrader market health: diagnostic error",type(exc).__name__)
+
 if __name__=="__main__":main()
