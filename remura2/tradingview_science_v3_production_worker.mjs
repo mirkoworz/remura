@@ -1,8 +1,8 @@
-// R2-NEW.083 — exact watchlist identities, distinct provider feeds. No LAB secrets.
+// R2-NEW.084 — exact watchlist identities, six additional FX candidates. No LAB secrets.
 const MAX=144000, CAP=512, BATCH=8;
 const COHORTS={
   PRODUCTION_PILOT:{"FX:EURUSD":["forex"]},
-  PRODUCTION_INTERCLASS:{"FX:EURUSD":["forex"],"NASDAQ:QQQ":["fund","stock"],"CME_MINI:NQ1!":["futures"],"CME_MINI:MNQ1!":["futures"],"BATS:QQQ":["fund","stock"],"CME_MINI_DL:NQ1!":["futures"],"CME_MINI_DL:MNQ1!":["futures"]}
+  PRODUCTION_INTERCLASS:{"FX:EURUSD":["forex"],"NASDAQ:QQQ":["fund","stock"],"CME_MINI:NQ1!":["futures"],"CME_MINI:MNQ1!":["futures"],"BATS:QQQ":["fund","stock"],"CME_MINI_DL:NQ1!":["futures"],"CME_MINI_DL:MNQ1!":["futures"],"FX:GBPUSD":["forex"],"FX:AUDUSD":["forex"],"FX:NZDUSD":["forex"],"FX:USDJPY":["forex"],"FX:USDCAD":["forex"],"FX:USDCHF":["forex"]}
 };
 const WATCHLIST_IDENTITIES=new Map(Object.entries({"={\"session\":\"24h\",\"symbol\":\"BATS:QQQ\"}":"BATS:QQQ","={\"settlement-as-close\":true,\"symbol\":\"CME_MINI_DL:NQ1!\"}":"CME_MINI_DL:NQ1!","={\"settlement-as-close\":true,\"symbol\":\"CME_MINI_DL:MNQ1!\"}":"CME_MINI_DL:MNQ1!"}));
 function archiveSymbol(s){return WATCHLIST_IDENTITIES.get(s)??s}
