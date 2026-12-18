@@ -13,7 +13,7 @@ from collectors import tradingview_science_v3 as v
 
 from collectors.tradingview_science_v3_production_pull import COHORTS, cohort_packet, PRODUCTION_CAP
 
-VERSION = "R2-NEW.079"
+VERSION = "R2-NEW.083"
 MODE = "PRODUCTION_INTERCLASS"
 DB = Path("/srv/remura2/private/tv-v3-production-real.sqlite")
 
@@ -58,7 +58,7 @@ def report(path=DB,limit=288,symbol="FX:EURUSD"):
         c.execute("BEGIN")
         total=c.execute("SELECT count(*) FROM packets WHERE symbol=?",(symbol,)).fetchone()[0]
         rows=c.execute("SELECT sha256,compressed,raw_bytes,close_ms,sent_ms,received_us,identity_conflict,config_sha256 FROM packets WHERE symbol=? ORDER BY close_ms DESC,sha256 LIMIT ?",(symbol,limit)).fetchall()[::-1]
-    counters=collections.defaultdict(collections.Counter); reasons=collections.Counter(); schemas=collections.Counter(); delays=[]; config=set(); failures=0; raw_size=packed_size=0
+    counters=collections.defaultdict(collections.Counter); reasons=collections.Counter(); schemas=collections.Counter(); delays=[]; bar_delays=[]; config=set(); failures=0; raw_size=packed_size=0
     for digest,blob,n,close,sent,received,conflict,cfg in rows:
         try:
             raw=v.restore(blob,n,digest); m=cohort_packet(raw,MODE); x=json.loads(raw)
@@ -69,13 +69,14 @@ def report(path=DB,limit=288,symbol="FX:EURUSD"):
             if cfg:config.add(cfg)
             raw_size+=n;packed_size+=len(blob)
             if sent is not None:delays.append(received/1000-sent)
+            bar_delays.append(received/1000-close)
             if m.schema==v.SCHEMA:
                 q=audit_payload(x);reasons[q.pop("reason")]+=1
                 for k,val in q.items():counters[k]["yes" if val is True else "no" if val is False else "unknown"]+=1
         except (ValueError,TypeError,KeyError,IndexError,OverflowError,v.Reject,v.zlib.error):failures+=1
     closes=sorted(set(r[3] for r in rows));gaps=[b-a for a,b in zip(closes,closes[1:])]
     stamp=lambda ms:datetime.fromtimestamp(ms/1000,ZoneInfo("Europe/Rome")).isoformat()
-    return {"version":VERSION,"symbol":symbol,"generated_italy":datetime.now(ZoneInfo("Europe/Rome")).isoformat(),"archive_count":total,"sample_count":len(rows),"sample_first_close":stamp(closes[0]) if closes else None,"sample_last_close":stamp(closes[-1]) if closes else None,"sample_gap_transitions":sum(g!=300000 for g in gaps),"sample_identity_conflicts":sum(r[6] for r in rows),"sample_integrity_or_audit_failures":failures,"schema_counts":dict(schemas),"configuration_count":len(config),"raw_bytes":raw_size,"compressed_bytes":packed_size,"edge_delay_ms_median":statistics.median(delays) if delays else None,"edge_delay_ms_max":max(delays) if delays else None,"checks":{k:dict(z) for k,z in counters.items()},"reasons":dict(reasons),"note":"Internal consistency only; no external feed parity, historical anchor reconstruction or trading edge established. Gaps include possible market closures."}
+    return {"version":VERSION,"symbol":symbol,"generated_italy":datetime.now(ZoneInfo("Europe/Rome")).isoformat(),"archive_count":total,"sample_count":len(rows),"sample_first_close":stamp(closes[0]) if closes else None,"sample_last_close":stamp(closes[-1]) if closes else None,"sample_gap_transitions":sum(g!=300000 for g in gaps),"sample_identity_conflicts":sum(r[6] for r in rows),"sample_integrity_or_audit_failures":failures,"schema_counts":dict(schemas),"configuration_count":len(config),"raw_bytes":raw_size,"compressed_bytes":packed_size,"edge_delay_ms_median":statistics.median(delays) if delays else None,"edge_delay_ms_max":max(delays) if delays else None,"bar_to_edge_ms_median":statistics.median(bar_delays) if bar_delays else None,"bar_to_edge_ms_max":max(bar_delays) if bar_delays else None,"feed_class":"delayed" if symbol.startswith("CME_MINI_DL:") else "alternate_venue" if symbol=="BATS:QQQ" else "not_certified_realtime","checks":{k:dict(z) for k,z in counters.items()},"reasons":dict(reasons),"note":"Internal consistency only; no external feed parity, historical anchor reconstruction or trading edge established. Gaps include possible market closures."}
 
 def cohort_report(path=DB,limit=288):
     rows = [report(path, limit, symbol) for symbol in COHORTS[MODE]]
