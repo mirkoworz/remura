@@ -1,4 +1,4 @@
-"""R2-NEW.042: isolated production EURUSD pilot pull. No LAB credentials."""
+"""R2-NEW.077: production pilot and bounded interclass cohort. No LAB credentials."""
 import argparse
 import hashlib
 import json
@@ -13,7 +13,23 @@ BASE = "https://remura2-science-v3-production.mirkoworz.workers.dev"
 PILOT_SYMBOL = "FX:EURUSD"
 BATCH = 8
 MAX_REPLY = 4 * 1024**2
-VERSION = "R2-NEW.042"
+VERSION = "R2-NEW.077"
+COHORTS = {
+    "PRODUCTION_PILOT": {PILOT_SYMBOL: ("forex",)},
+    "PRODUCTION_INTERCLASS": {
+        PILOT_SYMBOL: ("forex",), "NASDAQ:QQQ": ("fund","stock"),
+        "CME_MINI:NQ1!": ("futures",), "CME_MINI:MNQ1!": ("futures",)
+    }
+}
+def cohort_packet(raw, mode):
+    m=archive_v3.validate(raw)
+    allowed=COHORTS.get(mode,{})
+    if m.symbol not in allowed:raise ValueError("not the approved production cohort")
+    if m.schema==archive_v3.SCHEMA:
+        x=json.loads(raw);ch=x["chart"];s=x["snapshot"]
+        if ch["ticker_standard"]!=m.symbol or ch["instrument_type"] not in allowed[m.symbol] or s["feed"]!=m.symbol.split(":")[0]:
+            raise ValueError("cohort identity mismatch")
+    return m
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -59,7 +75,7 @@ class ProductionTransport:
 def sync_once(archive,transport):
     if archive.synthetic is not False:raise ValueError("production requires real archive")
     batch=transport.pull()
-    if not isinstance(batch,dict) or batch.get("mode")!="PRODUCTION_PILOT" or not isinstance(batch.get("packets"),list) or len(batch["packets"])>BATCH:
+    if not isinstance(batch,dict) or batch.get("mode") not in COHORTS or not isinstance(batch.get("packets"),list) or len(batch["packets"])>BATCH:
         raise ValueError("unexpected production mode or batch")
     verified=[]
     for packet in batch["packets"]:
@@ -72,9 +88,8 @@ def sync_once(archive,transport):
         if not 0<size<=archive_v3.MAX_BODY or len(raw)!=size or hashlib.sha256(raw).hexdigest()!=sha:
             raise ValueError("transport integrity")
         archive_v3.epoch(stamp)
-        if archive_v3.validate(raw).symbol!=PILOT_SYMBOL:
-            raise ValueError("not the approved pilot cohort")
-        if abs(stamp-archive_v3.validate(raw).close_ms)>86400000:
+        m=cohort_packet(raw,batch["mode"])
+        if abs(stamp-m.close_ms)>86400000:
             raise ValueError("pilot receipt outside 24h of bar close")
         verified.append((sha,raw,stamp))
     if len({s for s,_,_ in verified})!=len(verified):raise ValueError("duplicate batch identity")
