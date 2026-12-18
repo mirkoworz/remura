@@ -2,7 +2,7 @@ import unittest,tempfile,json
 from pathlib import Path
 from unittest.mock import Mock,patch
 from engine.storage import Store
-from collectors.ctrader_shared_m1 import SharedM1,enqueue,cancel,status
+from collectors.ctrader_shared_m1 import SharedM1,enqueue,cancel,status,market_status
 A=1797292800000;B=A+60000
 class Shared(unittest.TestCase):
     def setUp(self):
@@ -45,3 +45,30 @@ class Shared(unittest.TestCase):
         i=self.send()
         self.h.handle({"payloadType":2138,"clientMsgId":i,"payload":{"ctidTraderAccountId":1,"period":1,"hasMore":True}})
         self.assertEqual(status(self.s)[0][4],"truncated_split_manually")
+
+    def test_extra_waits_for_confirmed_mapping(self):
+        i=enqueue(self.s,A,B,instrument="USDJPY")
+        self.h.poll(self.sock);self.sock.sendall.assert_not_called()
+        self.assertEqual(market_status(self.s)[0][4],"queued")
+        self.h.set_markets({4:"USDJPY"});self.clock.return_value=103;self.h.poll(self.sock)
+        p=json.loads(self.sock.sendall.call_args.args[0])
+        self.assertEqual((p["clientMsgId"],p["payload"]["symbolId"]),(i,4))
+    def test_extra_persist_and_identity(self):
+        self.h.set_markets({4:"USDJPY"})
+        i=enqueue(self.s,A,B,instrument="USDJPY");self.h.poll(self.sock)
+        p={"ctidTraderAccountId":1,"symbolId":4,"period":1,"trendbar":[{"utcTimestampInMinutes":A//60000,"low":"15000000","volume":"3"}],"hasMore":False}
+        self.h.handle({"payloadType":2138,"clientMsgId":i,"payload":p})
+        with self.s.connect() as c:
+            self.assertEqual(c.execute("SELECT source,instrument,series,synthetic FROM observations").fetchall(),[("ctrader_fp_extra_history","USDJPY","ohlcv_m1",0)])
+        self.assertEqual(market_status(self.s)[0][4],"done")
+        self.assertEqual(status(self.s),[])
+    def test_cross_market_same_window(self):
+        a=enqueue(self.s,A,B);b=enqueue(self.s,A,B,instrument="GBPUSD")
+        self.assertNotEqual(a,b);self.assertEqual(enqueue(self.s,A,B,instrument="GBPUSD"),b)
+        with self.assertRaises(ValueError):enqueue(self.s,A,B+60000,instrument="GBPUSD")
+    def test_wrong_extra_response(self):
+        self.h.set_markets({4:"USDJPY"});i=enqueue(self.s,A,B,instrument="USDJPY");self.h.poll(self.sock)
+        self.h.handle({"payloadType":2138,"clientMsgId":i,"payload":{"ctidTraderAccountId":1,"symbolId":5,"period":1,"trendbar":[]}})
+        self.assertEqual(market_status(self.s)[0][4],"failed")
+    def test_extra_mapping_rejects_primary(self):
+        with self.assertRaises(ValueError):self.h.set_markets({2:"USDJPY"})
