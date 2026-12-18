@@ -52,8 +52,8 @@ def report(path=DB,limit=288):
     with closing(sqlite3.connect(Path(path).resolve().as_uri()+"?mode=ro",uri=True)) as c:
         c.execute("PRAGMA query_only=ON")
         c.execute("BEGIN")
-        total=c.execute("SELECT count(*) FROM packets").fetchone()[0]
-        rows=c.execute("SELECT sha256,compressed,raw_bytes,close_ms,sent_ms,received_us,identity_conflict,config_sha256 FROM packets ORDER BY close_ms DESC,sha256 LIMIT ?",(limit,)).fetchall()[::-1]
+        total=c.execute("SELECT count(*) FROM packets WHERE symbol='FX:EURUSD'").fetchone()[0]
+        rows=c.execute("SELECT sha256,compressed,raw_bytes,close_ms,sent_ms,received_us,identity_conflict,config_sha256 FROM packets WHERE symbol='FX:EURUSD' ORDER BY close_ms DESC,sha256 LIMIT ?",(limit,)).fetchall()[::-1]
     counters=collections.defaultdict(collections.Counter); reasons=collections.Counter(); schemas=collections.Counter(); delays=[]; config=set(); failures=0; raw_size=packed_size=0
     for digest,blob,n,close,sent,received,conflict,cfg in rows:
         try:
