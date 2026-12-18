@@ -20,6 +20,9 @@ UNITS = ("ctrader-live", "ctrader-health", "ctrader-backfill", "tv-science-v3-pr
          "cot", "cot-status", "ecb-fx", "bitstamp-m15", "fred-daily", "eia-weekly",
          "nyfed-pd-weekly", "sec13f-discovery", "treasury-daily", "tic-refresh")
 UTC = timezone.utc
+MARKET_SNAPSHOT = ROOT / "backups/pre-082/remura.sqlite"
+MARKET_SYMBOLS = ("EURUSD","GBPUSD","USDJPY","USDCHF","XAUUSD","AUDUSD","NZDUSD","USDCAD")
+MARKET_TIMEFRAMES = (1,5,15)
 
 
 def iso(us):
@@ -216,8 +219,25 @@ def backup_info():
         rows=db.execute("""SELECT source,series,count(*),max(event_at),max(received_at) FROM observations
             WHERE synthetic=0 AND source IN ('cftc','ctrader_fp_history','bitstamp')
             GROUP BY source,series""")
-        return dict(at=iso(SNAP.stat().st_mtime*1e6),rows=[dict(series=k,source=s,count=n,last=t,received=r)
+        result=dict(at=iso(SNAP.stat().st_mtime*1e6),rows=[dict(series=k,source=s,count=n,last=t,received=r)
                     for s,k,n,t,r in rows])
+    try:
+        p=MARKET_SNAPSHOT
+        if not p.is_file() or p.is_symlink() or (p.with_name(p.name+"-wal").exists() and p.with_name(p.name+"-wal").stat().st_size):
+            raise ValueError("backup unavailable")
+        with closing(sqlite3.connect(p.as_uri()+"?mode=ro&immutable=1",uri=True,timeout=.15)) as db:
+            db.execute("PRAGMA query_only=ON")
+            deadline=time.monotonic()+2
+            db.set_progress_handler(lambda:int(time.monotonic()>deadline),5000)
+            rows=db.execute("""SELECT instrument,count(DISTINCT event_at),max(event_at),max(received_at)
+                           FROM observations WHERE synthetic=0 AND series='ohlcv_m1'
+                           AND source IN ('ctrader_fp_history','ctrader_fp_extra_history') GROUP BY instrument""")
+            m={sym:dict(symbol=sym,count=n,last=t,received=r) for sym,n,t,r in rows if sym in MARKET_SYMBOLS}
+            result["markets"]=[m.get(sym,dict(symbol=sym,count=0,last=None,received=None)) for sym in MARKET_SYMBOLS]
+            result["market_snapshot"]="pre-082"
+    except (OSError,ValueError,sqlite3.Error):
+        result["markets"]=None
+    return result
 
 
 def units():
@@ -299,6 +319,69 @@ def bars():
             if len(rows)>=90:
                 break
         return dict(symbol="EURUSD",timeframe="M1",kind="tick_count",rows=rows[::-1])
+
+
+def aggregate_market_bars(rows, minutes):
+    """Only UTC aligned complete buckets. Input is a contiguous M1 suffix."""
+    step=minutes*60
+    buckets={}
+    for row in rows:
+        t=int(stamp(row[0]).timestamp())
+        end=((t-1)//step+1)*step
+        buckets.setdefault(end,[]).append(row)
+    result=[]
+    for end,group in sorted(buckets.items()):
+        if [int(stamp(r[0]).timestamp()) for r in group]!=list(range(end-step+60,end+1,60)):
+            continue
+        result.append([datetime.fromtimestamp(end,UTC).isoformat(timespec="seconds"),
+                       group[0][1],max(r[2] for r in group),min(r[3] for r in group),
+                       group[-1][4],sum(r[5] for r in group)])
+    return result[-120:]
+
+
+def market_bars(symbol):
+    if symbol not in MARKET_SYMBOLS:
+        raise ValueError("unknown market")
+    p=MARKET_SNAPSHOT
+    if not p.is_file() or p.is_symlink() or (p.with_name(p.name+"-wal").exists() and p.with_name(p.name+"-wal").stat().st_size):
+        raise ValueError("standalone backup unavailable")
+    source="ctrader_fp_history" if symbol=="EURUSD" else "ctrader_fp_extra_history"
+    rows=[]
+    receipts=[]
+    with closing(sqlite3.connect(p.as_uri()+"?mode=ro&immutable=1",uri=True,timeout=.15)) as db:
+        db.execute("PRAGMA query_only=ON")
+        db.execute("PRAGMA trusted_schema=OFF")
+        deadline=time.monotonic()+2
+        db.set_progress_handler(lambda:int(time.monotonic()>deadline),5000)
+        query="""SELECT event_at,available_at,received_at,payload FROM observations
+                 WHERE source=? AND instrument=? AND series='ohlcv_m1' AND synthetic=0
+                 ORDER BY event_at DESC,revision DESC LIMIT 2000"""
+        for end,available,received,payload in db.execute(query,(source,symbol)):
+            if rows and rows[-1][0]==end:
+                continue
+            t=stamp(end)
+            if rows and (stamp(rows[-1][0])-t).total_seconds()!=60:
+                break
+            v=json.loads(payload)
+            o,h,l,c=map(float,v["ohlc"])
+            volume=int(v["volume"])
+            if (t.timestamp()%60 or stamp(v["end"])!=t or
+                (t-stamp(v["start"])).total_seconds()!=60 or not t<=stamp(available)<=stamp(received) or
+                v["interval_seconds"]!=60 or v["volume_kind"]!="tick_count" or
+                v["provider_basis"]!="trendbar_unspecified_quote_side" or
+                v["availability_basis"]!="first_observed" or
+                not all(math.isfinite(x) and x>0 for x in (o,h,l,c)) or
+                l>min(o,c) or h<max(o,c) or not 0<=volume<=9007199254740991):
+                raise ValueError("invalid historical bar")
+            rows.append([end,o,h,l,c,volume])
+            receipts.append(received)
+            if len(rows)>=1800:break
+    rows.reverse()
+    return dict(schema="remura.market-bars.v1",symbol=symbol,source=source,
+                snapshot="pre-082",kind="tick_count",basis="trendbar_unspecified_quote_side",
+                received=max(receipts,key=stamp) if receipts else None,
+                first=rows[0][0] if rows else None,last=rows[-1][0] if rows else None,
+                contiguous_m1=len(rows),frames={f"M{m}":aggregate_market_bars(rows,m) for m in MARKET_TIMEFRAMES})
 
 
 def cloud():

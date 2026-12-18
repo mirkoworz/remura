@@ -57,8 +57,8 @@ if(page[0]==='roadmap'){
  const box=grid();
  for(const [name,id,status,next] of [
  ['A · Science','A-R2-NEW.007','Diagnostica 1, 4 e 24 ore. Nessun risultato finanziario validato.','Verificare il campione prospettico e i criteri di esecuzione.'],
- ['B · Infrastruttura','R2-NEW.081','cTrader esteso a nuovi mercati, TradingView, macro e catalogo NY Fed per regime.','Verificare QQQ, NQ1! e MNQ1! sul rispettivo feed. Esporre copertura M1 e Bitstamp aggiornata.'],
- ['C · Sito','C-R2-NEW.009','Dashboard privata e monitoraggio. Anteprime responsive del LAB con i dati pubblici CFTC e BCE.','Completare prove su iPhone fisico, sincronizzazione LAB e modalità offline.']
+ ['B · Infrastruttura','R2-NEW.082','Otto mercati cTrader, piano storico M1 ampliato, TradingView e macro.','Verificare QQQ, NQ1! e MNQ1! sul rispettivo feed. Esporre copertura M1 e Bitstamp aggiornata.'],
+ ['C · Sito','C-R2-NEW.010','Scheda mercato privata con grafici M1/M5/M15 dal backup B .082, COT e ricezione TradingView.','Completare prove su iPhone fisico, sincronizzazione LAB e modalità offline.']
  ]){const n=block(name,'roadmap');n.append(el('strong',id,'version'),note(status),el('h3','Prossima verifica'),note(next));box.append(n)}
  root.append(box,note('Riferimenti di sviluppo al 18 dicembre 2026. Per le misure correnti apri il Control Center.'),jump('Control Center','control'));return
 }

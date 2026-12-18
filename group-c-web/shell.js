@@ -110,7 +110,19 @@ function marketDashboard(root){
   const r=desk?.health?.rows.find(x=>x.symbol===m.symbol);
   if(r)live.append(line('Tick cTrader',f(r.committed_total)),line('Aggiornamenti Bid / Ask',f(r.bid_updates)+' / '+f(r.ask_updates)),note('Campione di '+f(r.sample_seconds)+' secondi al '+rome(desk.health.at),expired(desk.health.at)),jump('Dettaglio cTrader','ctrader'));
   else live.append(note('Nessun controllo cTrader disponibile per questo mercato.'));
-  if(m.symbol==='EURUSD'&&candles?.length)live.append(candleCard());
+  if(marketHistorySymbols.includes(m.symbol))live.append(candleCard(m.symbol));
+  else live.append(note('Storico cTrader non collegato per questo mercato.'));
+  const tv=desk?.tv?.rows.find(x=>m.symbol==='EURUSD'&&x.symbol==='FX:EURUSD');
+  const tvBox=block('TradingView · M5','tradingview');
+  if(tv)tvBox.append(line('Identità feed',tv.symbol),line('Pacchetti',f(tv.count)),line('Ultima ricezione',rome(tv.received)),line('Conflitti',f(tv.conflicts)),note('Feed distinto da cTrader. Idoneità dichiarata, nessun segnale validato.'),jump('Dettaglio TradingView','tradingview'));
+  else tvBox.append(note('Nessuna ricezione con mapping verificato per questo mercato.'));
+  live.append(tvBox);
+  const links=el('div',null,'chart-toolbar');
+  for(const code of (m.kind==='Forex'?[currencies[m.symbol.slice(0,3)],currencies[m.symbol.slice(3)]]:[m.cot]).filter(Boolean)){
+   const a=[...groups().values()].find(x=>x.at(-1)?.instrument===code);
+   if(a?.length){const r=a.at(-1),link=jump(r.market_name+' · storico COT','cot');link.onclick=()=>{selected=r.series+':'+r.instrument};links.append(link)}
+  }
+  cotPanel.append(links);
  }else live.append(table(['Metrica','Stato'],[['Bid / Ask / spread','Feed privato non collegato'],['M1 / M5 / M15 / H1','Non disponibili nel LAB'],['Volume / CVD / delta','Non disponibili'],['VWAP / sessioni / volatilità','Non disponibili'],['Level II','Nessun book pubblico'],['Anomalie validate','Nessun risultato pubblicato']]),el('p','I campi mancanti non sono zero. Micro e standard, ETF, CFD e indici restano serie distinte.','muted'));
  g.append(title,price,cotPanel,live);root.append(g);
 }

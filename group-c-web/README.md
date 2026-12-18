@@ -1,6 +1,6 @@
-# REMURA 2.0 — Gruppo C · C-R2-NEW.009
+# REMURA 2.0 — Gruppo C · C-R2-NEW.010
 
-18 dicembre 2026 · 17:20 CET · sviluppo sul ramo remura2/group-c-web-20261215. Le sezioni .001–.007 descrivono le versioni storiche. Pubblicare soltanto la lista esplicita degli asset. La directory di lavoro contiene anche sorgenti, test e file di servizio e deve restare fuori dal server statico.
+18 dicembre 2026 · 19:31 CET · sviluppo sul ramo remura2/group-c-web-20261215. Le sezioni .001–.007 descrivono le versioni storiche. Pubblicare soltanto la lista esplicita degli asset. La directory di lavoro contiene anche sorgenti, test e file di servizio e deve restare fuori dal server statico.
 
 ## Area privata (.008 e .009)
 
@@ -9,6 +9,9 @@ Il servizio Python 3 con libreria standard usa solo il loopback dietro il proxy 
 La pagina visibile richiede un riepilogo aggregato al minuto. Il server riusa la risposta per 45 secondi e ricalcola le proiezioni più pesanti al cambio del file o del WAL. Le fonti possono fallire separatamente. I riepiloghi di cTrader seguono i mercati dell’export B, che può avere una frequenza diversa dal refresh del sito. Le candele EURUSD e il COT esteso vengono da una copia storica immutabile. Il conteggio dei tick descrive gli aggiornamenti di prezzo. L’archivio TradingView riporta i simboli effettivamente ricevuti. L’idoneità dichiarata dal messaggio è separata dai controlli del Gruppo A. Il pannello Science espone solo la diagnostica prevista. La prova di accesso al sentiment e il salvataggio di uno snapshot sono eventi distinti.
 
 FRED ed EIA contano i periodi distinti per serie. La scheda macro separa i regimi del catalogo NY Fed, le definizioni mancanti, le due acquisizioni Treasury, il TIC e le dichiarazioni 13F. Le misure Cloudflare riportano la data della rilevazione del Gruppo B e non attestano gli importi in fattura. Nessuna chiamata a provider di mercato dal frontend.
+
+## C-R2-NEW.010 — scheda mercato
+L'endpoint privato in sola lettura `/api/v1/market-bars/{symbol}` usa esclusivamente il backup B pre-082, con otto simboli espliciti. M1 originale e M5/M15 derivati da minuti consecutivi e bucket UTC completi, massimo 120 candele per timeframe. Nessuna interpolazione, nessun accesso al database principale live. Fonte, periodo storico, ultima chiusura e acquisizione visibili; tre simboli senza storico mostrano stato mancante. L'endpoint precedente EURUSD M1 resta compatibile. Cache per simbolo, una richiesta su selezione e nessuna chiamata a provider. COT collegato mediante contratti distinti; TradingView FX:EURUSD identificato separatamente. Data Center mostra copertura M1 nel backup .082. Nessuna stima di volume scambiato, delta o CVD.
 
 ## LAB pubblico
 

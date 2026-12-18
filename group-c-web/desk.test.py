@@ -75,6 +75,8 @@ class Desk(unittest.TestCase):
         self.assertTrue(d["capacity"]["quotas"])
         self.assertTrue(d["fred"] and d["eia"])
         self.assertIn("horizons",d["science"])
+        self.assertEqual(len(d["backup"]["markets"]),8)
+        self.assertEqual(sum(r["count"] for r in d["backup"]["markets"]),18777)
         self.assertIn("snapshots",d["retail"])
         self.assertEqual(result,self.fetch("/api/v1/desk"))
         for name in (b"payload",b"session_id",b"account_id",b"sha256",b"source_url",b"login_name",b"compressed",b"secret",b"token",b"api_key",b"bid_1e5",b"ask_1e5"):
@@ -104,6 +106,29 @@ class Desk(unittest.TestCase):
         self.assertTrue(0<len(d["rows"])<=90)
         dates=[s.stamp(r[0]) for r in d["rows"]]
         self.assertTrue(all((b-a).total_seconds()==60 for a,b in zip(dates,dates[1:])))
+
+    def test_market_history(self):
+        for symbol in s.MARKET_SYMBOLS:
+            d=json.loads(self.fetch("/api/v1/market-bars/"+symbol))
+            self.assertEqual(d["symbol"],symbol)
+            for key,minutes in (("M1",1),("M5",5),("M15",15)):
+                rows=d["frames"][key]
+                self.assertLessEqual(len(rows),120)
+                self.assertTrue(all(int(s.stamp(r[0]).timestamp())%(minutes*60)==0 for r in rows))
+                self.assertTrue(all((s.stamp(b[0])-s.stamp(a[0])).total_seconds()==minutes*60 for a,b in zip(rows,rows[1:])))
+                self.assertEqual(bool(rows),symbol in s.MARKET_SYMBOLS[:5])
+            if d["contiguous_m1"]: self.assertLessEqual(s.stamp(d["last"]),s.stamp(d["received"]))
+        self.fetch("/api/v1/market-bars/ZZZZZZ",404)
+        self.fetch("/api/v1/market-bars/EURUSD?foo=1",404)
+        self.fetch("/api/v1/market-bars/EURUSD",403,{"Tailscale-User-Login":None})
+
+    def test_aggregate_market(self):
+        rows=[[f"2026-12-01T10:{i:02d}:00+00:00",10+i,12+i,9+i,11+i,2] for i in range(1,11)]
+        self.assertEqual(s.aggregate_market_bars(rows,5),[
+            ["2026-12-01T10:05:00+00:00",11,17,10,16,10],
+            ["2026-12-01T10:10:00+00:00",16,22,15,21,10]])
+        self.assertEqual(len(s.aggregate_market_bars(rows[:3]+rows[4:],5)),1)
+        self.assertEqual(s.aggregate_market_bars(rows,15),[])
 
     def test_market_inventory(self):
         raw=s.read(s.PRIVATE/"ctrader-market-health-v1.json",100_000)

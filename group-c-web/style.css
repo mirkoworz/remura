@@ -169,3 +169,9 @@ h1{font-size:clamp(26px,2.1vw,30px)}
 .watch-row .watch-symbol{padding-left:0;padding-right:0}
 #nav a[aria-current=page]{box-shadow:inset 4px 0 var(--rm-primary)}
 @media(max-width:760px){.home-kpis>.card{background:linear-gradient(145deg,#10313a,#0a1a23)}.home-grid .panel-head{margin-bottom:2px}.watch-row{column-gap:5px}}
+
+/* .010 · Historical market chart */
+.market-price-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:8px 0}
+.market-price-head .last-price{font-size:clamp(22px,3vw,30px);font-variant-numeric:tabular-nums}
+.market-grid .home-chart{margin-top:12px;min-width:0}
+.market-grid .tile{margin-top:12px}

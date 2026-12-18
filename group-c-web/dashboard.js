@@ -2,7 +2,7 @@
 // Private mode is injected only by the local server. No network request to a provider.
 const privateView = typeof document!=='undefined' && document.documentElement?.dataset.mode==='private';
 const inFlight=new Map(),historyCache=new Map();
-let lastPublic=0,desk=null,deskError='',candles=null,barsError='',candleRange=60,busy=false;
+let lastPublic=0,desk=null,deskError='',busy=false;
 const fmtRome=new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
 const rome=t=>t&&Number.isFinite(Date.parse(t))?fmtRome.format(new Date(t)):'—';
 const mib=x=>Number.isFinite(x)?f(x/1048576)+' MiB':'—';
@@ -62,11 +62,6 @@ async function loadDesk(){
  try{desk=validateDesk(await readJSON('./api/v1/desk',600000));deskError=''}
  catch{deskError=desk?'Aggiornamento fallito. Ultima lettura conservata.':'Riepilogo privato non raggiungibile.'}
 }
-async function fetchBars(){
- if(!privateView||candles)return;
- try{candles=validateBars(await readJSON('./api/v1/eurusd-m1',60000));barsError=''}
- catch{barsError='Storico M1 non raggiungibile.'}
-}
 function historyFor(a){
  if(!privateView||origin!=='published'||!a?.length)return a;
  const r=a.at(-1),key=r.series+':'+r.instrument;
@@ -105,7 +100,7 @@ async function refreshDesk(all=false){
  try{
   const tasks=[loadDesk()];
   if(reloadPublic){lastPublic=Date.now();tasks.push(loadPublished(),loadFx());for(const [k,v] of historyCache)if(v===false)historyCache.delete(k)}
-  if(privateView&&!candles)tasks.push(fetchBars());
+  // Market charts request one bounded historical projection on demand.
   await Promise.all(tasks);
  }finally{busy=false}
  const route=currentRoute();
@@ -154,7 +149,7 @@ function unavailable(target,title,description){
 function warnings(){
  const a=[];
  if(deskError)a.push(deskError);
- if(feedError)a.push(feedError);if(fxError)a.push(fxError);if(barsError)a.push(barsError);
+ if(feedError)a.push(feedError);if(fxError)a.push(fxError);
  if(statusB&&expired(statusB.generated_at,26*60))a.push('Lo stato COT ha più di 26 ore.');
  if(fxData&&expired(fxData.generated_at,26*60))a.push('Esportazione BCE da verificare.');
  if(!desk)return a;
@@ -204,9 +199,9 @@ function plot(label,w,h){
  const draw=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;svg.append(n);return n};
  return {svg,draw};
 }
-function barChart(rows){
+function barChart(rows,label='EURUSD M1 storico'){
  const wrap=el('div',null,'candle-wrap'),info=el('div',null,'candle-hint');
- const {svg,draw}=plot('EURUSD M1 storico. Candele e numero di tick per minuto.',660,290);
+ const {svg,draw}=plot(label+'. Candele storiche e conteggio tick.',660,290);
  const min=Math.min(...rows.map(r=>r[3])),max=Math.max(...rows.map(r=>r[2])),vol=Math.max(1,...rows.map(r=>r[5]));
  const dx=544/rows.length,x=i=>10+dx*(i+.5),y=v=>max===min?110:202-(v-min)/(max-min)*180;
  for(let i=0;i<5;i++){
@@ -229,18 +224,67 @@ function barChart(rows){
  svg.onpointermove=e=>{const b=svg.getBoundingClientRect();show(Math.max(0,Math.min(rows.length-1,Math.floor(((e.clientX-b.left)/b.width*660-10)/dx))))};
  show(rows.length-1);wrap.append(svg,info,cursor);return wrap;
 }
-function candleCard(){
- const n=block('EUR/USD · M1 storico','tradingview','home-chart'),frame=el('div'),tools=el('div',null,'chart-toolbar');
- if(!candles?.length){n.append(note(barsError||'Nessuna candela storica disponibile.'));return n}
- function redraw(){
-  tools.replaceChildren();
-  for(const size of [30,60,90])if(candles.length>=size){
-   const b=action(size+' min',()=>{candleRange=size;redraw()});b.setAttribute('aria-pressed',String(candleRange===size));tools.append(b);
+const marketHistorySymbols=['EURUSD','GBPUSD','USDJPY','USDCHF','XAUUSD','AUDUSD','NZDUSD','USDCAD'];
+const marketHistoryCache=new Map(),marketFrames=new Map();
+let homeMarket='EURUSD';
+function validateMarketBars(d,symbol){
+ if(d?.schema!=='remura.market-bars.v1'||d.symbol!==symbol||d.kind!=='tick_count'||d.snapshot!=='pre-082'||
+    d.source!==(symbol==='EURUSD'?'ctrader_fp_history':'ctrader_fp_extra_history')||
+    d.basis!=='trendbar_unspecified_quote_side'||!count(d.contiguous_m1)||d.contiguous_m1>1800)throw Error('Storico non valido');
+ if(d.contiguous_m1>0&&(!stamp(d.first)||!stamp(d.last)||!stamp(d.received)||Date.parse(d.last)>Date.parse(d.received)||
+    Date.parse(d.last)-Date.parse(d.first)!==(d.contiguous_m1-1)*60000))throw Error('Copertura non valida');
+ for(const [key,minutes] of [['M1',1],['M5',5],['M15',15]]){
+  const rows=d.frames?.[key];if(!Array.isArray(rows)||rows.length>120||rows.length>Math.floor(d.contiguous_m1/minutes))throw Error('Timeframe non valido');
+  let prev=null;for(const row of rows){
+   if(!Array.isArray(row)||row.length!==6)throw Error('Riga non valida');
+   const [t,o,h,l,c,v]=row,ms=Date.parse(t),step=minutes*60000;
+   if(!stamp(t)||ms%step||ms>Date.parse(d.last)||ms-(minutes-1)*60000<Date.parse(d.first)||
+      (prev!==null&&ms-prev!==step)||![o,h,l,c].every(x=>Number.isFinite(x)&&x>0)||Math.max(o,c)>h||Math.min(o,c)<l||!count(v))throw Error('Candela non valida');
+   prev=ms;
   }
-  tools.prepend(el('strong',candles.at(-1)[4].toFixed(5),'last-price'));
-  frame.replaceChildren(barChart(candles.slice(-candleRange)));
  }
- redraw();n.append(tools,frame,note('cTrader · chiusure in ora italiana · conteggio tick. Ultima barra del backup, nessuna quotazione in tempo reale.'));return n;
+ if(!d.contiguous_m1&&(d.first!==null||d.last!==null||d.received!==null))throw Error('Serie vuota incoerente');
+ return d;
+}
+function marketHistory(symbol){
+ if(!marketHistoryCache.has(symbol)){
+  const request=readJSON('./api/v1/market-bars/'+symbol,120000).then(d=>validateMarketBars(d,symbol)).catch(e=>{marketHistoryCache.delete(symbol);throw e});
+  marketHistoryCache.set(symbol,request);
+ }
+ return marketHistoryCache.get(symbol);
+}
+function candleCard(fixedSymbol=null){
+ const n=block('Grafico cTrader · storico','tradingview','home-chart'),tools=el('div',null,'chart-toolbar'),frame=el('div'),select=el('select');
+ let symbol=fixedSymbol||homeMarket,serial=0;
+ if(!fixedSymbol){
+  select.setAttribute('aria-label','Mercato grafico cTrader');
+  for(const name of marketHistorySymbols){const o=el('option',name);o.value=name;select.append(o)}
+  select.value=symbol;select.onchange=()=>{symbol=homeMarket=select.value;load()};n.append(select);
+ }
+ n.append(tools,frame);
+ function load(){
+  const requested=symbol,id=++serial;
+  tools.replaceChildren();frame.replaceChildren(note('Caricamento storico '+requested+'…'));
+  marketHistory(requested).then(d=>{
+   if(id!==serial)return;
+   function draw(){
+    const tf=marketFrames.get(requested)||'M1',rows=d.frames[tf];
+    tools.replaceChildren();
+    for(const key of ['M1','M5','M15']){
+     const b=action(key,()=>{marketFrames.set(requested,key);draw()});b.disabled=!d.frames[key].length;b.setAttribute('aria-pressed',String(tf===key));tools.append(b);
+    }
+    if(!rows.length){frame.replaceChildren(note('Nessuna candela '+tf+' disponibile per '+requested+' nel backup B .082.'));return}
+    const last=rows.at(-1),first=rows[0],change=100*(last[4]/first[1]-1);
+    const top=el('div',null,'market-price-head');top.append(el('strong',last[4].toFixed(5),'last-price'),el('span',changeLabel(change),change>=0?'positive':'negative'));
+    frame.replaceChildren(top,note(requested+' · '+tf+' · '+rows.length+' candele · chiusura '+rome(last[0])),
+      barChart(rows,requested+' '+tf+' storico'),
+      note('Intervallo '+rome(first[0])+' – '+rome(last[0])+' · acquisizione '+rome(d.received)),
+      note('Archivio B .082 · '+d.contiguous_m1+' minuti consecutivi disponibili. M5/M15 derivati da minuti completi UTC. Conteggio tick · lato quotazione non specificato. Storico, non prezzo live.',true));
+   }
+   draw();
+  }).catch(()=>{if(id===serial)frame.replaceChildren(note('Storico non raggiungibile.',true),action('Riprova',load));});
+ }
+ load();return n;
 }
 function spark(values,label){
  const {svg,draw}=plot(label,320,86),nums=values.filter(Number.isFinite);
@@ -373,7 +417,7 @@ function controlDesk(root){
  const cloud=block('Cloudflare · MAIN','risorse'),cf=desk.cloud;
  if(cf)cloud.append(note('Misura del Gruppo B al '+rome(cf.at)+' · cumulato UTC. Rilevazione fissa.'),line('Richieste Workers',f(cf.requests)),line('Errori Workers',f(cf.errors)),line('Righe D1 lette',f(cf.reads)),line('Righe D1 scritte',f(cf.writes)));
  else cloud.append(note('Nessuna misura Cloudflare verificata.'));
- const state=block('Versioni e costi','roadmap');state.append(line('Gruppo C','C-R2-NEW.009'),line('Base infrastruttura','R2-NEW.081'),line('Science',desk.science?.version),line('Costi effettivi','Non verificati'),note('Le rilevazioni di utilizzo non certificano la fattura.'),jump('Apri roadmap','roadmap'));
+ const state=block('Versioni e costi','roadmap');state.append(line('Gruppo C','C-R2-NEW.010'),line('Base infrastruttura','R2-NEW.082'),line('Science',desk.science?.version),line('Costi effettivi','Non verificati'),note('Le rilevazioni di utilizzo non certificano la fattura.'),jump('Apri roadmap','roadmap'));
  root.append(stats,top,grid(host,storage,alertsPanel(),collectors,quota,cloud,state,brokerCard()));
 }
 function dataDesk(root){
@@ -390,8 +434,10 @@ function dataDesk(root){
  if(b)history.append(note('Copia del '+rome(b.at)+' · valori storici fissi, non conteggi correnti. Le tassonomie COT possono sovrapporsi.'),
  table(['Fonte','Serie','Righe','Ultima data'],b.rows.map(r=>[r.source,r.series,f(r.count),r.last?.slice(0,10)])));
  else history.append(note('Backup non disponibile.',true));
+ const m1=block('Copertura M1 · backup B .082','ctrader','wide');
+ if(b?.markets)m1.append(table(['Mercato','Minuti distinti','Ultima chiusura','Ultima acquisizione'],b.markets.map(r=>[r.symbol,f(r.count),rome(r.last),rome(r.received)])),note('Snapshot storico. Zero minuti indica assenza nel backup, senza conclusioni sul feed live.'));else m1.append(note('Copertura M1 non disponibile.',true));
  const extra=el('details');extra.append(el('summary','Controlli CFTC e BCE'));quality(extra);fxQuality(extra);
- root.append(grid(n,history,institutional()),extra,jump('Controlla collector e quote','control'));
+ root.append(grid(n,m1,history,institutional()),extra,jump('Controlla collector e quote','control'));
 }
 
 // On-demand preview of the same public routes. Private HTML forbids frames.

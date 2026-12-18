@@ -4,7 +4,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const load=n=>fs.readFileSync(path.join(__dirname,n),'utf8');
 const read=path=>JSON.parse(load(path));
 const now=new Date().toISOString();
-const bar={kind:'tick_count',symbol:'EURUSD',timeframe:'M1',rows:Array.from({length:90},(_,i)=>[new Date(1700000000000+60000*i).toISOString(),1,1.3,0.9,1.1,12])};
+const bar={kind:'tick_count',symbol:'EURUSD',timeframe:'M1',rows:Array.from({length:90},(_,i)=>[new Date(1699999980000+60000*i).toISOString(),1,1.3,0.9,1.1,12])};
+const historical=(symbol)=>({schema:'remura.market-bars.v1',symbol,source:symbol==='EURUSD'?'ctrader_fp_history':'ctrader_fp_extra_history',snapshot:'pre-082',kind:'tick_count',basis:'trendbar_unspecified_quote_side',received:now,first:bar.rows[0][0],last:bar.rows.at(-1)[0],contiguous_m1:90,frames:{M1:bar.rows,M5:[],M15:[]}});
 const series=[{id:'DGS10',count:3,received:now,points:[['2026-01-03','2.1'],['2026-01-04',null],['2026-01-05','0']]}];
 const sample={schema:'remura.desk.v1',at:now,errors:[],cloud:{at:now,requests:12,errors:0,reads:23,writes:2},
  health:{rows:[{symbol:'EURUSD',committed_total:1001,state:'streaming',age:{bid:1,ask:null},flags:[],sample_count:3,sample_seconds:300}],flags:[],at:now},
@@ -17,7 +18,7 @@ for(const name of ['nyfed','nyfedHistory','auctions','auctionsV1','tic','sec','d
 sample.nyfedHistory={at:now,count:2,regimes:[{regime:'Test',keys:2,described:1,missing_descriptions:1,observations:2}]};
 const node=load('design.test.cjs').split(' class N{')[1].split(' const ids=')[0];
 const src=['fx.js','dashboard.js','shell.js','app.js'].map(load).join('\n');
-const bootstrap=new Function('fetch','doc','window','location','document',src+'\nreturn {pages,render,refreshDesk,validateBars,validateDesk,warnings,readJSON,get:()=>desk,status:()=>deskError};');
+const bootstrap=new Function('fetch','doc','window','location','document',src+'\nreturn {pages,render,refreshDesk,validateBars,validateMarketBars,validateDesk,warnings,readJSON,get:()=>desk,status:()=>deskError};');
 async function run(){
  const N=new Function('return class N{'+node)();
  const doc=new N(),ids={},win=new N(),loc={hash:'#home'};
@@ -27,14 +28,17 @@ async function run(){
  let down=false,calls=0;
  const response=async route=>{calls++;assert.ok(route.startsWith('./'));
  if(down)return {ok:false,status:503};
- return {ok:true,text:async()=>route.endsWith('/desk')?JSON.stringify(sample):route.endsWith('/eurusd-m1')?JSON.stringify(bar):route.includes('/api/v1/cot/')?JSON.stringify({...read('cot-public.json'),rows:read('cot-public.json').rows.filter(x=>x.instrument===route.split('/').at(-1))}):load(route.slice(2))}};
+ return {ok:true,text:async()=>route.includes('/api/v1/market-bars/')?JSON.stringify(historical(route.split('/').at(-1))):route.endsWith('/desk')?JSON.stringify(sample):route.endsWith('/eurusd-m1')?JSON.stringify(bar):route.includes('/api/v1/cot/')?JSON.stringify({...read('cot-public.json'),rows:read('cot-public.json').rows.filter(x=>x.instrument===route.split('/').at(-1))}):load(route.slice(2))}};
  const app=bootstrap(response,doc,win,loc,doc);
  doc.dispatch('DOMContentLoaded');
  const settle=()=>new Promise(r=>setImmediate(r));await settle();
  assert.deepEqual(app.get().errors,[]);
  const open=async id=>{loc.hash='#'+id;win.dispatch('hashchange');await settle();return ids.content.textContent};
  for(const [id,title] of app.pages){await open(id);assert.equal(ids.heading.textContent,title);assert.ok(ids.content.children.length)}
- assert.match(await open('home'),/EUR\/USD · M1 storico/);
+ assert.match(await open('home'),/Grafico cTrader · storico/);
+ await settle();assert.ok(ids.content.textContent.includes('EURUSD · M1'));
+ assert.throws(()=>app.validateMarketBars({...historical('EURUSD'),symbol:'XAUUSD'},'EURUSD'));
+ assert.throws(()=>app.validateMarketBars({...historical('EURUSD'),frames:{M1:bar.rows.slice(1).reverse(),M5:[],M15:[]}},'EURUSD'));
  assert.match(await open('ctrader'),/Pausa per quota/);
  assert.match(await open('tradingview'),/FX:EURUSD/);
  assert.match(await open('macro'),/DGS10/);
