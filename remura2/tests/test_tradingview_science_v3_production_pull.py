@@ -110,3 +110,27 @@ class Pull(unittest.TestCase):
         for marker in ("CF-Connecting-IP","PRODUCTION_PILOT","/v3/production/ingest/","CORE_SIZE_LIMIT","env.INGEST_TOKEN===env.PULL_TOKEN"):
             self.assertIn(marker,source)
         self.assertNotIn("LAB:EURUSD",source)
+
+    def test_interclass_roundtrip(self):
+        packets=[packet(fixture("FX:EURUSD")),packet(fixture("NASDAQ:QQQ","fund")),packet(fixture("CME_MINI:NQ1!","futures","NQ")),packet(fixture("CME_MINI:MNQ1!","futures","MNQ"))]
+        t=Transport(packets,mode="PRODUCTION_INTERCLASS")
+        self.assertEqual(bridge.sync_once(self.a,t)["acknowledged"],4)
+        self.assertEqual(len(self.rows()),4)
+    def test_interclass_not_in_pilot(self):
+        t=Transport([packet(fixture("NASDAQ:QQQ","fund"))])
+        with self.assertRaises(ValueError):bridge.sync_once(self.a,t)
+        self.assertFalse(t.acks)
+    def test_interclass_wrong_type(self):
+        t=Transport([packet(fixture("NASDAQ:QQQ","forex"))],mode="PRODUCTION_INTERCLASS")
+        with self.assertRaises(ValueError):bridge.sync_once(self.a,t)
+        self.assertFalse(t.acks)
+    def test_interclass_wrong_feed(self):
+        x=fixture("NASDAQ:QQQ","fund");x["chart"]["ticker_standard"]="NASDAQ:OTHER"
+        t=Transport([packet(x)],mode="PRODUCTION_INTERCLASS")
+        with self.assertRaises(ValueError):bridge.sync_once(self.a,t)
+        self.assertFalse(t.acks)
+    def test_interclass_no_russell_or_expiring_contract(self):
+        for name,root in (("CME_MINI:RTY1!","RTY"),("CME_MINI:MNQ2!","MNQ")):
+            t=Transport([packet(fixture(name,"futures",root))],mode="PRODUCTION_INTERCLASS")
+            with self.assertRaises(v.Reject):bridge.sync_once(self.a,t)
+            self.assertFalse(t.acks)
