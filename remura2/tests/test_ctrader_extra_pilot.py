@@ -45,3 +45,41 @@ class Pilot(unittest.TestCase):
     def test_timeout(self):
         self.x.poll(self.s);self.now=9;self.x.poll(self.s)
         self.assertEqual(self.x.state,"done");self.assertEqual(self.q.used,1)
+    def configure_batch(self):
+        names=("XAUUSD","GBPUSD","USDJPY","USDCHF");ids=(12,13,14,15)
+        self.report["markets"]=[{"canonical":n,"provider_symbol":n,"status":"exact_name_candidate","symbol_id":i} for n,i in zip(names,ids)]
+        self.light={"symbol":[{"symbolId":i,"symbolName":n} for n,i in zip(names,ids)]}
+        (self.root/"config/ctrader-extra-pilot.json").write_text(json.dumps({"version":2,"symbols":list(names),"mode":"pilot"}))
+        self.x=Extra(self.root,self.q,7,9,self.report,self.light,clock=lambda:self.now,wall=lambda:1797526500000000)
+        return {"ctidTraderAccountId":7,"symbol":[{"symbolId":i,"digits":3 if i==14 else 5 if i!=12 else 2,"pipPosition":2 if i==14 else 4 if i!=12 else 1} for i in ids]}
+    def test_batch_route(self):
+        meta=self.configure_batch();self.x.poll(self.s)
+        self.assertEqual(self.s.sent[-1]["payload"]["symbolId"],[12,13,14,15])
+        self.x.handle(self.response(2117,meta),1797526500000000);self.x.poll(self.s)
+        self.assertEqual(self.s.sent[-1]["payload"]["symbolId"],[12,13,14,15])
+        self.x.handle(self.response(2128,{"ctidTraderAccountId":7}),1797526500000000)
+        for i in (12,13,14,15):
+            self.assertTrue(self.x.handle({"payloadType":2131,"payload":{"ctidTraderAccountId":7,"symbolId":i,"bid":123}},1797526500000000))
+        self.x.router.flush()
+        self.assertEqual(self.x.status()["total_events_seen"],4)
+        self.assertEqual(self.x.status()["events_seen"],1)
+        self.assertEqual(self.q.used,3)
+        with self.x.router.store.connect() as c:self.assertEqual(c.execute("SELECT count(DISTINCT instrument),sum(ticks) FROM ctrader_sessions").fetchone(),(4,4))
+        self.x.close()
+    def test_batch_missing_metadata(self):
+        meta=self.configure_batch();meta["symbol"].pop();self.x.poll(self.s)
+        self.x.handle(self.response(2117,meta),1797526500000000)
+        self.assertEqual(self.x.state,"done");self.assertEqual(self.q.used,1)
+    def test_batch_wrong_metadata_identity(self):
+        meta=self.configure_batch();meta["symbol"][-1]["symbolId"]=13;self.x.poll(self.s)
+        self.x.handle(self.response(2117,meta),1797526500000000)
+        self.assertEqual(self.x.state,"done")
+    def test_batch_changed_config_requires_restart(self):
+        self.configure_batch();self.x.poll(self.s)
+        self.x.handle(self.response(2117,{"ctidTraderAccountId":7,"symbol":[{"symbolId":i,"digits":5,"pipPosition":4} for i in (12,13,14,15)]}),1797526500000000)
+        self.x.poll(self.s);self.x.handle(self.response(2128,{"ctidTraderAccountId":7}),1797526500000000)
+        self.mode("pilot");self.now=6;self.x.poll(self.s)
+        self.assertEqual(self.x.state,"unsubscribing")
+        self.assertEqual(self.s.sent[-1]["payload"]["symbolId"],[12,13,14,15])
+        self.x.handle(self.response(2130,{"ctidTraderAccountId":7}),1797526500000000)
+        self.assertEqual(self.x.state,"done")
