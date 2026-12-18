@@ -1,0 +1,11 @@
+[Unit]
+Description=REMURA 2.0 Treasury weekday refresh
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 23:35:00 Europe/Rome
+AccuracySec=1min
+Persistent=false
+Unit=remura2-treasury-daily.service
+
+[Install]
+WantedBy=timers.target
