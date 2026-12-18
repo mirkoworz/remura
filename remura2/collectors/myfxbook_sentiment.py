@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 from urllib.request import Request,build_opener,HTTPRedirectHandler,ProxyHandler
 from urllib.error import HTTPError
 
-VERSION="R2-NEW.067"
+VERSION="R2-NEW.068"
 BASE="https://www.myfxbook.com/api/"
 CAP=72
 DAY=86400
@@ -123,19 +123,36 @@ def private_dir(root):
 def session_value(s):
     if not isinstance(s,str) or not re.fullmatch(r"[A-Za-z0-9._~-]{1,512}",s):raise Reject("session format")
     return s
+LOGIN_STATES={"http_429","http_error","transport_error","login_credentials","login_web_verification","login_required_fields","login_provider_rejected","login_response_format","login_session_format","quota_or_interval"}
+def login_response(raw):
+    try:x=decode(raw)
+    except (ValueError,TypeError,UnicodeError):raise Reject("login_response_format") from None
+    if not isinstance(x,dict) or type(x.get("error")) is not bool:raise Reject("login_response_format")
+    if x["error"]:
+        msg=x.get("message")
+        msg=msg.casefold() if isinstance(msg,str) else ""
+        if any(t in msg for t in ("physically","browser","captcha","verify","verification","two-factor","2fa","log in to","login to your account","login through")):state="login_web_verification"
+        elif any(t in msg for t in ("wrong email","wrong password","invalid email","invalid password","incorrect email","incorrect password","credentials","email/password")):state="login_credentials"
+        elif any(t in msg for t in ("required","missing")):state="login_required_fields"
+        else:state="login_provider_rejected"
+        raise Reject(state)
+    try:return session_value(x.get("session"))
+    except Reject:raise Reject("login_session_format") from None
 def enroll(p):
     if not os.isatty(0):raise Reject("local interactive terminal required")
-    email=getpass.getpass("Myfxbook email: ");password=getpass.getpass("Myfxbook password: ")
-    db=p/"myfxbook-sentiment.sqlite";guard(p,db);setup(db)
+    db=p/"myfxbook-sentiment.sqlite";guard(p,db)
+    current=status(p)
+    if current["retry_after_seconds"] or current["attempts_24h"]>=CAP:raise Reject("quota_or_interval")
+    email=getpass.getpass("Myfxbook email: ").strip();password=getpass.getpass("Myfxbook password: ")
+    if not email or not password:raise Reject("login_required_fields")
+    setup(db)
     ident=uuid.uuid4().hex;at=int(time.time())
     if not reserve(db,at,ident):raise Reject("quota_or_interval")
     try:
-        x=decode(transport("login",{"email":email,"password":password}))
-        if not isinstance(x,dict) or x.get("error") is not False:raise Reject("login rejected")
-        session=session_value(x.get("session"))
+        session=login_response(transport("login",{"email":email,"password":password}))
         mark(db,ident,"login_ok")
     except Exception as e:
-        mark(db,ident,str(e) if isinstance(e,Reject) and str(e) in ("http_429","http_error","transport_error") else "login_failed")
+        mark(db,ident,str(e) if isinstance(e,Reject) and str(e) in LOGIN_STATES else "login_failed")
         raise
     finally:
         del email,password
@@ -201,5 +218,7 @@ def main():
         if x.action=="status":print(json.dumps(status(p),sort_keys=True));return 0
         db=p/"myfxbook-sentiment.sqlite";guard(p,db)
         r=(probe if x.action=="probe" else collect)(db,load(p));print(json.dumps(r));return 0 if r["status"]=="ok" else 1
-    except Exception:print("Myfxbook: local setup or request failed; no retry");return 1
+    except Exception as e:
+        reason=str(e) if isinstance(e,Reject) and str(e) in LOGIN_STATES else "local_setup_or_request_failed"
+        print(json.dumps({"status":reason,"automatic_retry":False}));return 1
 if __name__=="__main__":raise SystemExit(main())
