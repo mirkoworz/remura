@@ -28,7 +28,7 @@ class PublisherTest(unittest.TestCase):
         body,ct=p.multipart([('metadata',None,'application/json',b'{}')])
         self.assertIn(b'name="metadata"',body);self.assertIn(b'\r\n{}\r\n',body);self.assertIn('boundary=',ct)
     def test_manifest(self):
-        a=self.assets();m=p.manifest(a);self.assertEqual(len(m),9);self.assertEqual(m['/index.html']['size'],1)
+        a=self.assets();m=p.manifest(a);self.assertEqual(len(m),10);self.assertEqual(m['/index.html']['size'],1)
     def test_publish_mock(self):
         a=self.assets();m=p.manifest(a);hash=m['/fx-public.json']['hash']
         calls=[]

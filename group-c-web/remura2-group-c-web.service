@@ -1,0 +1,17 @@
+[Unit]
+Description=REMURA Group C private read-only web interface
+After=network.target tailscaled.service
+
+[Service]
+Type=simple
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/srv/remura2/group-c-dev
+ExecStart=/usr/bin/python3 -B /srv/remura2/group-c-dev/desk_server.py
+Restart=on-failure
+RestartSec=15
+UMask=0077
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

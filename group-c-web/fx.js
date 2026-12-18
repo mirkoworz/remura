@@ -51,7 +51,8 @@ function fxRender(root){
  fxQuality(root);root.append(el('p','Snapshot statico. Una ricarica del browser non acquisisce nuovi dati dal provider. Età >4 giorni: verifica diagnostica, non prova di mancata pubblicazione.','muted'));
 }
 async function loadFx(){
- try{const res=await fetch('./fx-public.json',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);const raw=await res.text();if(raw.length>1000000)throw Error('Snapshot troppo grande');const next=validateFx(JSON.parse(raw));if(fxData&&Date.parse(next.generated_at)<Date.parse(fxData.generated_at))throw Error('Snapshot precedente');fxData=next;fxError='';}
- catch(e){fxError='BCE: '+e.message+(fxData?' · ultimo snapshot conservato':'');}render();
+ try{const next=validateFx(await readJSON('./fx-public.json',1000000));if(fxData&&Date.parse(next.generated_at)<Date.parse(fxData.generated_at))throw Error();fxData=next;fxError=''}
+ catch{fxError='BCE non raggiungibile o dati incoerenti'+(fxData?' · ultimo snapshot conservato':'')}
+ if(!busy)render();
 }
 if(typeof module!=='undefined')module.exports={validateFx,fxAge};

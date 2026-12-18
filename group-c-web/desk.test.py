@@ -1,0 +1,130 @@
+"""Oracle integration and isolation tests. No provider/collector calls or DB writes."""
+import gzip
+import json
+import sqlite3
+import threading
+import unittest
+from http.client import HTTPConnection
+from unittest.mock import patch
+
+import desk_server as web
+import desk_sources as s
+import publish_public_lab as publisher
+
+
+class Desk(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.host,cls.login=web.identity()
+        cls.http=web.server(0,(cls.host,cls.login))
+        cls.thread=threading.Thread(target=cls.http.serve_forever,daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.http.shutdown()
+        cls.http.server_close()
+        cls.thread.join()
+
+    def fetch(self,path,status=200,headers=None,method="GET"):
+        req=HTTPConnection(*self.http.server_address,timeout=20)
+        h={"Host":self.host,"Tailscale-User-Login":self.login,"Accept-Encoding":"gzip"}
+        h.update(headers or {})
+        req.request(method,path,headers={k:v for k,v in h.items() if v is not None})
+        res=req.getresponse()
+        data=res.read()
+        req.close()
+        self.assertEqual(res.status,status,path)
+        if status==200:
+            self.assertIn("no-store",res.headers["Cache-Control"])
+            self.assertNotIn("Access-Control-Allow-Origin",res.headers)
+            self.assertIn("frame-ancestors 'none'",res.headers["Content-Security-Policy"])
+        return gzip.decompress(data) if res.headers.get("Content-Encoding")=="gzip" else data
+
+    def test_owner(self):
+        self.assertEqual(self.http.server_address[0],"127.0.0.1")
+        for headers in ({"Tailscale-User-Login":None},{"Tailscale-User-Login":"not-owner"},
+                        {"Origin":"https://unrelated.invalid"},{"Host":"unrelated.invalid"}):
+            self.fetch("/api/v1/desk",403,headers)
+
+    def test_isolation(self):
+        for path in ("/desk_server.py","/design.test.cjs","/../private/","/%2e%2e/private/",
+                     "/api/v1/cot/not-known","/api/v1/cot/000000","/api/v1/desk?file=test","/app.js.previous","/README.md"):
+            self.fetch(path,404)
+        self.fetch("/api/v1/desk",501,method="POST")
+        self.fetch("/api/v1/desk",501,method="DELETE")
+
+    def test_assets(self):
+        self.assertEqual(set(web.STATIC)|{"cot-public.json","fx-public.json"},set(publisher.NAMES))
+        self.assertIn(b'data-mode="public"',(s.WEB/'index.html').read_bytes())
+        self.assertIn(b'data-mode="private"',self.fetch("/"))
+        for name in set(web.STATIC)-{"index.html"}:
+            self.assertEqual(self.fetch("/"+name),(s.WEB/name).read_bytes())
+        self.assertEqual(len(json.loads(self.fetch("/fx-public.json"))["pairs"]),7)
+        self.assertEqual(len(json.loads(self.fetch("/cot-public.json"))["status"]["markets"]),14)
+
+    def test_summary(self):
+        result=self.fetch("/api/v1/desk")
+        self.assertLess(len(result),600000)
+        d=json.loads(result)
+        self.assertEqual(d["schema"],"remura.desk.v1")
+        self.assertEqual(d["errors"],[])
+        self.assertTrue(d["tv"]["rows"])
+        self.assertTrue(d["health"]["rows"])
+        self.assertTrue(d["services"]["ctrader-live"])
+        self.assertTrue(d["capacity"]["quotas"])
+        self.assertTrue(d["fred"] and d["eia"])
+        self.assertIn("horizons",d["science"])
+        self.assertIn("snapshots",d["retail"])
+        self.assertEqual(result,self.fetch("/api/v1/desk"))
+        for name in (b"payload",b"session_id",b"account_id",b"sha256",b"source_url",b"login_name",b"compressed",b"secret",b"token",b"api_key",b"bid_1e5",b"ask_1e5"):
+            self.assertNotIn(b'"'+name+b'"',result.lower())
+
+    def test_fred(self):
+        with s.archive("fred-macro") as db:
+            n=db.execute("""SELECT count(*) FROM (SELECT series_id, observation_date
+                FROM fred_values JOIN fred_captures ON id=capture_id GROUP BY series_id,observation_date)""").fetchone()[0]
+            self.assertEqual(db.execute("PRAGMA query_only").fetchone()[0],1)
+        self.assertEqual(n,sum(x["count"] for x in s.macro("fred")))
+        self.assertIsNone(s.decimal_or_none("."))
+        self.assertEqual(s.decimal_or_none("0"),"0")
+
+    def test_cot(self):
+        for code in sorted(web.CODES):
+            d=json.loads(self.fetch("/api/v1/cot/"+code))
+            self.assertGreaterEqual(len(d["rows"]),260)
+            self.assertTrue(all(not r["synthetic"] and r["instrument"]==code for r in d["rows"]))
+            dates=[r["report_date"] for r in d["rows"]]
+            self.assertEqual(sorted(set(dates)),dates)
+            self.assertTrue(all(s.stamp(x["received_at"])<=s.stamp(d["generated_at"]) for x in d["rows"]))
+
+    def test_candles(self):
+        d=json.loads(self.fetch("/api/v1/eurusd-m1"))
+        self.assertEqual(d["kind"],"tick_count")
+        self.assertTrue(0<len(d["rows"])<=90)
+        dates=[s.stamp(r[0]) for r in d["rows"]]
+        self.assertTrue(all((b-a).total_seconds()==60 for a,b in zip(dates,dates[1:])))
+
+    def test_partial(self):
+        def broken():
+            raise sqlite3.OperationalError("isolated")
+        with patch.dict(s.SOURCES,{"tv":broken}):
+            d=s.dashboard()
+        self.assertIn("tv",d["errors"])
+        self.assertIsNone(d["tv"])
+        self.assertTrue(d["health"])
+        self.assertTrue(d["fred"])
+
+    def test_reject_synthetic(self):
+        db=sqlite3.connect(":memory:")
+        try:
+            db.execute("create table metadata(synthetic integer)")
+            db.execute("insert into metadata values (1)")
+            with patch.object(s,"archive",return_value=db):
+                self.assertRaises(ValueError,s.packets)
+        finally:
+            db.close()
+
+
+if __name__=="__main__":
+    unittest.main()
