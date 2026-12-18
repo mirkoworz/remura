@@ -2,17 +2,17 @@
 import json,time,uuid
 from pathlib import Path
 from collectors.ctrader_probe import frame,integer
-from collectors.ctrader_multisymbol import candidates,subscription,Router,pilot_store,PRIORITY
+from collectors.ctrader_multisymbol import candidates,subscription,Router,pilot_store,PRIORITY,MAX_EXTRA
 from engine.ctrader_health import write_atomic
 
-VERSION="R2-NEW.072"
+VERSION="R2-NEW.081"
 NAME="XAUUSD"
 def read_config(path):
     x=json.loads(Path(path).read_text())
     if x.get("version")==1 and x.get("symbol")==NAME:names=[NAME]
     elif x.get("version")==2:names=x.get("symbols")
     else:raise ValueError("config version")
-    if not isinstance(names,list) or not 1<=len(names)<=4 or names[0]!=NAME or any(not isinstance(n,str) or n not in PRIORITY for n in names) or len(set(names))!=len(names) or x.get("mode") not in ("disabled","metadata","pilot"):raise ValueError("config")
+    if not isinstance(names,list) or not 1<=len(names)<=MAX_EXTRA or names[0]!=NAME or any(not isinstance(n,str) or n not in PRIORITY for n in names) or len(set(names))!=len(names) or x.get("mode") not in ("disabled","metadata","pilot"):raise ValueError("config")
     return tuple(names),x["mode"]
 
 def config(path):
