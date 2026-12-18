@@ -15,12 +15,44 @@ SCHEMA="""CREATE TABLE IF NOT EXISTS ctrader_m1_jobs(
 CREATE INDEX IF NOT EXISTS ctrader_m1_jobs_state ON ctrader_m1_jobs(state,created_us);
 CREATE TABLE IF NOT EXISTS ctrader_m1_job_markets(
  job_id TEXT PRIMARY KEY REFERENCES ctrader_m1_jobs(id),instrument TEXT NOT NULL
- CHECK(instrument IN ('XAUUSD','GBPUSD','USDJPY','USDCHF'))
+ CHECK(instrument IN ('XAUUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','NZDUSD','USDCAD'))
 );"""
 def us():return time.time_ns()//1000
 
+# Only the known v1 side-table is widened. The job table and bar archive stay untouched.
+_MARKET_TABLE="ctrader_m1_job_markets"
+_V1_SQL="""CREATE TABLE ctrader_m1_job_markets(
+ job_id TEXT PRIMARY KEY REFERENCES ctrader_m1_jobs(id),instrument TEXT NOT NULL
+ CHECK(instrument IN ('XAUUSD','GBPUSD','USDJPY','USDCHF'))
+)"""
+_V2_SQL=_V1_SQL.replace("'USDCHF'","'USDCHF','AUDUSD','NZDUSD','USDCAD'")
+
+def _canonical(sql):
+    return "".join(sql.replace('"',"").split()).rstrip(";")
+
 def setup(store):
-    with store.connect() as c:c.executescript(SCHEMA)
+    with store.connect() as c:
+        c.executescript(SCHEMA)
+        c.execute("BEGIN IMMEDIATE")
+        row=c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?",(_MARKET_TABLE,)).fetchone()
+        actual=_canonical(row[0]) if row and row[0] else None
+        if actual==_canonical(_V2_SQL):return
+        if actual!=_canonical(_V1_SQL):raise ValueError("unexpected M1 market table schema")
+        # A future dependency must be reviewed before any schema change.
+        dependencies=c.execute("SELECT name FROM sqlite_master WHERE name!=? AND sql IS NOT NULL AND lower(sql) LIKE ?",(_MARKET_TABLE,"%"+_MARKET_TABLE+"%")).fetchall()
+        if dependencies:raise ValueError("M1 market table has dependent objects")
+        if c.execute("SELECT 1 FROM ctrader_m1_jobs WHERE state='inflight' LIMIT 1").fetchone():
+            raise ValueError("M1 migration requires no inflight jobs")
+        before=c.execute("SELECT job_id,instrument FROM ctrader_m1_job_markets ORDER BY job_id").fetchall()
+        c.execute(_V2_SQL.replace("CREATE TABLE "+_MARKET_TABLE,
+                                  "CREATE TABLE "+_MARKET_TABLE+"_v2",1))
+        c.execute("INSERT INTO ctrader_m1_job_markets_v2 SELECT job_id,instrument FROM ctrader_m1_job_markets")
+        after=c.execute("SELECT job_id,instrument FROM ctrader_m1_job_markets_v2 ORDER BY job_id").fetchall()
+        if before!=after:raise RuntimeError("M1 market row mismatch")
+        c.execute("DROP TABLE ctrader_m1_job_markets")
+        c.execute("ALTER TABLE ctrader_m1_job_markets_v2 RENAME TO ctrader_m1_job_markets")
+        if c.execute("PRAGMA foreign_key_check(ctrader_m1_job_markets)").fetchall():
+            raise RuntimeError("M1 market foreign key check")
 
 def enqueue(store,a,b,*,instrument=SYMBOL):
     if instrument not in (SYMBOL,*EXTRA_SYMBOLS):raise ValueError("history instrument")
