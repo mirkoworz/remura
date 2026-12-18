@@ -1,16 +1,22 @@
-"""R2-NEW.049: one additional broker quote stream on existing cTrader reader."""
+"""R2-NEW.072: batch auxiliary broker quote streams on existing cTrader reader."""
 import json,time,uuid
 from pathlib import Path
 from collectors.ctrader_probe import frame,integer
-from collectors.ctrader_multisymbol import candidates,subscription,Router,pilot_store
+from collectors.ctrader_multisymbol import candidates,subscription,Router,pilot_store,PRIORITY
 from engine.ctrader_health import write_atomic
 
-VERSION="R2-NEW.049"
+VERSION="R2-NEW.072"
 NAME="XAUUSD"
-def config(path):
+def read_config(path):
     x=json.loads(Path(path).read_text())
-    if x.get("version")!=1 or x.get("symbol")!=NAME or x.get("mode") not in ("disabled","metadata","pilot"):raise ValueError("config")
-    return x["mode"]
+    if x.get("version")==1 and x.get("symbol")==NAME:names=[NAME]
+    elif x.get("version")==2:names=x.get("symbols")
+    else:raise ValueError("config version")
+    if not isinstance(names,list) or not 1<=len(names)<=4 or names[0]!=NAME or any(not isinstance(n,str) or n not in PRIORITY for n in names) or len(set(names))!=len(names) or x.get("mode") not in ("disabled","metadata","pilot"):raise ValueError("config")
+    return tuple(names),x["mode"]
+
+def config(path):
+    return read_config(path)[1]
 
 def metadata(payload,aid,sid):
     if integer(payload["ctidTraderAccountId"])!=aid:raise ValueError("account")
@@ -23,21 +29,37 @@ def metadata(payload,aid,sid):
     lot=row.get("lotSize")
     return {"digits":digits,"pip_position":pip,"measurement_units":unit,"lot_size_raw":integer(lot) if lot is not None else None,"price_scale":100000,"contract_type":"broker_quote_not_exchange_futures","legal_product_classification":"not_established"}
 
+def metadata_batch(payload,aid,mapping):
+    if integer(payload["ctidTraderAccountId"])!=aid:raise ValueError("account")
+    rows=payload.get("symbol",[])
+    if not isinstance(rows,list) or len(rows)!=len(mapping):raise ValueError("metadata coverage")
+    result={}
+    for row in rows:
+        sid=integer(row["symbolId"])
+        if sid not in mapping or mapping[sid] in result:raise ValueError("metadata identity")
+        result[mapping[sid]]=metadata({"ctidTraderAccountId":aid,"symbol":[row]},aid,sid)
+    return result
+
 class Extra:
     def __init__(self,root,quota,aid,primary_sid,report,light,*,clock=time.monotonic,wall=lambda:time.time_ns()//1000,router_factory=Router):
         self.root=Path(root);self.quota=quota;self.aid=aid;self.primary_sid=primary_sid
         self.clock=clock;self.wall=wall;self.factory=router_factory
         self.path=self.root/"config/ctrader-extra-pilot.json";self.out=self.root/"private/ctrader-extra-status-v1.json"
-        self.state="ready";self.reason=None;self.mapping=candidates(report,[NAME]);self.sid=next(iter(self.mapping))
-        if self.sid==primary_sid:raise ValueError("primary collision")
-        rows=[r for r in light["symbol"] if integer(r["symbolId"])==self.sid and r.get("symbolName")==NAME]
-        if len(rows)!=1:raise ValueError("light identity")
-        row=rows[0];self.description=str(row.get("description") or "")[:160]
-        self.meta=None;self.pending=None;self.deadline=0;self.flush_at=0;self.router=None
+        self.state="ready";self.reason=None;self.names,_=read_config(self.path)
+        self.mapping=candidates(report,self.names);self.sid=next(iter(self.mapping))
+        if primary_sid in self.mapping:raise ValueError("primary collision")
+        self.descriptions={}
+        for sid,name in self.mapping.items():
+            rows=[r for r in light["symbol"] if integer(r["symbolId"])==sid and r.get("symbolName")==name]
+            if len(rows)!=1:raise ValueError("light identity")
+            self.descriptions[name]=str(rows[0].get("description") or "")[:160]
+        self.description=self.descriptions[NAME]
+        self.meta=None;self.metadata_by_market={};self.pending=None;self.deadline=0;self.flush_at=0;self.router=None
         self.next_config=0;self.mode="disabled";self.report_at=0;self.early=[];self.ack=False;self.unsub_ack=False;self.loss=0;self.seen_ids=set()
     def status(self):
         r=self.router
-        return {"version":VERSION,"generated_us":self.wall(),"market":NAME,"state":self.state,"reason":self.reason,"mode":self.mode,"description":self.description,"metadata":self.meta,"subscribe_ack":self.ack,"unsubscribe_ack":self.unsub_ack,"events_seen":sum(r.seq.values()) if r else 0,"pending_events":len(r.batch) if r else 0,"dropped_or_uncertain":self.loss}
+        per={name:{"description":self.descriptions[name],"metadata":self.metadata_by_market.get(name),"events_seen":r.seq[sid] if r else 0,"pending_events":sum(1 for event in r.batch if event[0]==r.sessions[sid]) if r else 0} for sid,name in self.mapping.items()}
+        return {"version":VERSION,"generated_us":self.wall(),"market":NAME,"state":self.state,"reason":self.reason,"mode":self.mode,"description":self.description,"metadata":self.meta,"subscribe_ack":self.ack,"unsubscribe_ack":self.unsub_ack,"events_seen":per[NAME]["events_seen"],"pending_events":per[NAME]["pending_events"],"dropped_or_uncertain":self.loss,"markets":per,"total_events_seen":sum(x["events_seen"] for x in per.values()),"total_pending_events":sum(x["pending_events"] for x in per.values()),"subscription_scope":"batch_ack_events_verified_per_market"}
     def publish(self):
         try:write_atomic(self.out,self.status())
         except Exception:pass
@@ -58,14 +80,16 @@ class Extra:
     def poll(self,sock):
         now=self.clock()
         if now>=self.next_config:
-            try:self.mode=config(self.path)
+            try:
+                names,self.mode=read_config(self.path)
+                if names!=self.names:self.mode="disabled"
             except Exception:self.mode="disabled"
             self.next_config=now+5
         if self.state=="ready" and self.mode in ("metadata","pilot"):
             try:ok=self.quota.reserve("ctrader_spot","extra-meta-"+uuid.uuid4().hex,units=1)=="granted"
             except Exception:ok=False
             if not ok:self.finish("metadata_quota")
-            else:self.send(sock,2116,{"ctidTraderAccountId":self.aid,"symbolId":[self.sid]},"metadata_pending")
+            else:self.send(sock,2116,{"ctidTraderAccountId":self.aid,"symbolId":list(self.mapping)},"metadata_pending")
         elif self.state=="metadata_ready" and self.mode=="pilot":
             try:
                 # Reserve subscribe AND unsubscribe before use, no retry.
@@ -81,13 +105,13 @@ class Extra:
             try:self.router.guard();self.router.flush();self.flush_at=now+2
             except Exception:self.finish("archive_error",True)
         if self.state=="stopping":
-            self.send(sock,2129,{"ctidTraderAccountId":self.aid,"symbolId":[self.sid]},"unsubscribing")
+            self.send(sock,2129,{"ctidTraderAccountId":self.aid,"symbolId":list(self.mapping)},"unsubscribing")
         if now>=self.report_at:self.publish();self.report_at=now+5
     def handle(self,m,received):
         kind=m.get("payloadType");ident=m.get("clientMsgId")
         if kind==2131:
             p=m["payload"]
-            if integer(p["ctidTraderAccountId"])!=self.aid or integer(p["symbolId"])!=self.sid:return False
+            if integer(p["ctidTraderAccountId"])!=self.aid or integer(p["symbolId"]) not in self.mapping:return False
             if self.state=="subscribing":
                 if len(self.early)>=256:self.loss+=1;self.finish("early_overflow")
                 else:self.early.append((m,received))
@@ -97,7 +121,7 @@ class Extra:
             return True
         if kind==2120 and self.state in ("subscribing","active"):
             p=m["payload"]
-            if integer(p["ctidTraderAccountId"])==self.aid and self.sid in [integer(i) for i in p.get("symbolId",[])]:self.finish("symbol_changed")
+            if integer(p["ctidTraderAccountId"])==self.aid and set(self.mapping).intersection(integer(i) for i in p.get("symbolId",[])):self.finish("symbol_changed")
             return False
         if not ident or ident not in self.seen_ids:return False
         if kind not in (50,2142,2117,2128,2130):return False
@@ -108,7 +132,7 @@ class Extra:
             return True
         try:
             if self.state=="metadata_pending" and kind==2117:
-                self.meta=metadata(m["payload"],self.aid,self.sid);self.pending=None;self.state="metadata_ready"
+                self.metadata_by_market=metadata_batch(m["payload"],self.aid,self.mapping);self.meta=self.metadata_by_market[NAME];self.pending=None;self.state="metadata_ready"
             elif self.state=="subscribing" and kind==2128:
                 if integer(m["payload"]["ctidTraderAccountId"])!=self.aid:raise ValueError("ack")
                 self.ack=True
