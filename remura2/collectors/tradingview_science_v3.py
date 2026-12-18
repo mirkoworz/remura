@@ -25,6 +25,15 @@ CAP = 256 * 1024**2
 FLOOR = 12 * 1024**3
 # Allow enough room for a maximum body, SQLite pages and rollback journal.
 RESERVE = 1024**2
+# Exact identities observed in TradingView watchlist alerts; no generic modifier stripping.
+WATCHLIST_IDENTITIES = {
+    "={\"session\":\"24h\",\"symbol\":\"BATS:QQQ\"}": "BATS:QQQ",
+    "={\"settlement-as-close\":true,\"symbol\":\"CME_MINI_DL:NQ1!\"}": "CME_MINI_DL:NQ1!",
+    "={\"settlement-as-close\":true,\"symbol\":\"CME_MINI_DL:MNQ1!\"}": "CME_MINI_DL:MNQ1!"
+}
+def archive_symbol(raw_symbol):
+    return WATCHLIST_IDENTITIES.get(raw_symbol,raw_symbol)
+
 ROOTS = frozenset("NQ ES YM GC SI CL 6E 6B 6J MNQ MES MYM MGC SIL MCL M6E M6B MJY".split())
 SECTIONS = frozenset("snapshot configuration cvd clock chart delta_qa level_state cvd_quality vwap_configuration vwap_day vwap_week m1 footprint_bounds footprint_detail".split())
 M1_COLS = "open_ms close_ms open high low close volume".split()
@@ -99,7 +108,7 @@ def validate(raw):
             require(set(x)=={"schema","reason","symbol","event_id","bar_close_ms"} and x["reason"]=="CORE_SIZE_LIMIT")
             close=epoch(x["bar_close_ms"])
             identity(x["symbol"],close,x["event_id"])
-            return Envelope(x["event_id"],x["symbol"],close,None,ERROR,None,"CORE_SIZE_LIMIT",None,None)
+            return Envelope(x["event_id"],archive_symbol(x["symbol"]),close,None,ERROR,None,"CORE_SIZE_LIMIT",None,None)
         require(x.get("schema")==SCHEMA and set(x)==SECTIONS|{"schema"})
         require(all(isinstance(x[k],dict) for k in SECTIONS))
         s,c,ch,clock,q=(x[k] for k in ("snapshot","configuration","chart","clock","delta_qa"))
@@ -115,6 +124,8 @@ def validate(raw):
         require(c["telemetry_enabled"] is True and c["telemetry_heartbeat"] is True)
         standard=string(ch["ticker_standard"])
         require(standard.startswith(s["feed"]+":"))
+        if symbol in WATCHLIST_IDENTITIES:
+            require(standard==archive_symbol(symbol) and s["feed"]==archive_symbol(symbol).split(":")[0])
         if ch["instrument_type"]=="futures":
             require(ch["futures_continuous"] is True and ch["futures_root"] in ROOTS and standard.rsplit(":",1)[-1]==ch["futures_root"]+"1!")
         else:
@@ -162,7 +173,7 @@ def validate(raw):
             else: require(f["rows"] is None)
         # Full configuration includes VWAP mode; never mix different parameter sets.
         config=json.dumps([c,x["vwap_configuration"]],sort_keys=True,separators=(",",":"),ensure_ascii=True,allow_nan=False).encode()
-        return Envelope(s["event_id"],symbol,close,sent,SCHEMA,hashlib.sha256(config).hexdigest(),status,total-sent_rows,q["science_eligible"])
+        return Envelope(s["event_id"],archive_symbol(symbol),close,sent,SCHEMA,hashlib.sha256(config).hexdigest(),status,total-sent_rows,q["science_eligible"])
     except (ValueError,TypeError,KeyError,UnicodeError,RecursionError,OverflowError):
         raise Reject(400,"invalid_science_v3") from None
 
