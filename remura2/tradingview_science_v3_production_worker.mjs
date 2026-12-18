@@ -1,5 +1,28 @@
-// R2-NEW.042 — dedicated production pilot; disabled unless configured. No LAB secrets.
+// R2-NEW.077 — bounded interclass cohort, pilot-compatible. No LAB secrets.
 const MAX=144000, CAP=512, BATCH=8;
+const COHORTS={
+  PRODUCTION_PILOT:{"FX:EURUSD":["forex"]},
+  PRODUCTION_INTERCLASS:{"FX:EURUSD":["forex"],"NASDAQ:QQQ":["fund","stock"],"CME_MINI:NQ1!":["futures"],"CME_MINI:MNQ1!":["futures"]}
+};
+function cohort(mode){return Object.hasOwn(COHORTS,mode)?COHORTS[mode]:null}
+function validEventId(symbol,close,event){
+  if(typeof event!=="string"||!Number.isSafeInteger(close)||close<946684800000||close>=4102444800000)return false;
+  const p=event.split("|");
+  return p.length===6&&p[0]===symbol&&p[1].length>0&&p[1].length<=128&&p[2]==="5"&&p[3]===String(close)&&/^profile-[1-9][0-9]{0,6}$/.test(p[4])&&Number(p[4].slice(8))<=1000000&&p[5]==="1.0.0-rc3.3";
+}
+function cohortAllowed(x,allowed){
+  if(!x||!allowed)return false;
+  const s=x.snapshot,ch=x.chart,c=x.configuration;
+  if(x.schema==="remura.tv.flow.science.v3.error"){
+    return Object.keys(x).length===5&&Object.hasOwn(allowed,x.symbol)&&x.reason==="CORE_SIZE_LIMIT"&&validEventId(x.symbol,x.bar_close_ms,x.event_id);
+  }
+  if(x.schema!=="remura.tv.flow.science.v3"||!s||!ch||!c||!Object.hasOwn(allowed,s.symbol))return false;
+  if(s.version!=="1.0.0-rc3.3"||s.timeframe!=="5"||s.confirmed!==true||s.realtime!==true||!validEventId(s.symbol,s.bar_close_ms,s.event_id)||ch.ticker_standard!==s.symbol||s.feed!==s.symbol.split(":")[0]||!allowed[s.symbol].includes(ch.instrument_type))return false;
+  if(c.symbol!==s.symbol||c.timeframe!=="5"||c.indicator_version!==s.version||c.profile!==s.profile||c.lower_tf!=="1"||c.telemetry_enabled!==true||c.telemetry_heartbeat!==true)return false;
+  if(ch.futures_roll_history_verified!==false)return false;
+  return ch.instrument_type==="futures"?ch.futures_continuous===true&&ch.futures_root===s.symbol.split(":")[1].slice(0,-2):ch.futures_continuous===false;
+}
+export {cohort,cohortAllowed};
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
 const hash=async b=>hex(await crypto.subtle.digest("SHA-256",b));
 function response(status,body){return new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}})}
@@ -33,18 +56,16 @@ function jsonBody(request){return (request.headers.get("Content-Type")||"").spli
 export default {async fetch(request,env){
   const path=new URL(request.url).pathname;
   try{
-    if(env.MODE!=="PRODUCTION_PILOT"||env.PILOT_SYMBOL!=="FX:EURUSD"||! /^[a-f0-9]{64}$/.test(env.INGEST_TOKEN||"")||! /^[a-f0-9]{64}$/.test(env.PULL_TOKEN||"")||env.INGEST_TOKEN===env.PULL_TOKEN)return response(503,{status:"production_not_configured"});
+    const allowed=cohort(env.MODE);
+    if(!allowed||env.PILOT_SYMBOL!=="FX:EURUSD"||! /^[a-f0-9]{64}$/.test(env.INGEST_TOKEN||"")||! /^[a-f0-9]{64}$/.test(env.PULL_TOKEN||"")||env.INGEST_TOKEN===env.PULL_TOKEN)return response(503,{status:"production_not_configured"});
     if(path.startsWith("/v3/production/ingest/")&&request.method==="POST"){
       if(!await ingestAuthorized(request,path,env.INGEST_TOKEN))return response(401,{status:"unauthorized"});
       if(!jsonBody(request))return response(415,{status:"content_type"});
       const raw=await bounded(request,MAX);let body,x;
       try{body=decode(raw);x=JSON.parse(body)}catch{return response(400,{status:"invalid_json"})}
       if(body.length>36000)return response(413,{status:"character_limit"});
-      // Strict pilot cohort; full structural validation is performed on Oracle.
-      const s=x?.snapshot;
-      const good=x?.schema==="remura.tv.flow.science.v3"&&s?.symbol===env.PILOT_SYMBOL&&s?.version==="1.0.0-rc3.3"&&s?.timeframe==="5"&&s?.confirmed===true&&s?.realtime===true&&x?.chart?.ticker_standard===env.PILOT_SYMBOL&&x?.chart?.instrument_type==="forex";
-      const diagnostic=x?.schema==="remura.tv.flow.science.v3.error"&&x?.symbol===env.PILOT_SYMBOL&&x?.reason==="CORE_SIZE_LIMIT"&&typeof x?.event_id==="string"&&x.event_id.startsWith(env.PILOT_SYMBOL+"|")&&x.event_id.endsWith("|1.0.0-rc3.3");
-      if(!good&&!diagnostic)return response(400,{status:"pilot_cohort_required"});
+      // Exact cohort at the edge; full structural validation is performed on Oracle.
+      if(!cohortAllowed(x,allowed))return response(400,{status:"pilot_cohort_required"});
       const sha=await hash(raw),received_ms=Date.now();
       const write=await env.SPOOL.prepare("INSERT OR IGNORE INTO packets(sha,received_ms,body,raw_bytes) SELECT ?,?,?,? WHERE (SELECT count(*) FROM packets) < ?").bind(sha,received_ms,body,raw.length,CAP).run();
       if(write.meta.changes===1)return response(201,{status:"queued",sha});
@@ -54,7 +75,7 @@ export default {async fetch(request,env){
     if(path==="/v3/production/pull"&&request.method==="GET"){
       if(!await authorized(request,env.PULL_TOKEN))return response(401,{status:"unauthorized"});
       const r=await env.SPOOL.prepare("SELECT sha,received_ms,body,raw_bytes FROM packets ORDER BY id LIMIT ?").bind(BATCH).all();
-      return response(200,{mode:"PRODUCTION_PILOT",packets:r.results});
+      return response(200,{mode:env.MODE,packets:r.results});
     }
     if(path==="/v3/production/ack"&&request.method==="POST"){
       if(!await authorized(request,env.PULL_TOKEN))return response(401,{status:"unauthorized"});
