@@ -1,0 +1,11 @@
+[Unit]
+Description=REMURA 2.0 Treasury TIC twice weekly refresh
+
+[Timer]
+OnCalendar=Tue,Fri *-*-* 23:50:00 Europe/Rome
+AccuracySec=1min
+Persistent=false
+Unit=remura2-tic-refresh.service
+
+[Install]
+WantedBy=timers.target
