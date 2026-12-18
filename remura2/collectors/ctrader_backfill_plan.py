@@ -39,7 +39,7 @@ def schedule(store,plan,quota_cfg,health,proc,free,total,now_us,market_health=No
     windows=validate_plan(plan,now_us//1000)
     extra,extra_cap=validate_extra(plan,now_us//1000)
     day=datetime.fromtimestamp(now_us/1e6,timezone.utc).date().isoformat()
-    result={"version":"R2-NEW.076","utc_day":day,"generated_us":now_us,"planned_windows":len(windows),"planned_extra_jobs":len(extra)}
+    result={"version":"R2-NEW.082","utc_day":day,"generated_us":now_us,"planned_windows":len(windows),"planned_extra_jobs":len(extra)}
     def out(state,**kw):return {**result,"state":state,**kw}
     if not plan["enabled"]:return out("disabled")
     entry=quota_cfg.get("live_providers",{}).get("ctrader_history",{})
