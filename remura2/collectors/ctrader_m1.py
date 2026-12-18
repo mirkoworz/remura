@@ -13,6 +13,8 @@ from collectors.ctrader_spot_probe import select_account,select_symbol,market_re
 from collectors.ctrader_refresh import load_private
 
 SOURCE="ctrader_fp_history"
+EXTRA_SOURCE="ctrader_fp_extra_history"
+EXTRA_SYMBOLS=("XAUUSD","GBPUSD","USDJPY","USDCHF")
 SERIES="ohlcv_m1"
 SYMBOL="EURUSD"
 MINUTE=60000
@@ -75,7 +77,9 @@ def decode(payload,aid,sid,a,b,acquired):
         result[start]=bar
     return result,more
 
-def persist(store,bars,acquired):
+def persist(store,bars,acquired,*,instrument=SYMBOL):
+    if instrument not in (SYMBOL,*EXTRA_SYMBOLS):raise ValueError("history instrument")
+    source=SOURCE if instrument==SYMBOL else EXTRA_SOURCE
     disk_guard(store.path)
     new=rev=duplicate=0
     received=stamp(acquired)
@@ -84,10 +88,10 @@ def persist(store,bars,acquired):
         for start,bar in sorted(bars.items()):
             event=stamp(start+MINUTE)
             payload=json.dumps(bar,sort_keys=True,separators=(",",":"),allow_nan=False)
-            old=c.execute("SELECT revision,payload FROM observations WHERE source=? AND instrument=? AND series=? AND event_at=? AND synthetic=0 ORDER BY revision DESC LIMIT 1",(SOURCE,SYMBOL,SERIES,event)).fetchone()
+            old=c.execute("SELECT revision,payload FROM observations WHERE source=? AND instrument=? AND series=? AND event_at=? AND synthetic=0 ORDER BY revision DESC LIMIT 1",(source,instrument,SERIES,event)).fetchone()
             if old and old[1]==payload:duplicate+=1;continue
             revision=old[0]+1 if old else 0
-            c.execute("INSERT INTO observations VALUES (?,?,?,?,?,?,?,?,0)",(SOURCE,SYMBOL,SERIES,event,received,received,revision,payload))
+            c.execute("INSERT INTO observations VALUES (?,?,?,?,?,?,?,?,0)",(source,instrument,SERIES,event,received,received,revision,payload))
             if old:rev+=1
             else:new+=1
     return {"new":new,"revised":rev,"duplicates":duplicate}
