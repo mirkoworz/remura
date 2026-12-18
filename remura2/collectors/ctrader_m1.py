@@ -14,7 +14,7 @@ from collectors.ctrader_refresh import load_private
 
 SOURCE="ctrader_fp_history"
 EXTRA_SOURCE="ctrader_fp_extra_history"
-EXTRA_SYMBOLS=("XAUUSD","GBPUSD","USDJPY","USDCHF")
+EXTRA_SYMBOLS=("XAUUSD","GBPUSD","USDJPY","USDCHF","AUDUSD","NZDUSD","USDCAD")
 SERIES="ohlcv_m1"
 SYMBOL="EURUSD"
 MINUTE=60000
