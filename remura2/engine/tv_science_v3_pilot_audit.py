@@ -4,6 +4,7 @@ import collections
 import json
 import math
 import sqlite3
+import shutil
 import statistics
 from contextlib import closing
 from datetime import datetime
@@ -13,7 +14,7 @@ from collectors import tradingview_science_v3 as v
 
 from collectors.tradingview_science_v3_production_pull import COHORTS, cohort_packet, PRODUCTION_CAP
 
-VERSION = "R2-NEW.083"
+VERSION = "R2-NEW.084"
 MODE = "PRODUCTION_INTERCLASS"
 DB = Path("/srv/remura2/private/tv-v3-production-real.sqlite")
 
@@ -78,11 +79,36 @@ def report(path=DB,limit=288,symbol="FX:EURUSD"):
     stamp=lambda ms:datetime.fromtimestamp(ms/1000,ZoneInfo("Europe/Rome")).isoformat()
     return {"version":VERSION,"symbol":symbol,"generated_italy":datetime.now(ZoneInfo("Europe/Rome")).isoformat(),"archive_count":total,"sample_count":len(rows),"sample_first_close":stamp(closes[0]) if closes else None,"sample_last_close":stamp(closes[-1]) if closes else None,"sample_gap_transitions":sum(g!=300000 for g in gaps),"sample_identity_conflicts":sum(r[6] for r in rows),"sample_integrity_or_audit_failures":failures,"schema_counts":dict(schemas),"configuration_count":len(config),"raw_bytes":raw_size,"compressed_bytes":packed_size,"edge_delay_ms_median":statistics.median(delays) if delays else None,"edge_delay_ms_max":max(delays) if delays else None,"bar_to_edge_ms_median":statistics.median(bar_delays) if bar_delays else None,"bar_to_edge_ms_max":max(bar_delays) if bar_delays else None,"feed_class":"delayed" if symbol.startswith("CME_MINI_DL:") else "alternate_venue" if symbol=="BATS:QQQ" else "not_certified_realtime","checks":{k:dict(z) for k,z in counters.items()},"reasons":dict(reasons),"note":"Internal consistency only; no external feed parity, historical anchor reconstruction or trading edge established. Gaps include possible market closures."}
 
+def capacity_report(size,markets,free):
+    """Planning scenarios, never an assertion of provider throughput or future size."""
+    count=sum(x["archive_count"] for x in markets)
+    active=sum(x["archive_count"]>0 for x in markets)
+    avg=math.ceil(size/count) if count else None
+    samples=[x["compressed_bytes"]/x["sample_count"] for x in markets if x["sample_count"]]
+    planning=2*max(avg,math.ceil(max(samples,default=0))) if avg else None
+    review_limit=PRODUCTION_CAP*4//5
+    usable=max(0,min(review_limit-size,free-12*1024**3))
+    scenarios=[]
+    for n in (4,10,48):
+        messages=n*288
+        daily=messages*planning if planning else None
+        scenarios.append({"markets":n,"max_m5_packets_day":messages,
+            "observed_size_projection_bytes_day":messages*avg if avg else None,
+            "planning_bytes_day":daily,
+            "days_until_review_estimate":round(usable/daily,1) if daily else None,
+            "worker_requests_day_conservative":messages+2*3*1440,
+            "d1_writes_day_lab_projection":3*messages})
+    return {"actual_packets":count,"actual_feed_count":active,
+            "archive_mean_bytes_per_packet":avg,"planning_bytes_per_packet":planning,
+            "disk_free_bytes":free,"review_limit_bytes":review_limit,"usable_before_review_bytes":usable,
+            "scenarios":scenarios,"note":"Assumes 288 bars per market per UTC day, twice observed archive density or sampled compressed mean; estimates only, excludes other workloads and retries; no automatic deletion."}
+
 def cohort_report(path=DB,limit=288):
     rows = [report(path, limit, symbol) for symbol in COHORTS[MODE]]
     size = Path(path).stat().st_size
     return {"version": VERSION, "archive_bytes": size, "cap_bytes": PRODUCTION_CAP,
             "storage_review": size * 5 >= PRODUCTION_CAP * 4,
+            "capacity":capacity_report(size,rows,shutil.disk_usage(Path(path).parent).free),
             "markets": rows}
 
 def main():
