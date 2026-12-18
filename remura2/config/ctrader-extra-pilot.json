@@ -1,5 +1,10 @@
 {
-  "version": 1,
-  "symbol": "XAUUSD",
+  "version": 2,
+  "symbols": [
+    "XAUUSD",
+    "GBPUSD",
+    "USDJPY",
+    "USDCHF"
+  ],
   "mode": "pilot"
 }
