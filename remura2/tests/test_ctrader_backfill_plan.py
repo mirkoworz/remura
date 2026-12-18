@@ -79,3 +79,16 @@ class Plan(unittest.TestCase):
     def test_extra_plan_overlap(self):
         self.extra();self.p["extra"]["windows_ms"].append([A,B+60000])
         with self.assertRaises(ValueError):self.multi()
+
+    def test_new_markets_follow_existing_window_and_keep_caps(self):
+        self.extra();self.p["windows_ms"]=[]
+        self.mh["markets"].update({n:{"state":"streaming","flags":[]} for n in ("AUDUSD","NZDUSD","USDCAD")})
+        for n in ("XAUUSD","GBPUSD","USDJPY","USDCHF"):
+            i=enqueue(self.s,A,B,instrument=n)
+            with self.s.connect() as c:c.execute("UPDATE ctrader_m1_jobs SET state='done' WHERE id=?",(i,))
+        for n in ("AUDUSD","NZDUSD","USDCAD"):
+            r=self.multi()
+            self.assertEqual((r["market"],r["planned_extra_jobs"],r["version"]),(n,7,"R2-NEW.082"))
+            self.assertEqual(r["job_id"],plan_id(A,B,n))
+            with self.s.connect() as c:c.execute("UPDATE ctrader_m1_jobs SET state='done' WHERE id=?",(r["job_id"],))
+        self.assertEqual(self.multi()["state"],"plan_exhausted")
