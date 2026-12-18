@@ -174,7 +174,9 @@ def run(store,quota,directory,seconds=0,shared_m1=True,depth_seconds=0,depth_con
                     if extra is not None:
                         extra.poll(sock)
                     if shared is not None and (depth is None or depth.state=="done" or (depth.continuous and depth.state=="active")):
-                        try:shared.poll(sock)
+                        try:
+                            shared.m1.set_markets(extra.mapping if extra is not None and extra.state=="active" else {})
+                            shared.poll(sock)
                         except OSError:raise
                         except Exception:
                             print("Shared M1 local failure; live continues",flush=True)
