@@ -7,11 +7,13 @@ from urllib.parse import urlencode
 from urllib.request import Request,build_opener,HTTPRedirectHandler,ProxyHandler
 from urllib.error import HTTPError
 
-VERSION="R2-NEW.068"
+VERSION="R2-NEW.069"
 BASE="https://www.myfxbook.com/api/"
 CAP=72
 DAY=86400
 INTERVAL=1200
+LOGIN_INTERVAL=120
+SESSION_MAX=8192
 MAX_BYTES=512*1024
 DB_CAP=256*1024**2
 FLOOR=12*1024**3
@@ -76,12 +78,12 @@ def connect(db):
 def setup(db):
     with connect(db) as c:
         c.execute("PRAGMA journal_mode=WAL");c.executescript(SCHEMA)
-def reserve(db,now,ident):
+def reserve(db,now,ident,*,login=False):
     with connect(db) as c:
         c.execute("BEGIN IMMEDIATE")
         last=c.execute("SELECT max(started_s) FROM attempts").fetchone()[0]
         used=c.execute("SELECT count(*) FROM attempts WHERE started_s>?",(now-DAY,)).fetchone()[0]
-        if last is not None and (now<last or now-last<INTERVAL):return False
+        if last is not None and (now<last or now-last<(LOGIN_INTERVAL if login else INTERVAL)):return False
         if used>=CAP or c.execute("SELECT 1 FROM attempts WHERE state='http_429' AND started_s>? LIMIT 1",(now-DAY,)).fetchone():return False
         c.execute("INSERT INTO attempts VALUES (?,?,'reserved')",(ident,now))
         return True
@@ -121,9 +123,13 @@ def private_dir(root):
     if not stat.S_ISDIR(s.st_mode) or s.st_uid!=os.geteuid() or stat.S_IMODE(s.st_mode)!=0o700:raise Reject("private directory")
     return p
 def session_value(s):
-    if not isinstance(s,str) or not re.fullmatch(r"[A-Za-z0-9._~-]{1,512}",s):raise Reject("session format")
+    # Provider session IDs are opaque; urlencode handles reserved URL characters.
+    # Do not strip, decode or transform the token, and never print it.
+    if not isinstance(s,str):raise Reject("login_session_type")
+    if not 1<=len(s)<=SESSION_MAX:raise Reject("login_session_length")
+    if any(not 33<=ord(ch)<=126 for ch in s):raise Reject("login_session_characters")
     return s
-LOGIN_STATES={"http_429","http_error","transport_error","login_credentials","login_web_verification","login_required_fields","login_provider_rejected","login_response_format","login_session_format","quota_or_interval"}
+LOGIN_STATES={"http_429","http_error","transport_error","login_credentials","login_web_verification","login_required_fields","login_provider_rejected","login_response_format","login_session_format","login_session_type","login_session_length","login_session_characters","quota_or_interval"}
 def login_response(raw):
     try:x=decode(raw)
     except (ValueError,TypeError,UnicodeError):raise Reject("login_response_format") from None
@@ -136,18 +142,17 @@ def login_response(raw):
         elif any(t in msg for t in ("required","missing")):state="login_required_fields"
         else:state="login_provider_rejected"
         raise Reject(state)
-    try:return session_value(x.get("session"))
-    except Reject:raise Reject("login_session_format") from None
+    return session_value(x.get("session"))
 def enroll(p):
     if not os.isatty(0):raise Reject("local interactive terminal required")
     db=p/"myfxbook-sentiment.sqlite";guard(p,db)
     current=status(p)
-    if current["retry_after_seconds"] or current["attempts_24h"]>=CAP:raise Reject("quota_or_interval")
+    if current["login_retry_after_seconds"] or current["attempts_24h"]>=CAP:raise Reject("quota_or_interval")
     email=getpass.getpass("Myfxbook email: ").strip();password=getpass.getpass("Myfxbook password: ")
     if not email or not password:raise Reject("login_required_fields")
     setup(db)
     ident=uuid.uuid4().hex;at=int(time.time())
-    if not reserve(db,at,ident):raise Reject("quota_or_interval")
+    if not reserve(db,at,ident,login=True):raise Reject("quota_or_interval")
     try:
         session=login_response(transport("login",{"email":email,"password":password}))
         mark(db,ident,"login_ok")
@@ -167,7 +172,7 @@ def load(p):
     fd=os.open(p/"myfxbook-session.json",os.O_RDONLY|os.O_NOFOLLOW)
     with os.fdopen(fd) as f:
         s=os.fstat(f.fileno())
-        if not stat.S_ISREG(s.st_mode) or s.st_uid!=os.geteuid() or stat.S_IMODE(s.st_mode)!=0o600 or s.st_size>4096:raise Reject("session file")
+        if not stat.S_ISREG(s.st_mode) or s.st_uid!=os.geteuid() or stat.S_IMODE(s.st_mode)!=0o600 or s.st_size>2*SESSION_MAX+1024:raise Reject("session file")
         x=json.load(f)
     if not 0<=time.time()-x["created_s"]<28*DAY:raise Reject("session renewal")
     return session_value(x["session"])
@@ -183,7 +188,7 @@ def status(p,now=None):
     if (p/"myfxbook-session.json").exists():
         try:load(p);session="configured"
         except Exception:session="renewal_or_invalid"
-    result={"version":VERSION,"session":session,"rolling_cap":CAP,"minimum_interval_seconds":INTERVAL,"attempts_24h":0,"snapshot_count":0,"symbol_rows":0,"retry_after_seconds":0}
+    result={"version":VERSION,"session":session,"rolling_cap":CAP,"minimum_interval_seconds":INTERVAL,"attempts_24h":0,"snapshot_count":0,"symbol_rows":0,"retry_after_seconds":0,"login_retry_after_seconds":0,"login_interval_seconds":LOGIN_INTERVAL}
     if db.exists():
         guard(p,db)
         with sqlite3.connect(db.resolve().as_uri()+"?mode=ro",uri=True) as c:
@@ -191,6 +196,7 @@ def status(p,now=None):
             last=c.execute("SELECT max(started_s) FROM attempts").fetchone()[0]
             cooldown=c.execute("SELECT max(started_s) FROM attempts WHERE state='http_429' AND started_s>?",(now-DAY,)).fetchone()[0]
             result["retry_after_seconds"]=max(0,last+INTERVAL-now if last is not None else 0,cooldown+DAY-now if cooldown is not None else 0)
+            result["login_retry_after_seconds"]=max(0,last+LOGIN_INTERVAL-now if last is not None else 0,cooldown+DAY-now if cooldown is not None else 0)
             result["snapshot_count"]=c.execute("SELECT count(*) FROM snapshots").fetchone()[0]
             result["symbol_rows"]=c.execute("SELECT count(*) FROM sentiment").fetchone()[0]
     return result
