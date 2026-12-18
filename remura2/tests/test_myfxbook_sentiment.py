@@ -1,6 +1,6 @@
 import json,tempfile,unittest,sqlite3,zlib,os
 from pathlib import Path
-from collectors.myfxbook_sentiment import normalize,collect,setup,reserve,mark,Reject,DAY,INTERVAL,probe,status
+from collectors.myfxbook_sentiment import normalize,collect,setup,reserve,mark,Reject,DAY,INTERVAL,probe,status,login_response
 def raw(**fields):
     r={"name":"EURUSD","shortPercentage":55,"longPercentage":44,"shortVolume":10.25,"longVolume":8.1,"longPositions":3,"shortPositions":4,"totalPositions":2,"avgLongPrice":1.1,"avgShortPrice":1.2}
     r.update(fields)
@@ -62,3 +62,12 @@ class Sentiment(unittest.TestCase):
         p=Path(self.t.name);db=p/"myfxbook-sentiment.sqlite"
         setup(db);os.chmod(db,0o600);reserve(db,100000,"a");mark(db,"a","login_ok")
         r=status(p,100001);self.assertEqual(r["attempts_24h"],1);self.assertEqual(r["retry_after_seconds"],1199)
+
+    def test_login_diagnostics(self):
+        for msg,expected in (("Wrong email/password","login_credentials"),("Please physically login to your account","login_web_verification"),("Required fields missing","login_required_fields"),("Unrecognized secret text","login_provider_rejected")):
+            with self.assertRaisesRegex(Reject,"^"+expected+"$"):login_response(json.dumps({"error":True,"message":msg}).encode())
+    def test_login_format(self):
+        for raw in (b"<html>not JSON</html>",b'{"error":"false"}'):
+            with self.assertRaisesRegex(Reject,"^login_response_format$"):login_response(raw)
+        with self.assertRaisesRegex(Reject,"^login_session_format$"):login_response(b'{"error":false,"session":null}')
+        self.assertEqual(login_response(b'{"error":false,"session":"fixture-token"}'),"fixture-token")
