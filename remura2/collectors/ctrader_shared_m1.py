@@ -63,6 +63,14 @@ class SharedM1:
         setup(store)
         with store.connect() as c:
             c.execute("UPDATE ctrader_m1_jobs SET state='uncertain',detail='previous_session_interrupted',updated_us=? WHERE state='inflight'",(us(),))
+    def set_spot_markets(self, mapping):
+        # The spot roster can be larger than the independently validated M1 roster.
+        from collectors.ctrader_multisymbol import PRIORITY
+        if (len(mapping)>len(PRIORITY) or
+                any(type(k) is not int or k==self.sid or v not in PRIORITY for k,v in mapping.items()) or
+                len(set(mapping.values()))!=len(mapping)):
+            raise ValueError("spot market mapping")
+        self.set_markets({k:v for k,v in mapping.items() if v in EXTRA_SYMBOLS})
     def set_markets(self,mapping):
         # Mapping comes only from the current, metadata-confirmed auxiliary stream.
         if len(mapping)>len(EXTRA_SYMBOLS) or any(type(k) is not int or k==self.sid or v not in EXTRA_SYMBOLS for k,v in mapping.items()) or len(set(mapping.values()))!=len(mapping):
