@@ -204,24 +204,52 @@ class Archive:
         return c
 
     def accept(self,raw,received_us):
-        m=validate(raw)
-        if type(received_us) is not int or received_us<=0: raise ValueError("receipt time")
-        digest=hashlib.sha256(raw).hexdigest()
-        packed=zlib.compress(raw,6)
-        with closing(self.connect()) as c:
+        return self.accept_many([(raw, received_us)])[0]
+
+    def accept_many(self, packets):
+        """One FULL transaction per verified transport batch, preserving schema v3."""
+        if not 1 <= len(packets) <= 8:
+            raise ValueError("archive batch")
+        prepared = []
+        for raw, received_us in packets:
+            m = validate(raw)
+            if type(received_us) is not int or received_us <= 0:
+                raise ValueError("receipt time")
+            prepared.append((m, received_us, raw, hashlib.sha256(raw).hexdigest(),
+                             zlib.compress(raw, 6)))
+        results = []
+        with closing(self.connect()) as c, c:
             c.execute("BEGIN IMMEDIATE")
-            prior=c.execute("SELECT compressed,raw_bytes FROM packets WHERE sha256=?",(digest,)).fetchone()
-            if prior:
-                if restore(prior[0],prior[1],digest)!=raw: raise Reject(409,"digest_conflict")
-                c.commit();return "duplicate"
-            # Conservative projected headroom, includes transaction journal allowance.
-            if self.path.stat().st_size+RESERVE+2*len(packed)>self.cap or shutil.disk_usage(self.path.parent).free<self.floor+RESERVE+2*len(packed):
-                raise Reject(507,"storage_review")
-            conflict=c.execute("SELECT 1 FROM packets WHERE event_id=? LIMIT 1",(m.event,)).fetchone() is not None
-            if conflict: c.execute("UPDATE packets SET identity_conflict=1 WHERE event_id=? AND identity_conflict=0",(m.event,))
-            c.execute("INSERT INTO packets VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",(digest,m.event,m.symbol,m.close_ms,m.sent_ms,received_us,m.schema,m.config_sha,m.footprint_status,m.missing_rows,m.science_claim,int(conflict),len(raw),packed))
-            c.commit()
-            return "archived_conflict" if conflict else "archived"
+            page_size = c.execute("PRAGMA page_size").fetchone()[0]
+            space = shutil.disk_usage(self.path.parent).free
+            reserved = 0
+            for m, received_us, raw, digest, packed in prepared:
+                prior = c.execute("SELECT compressed,raw_bytes FROM packets WHERE sha256=?",
+                                  (digest,)).fetchone()
+                if prior:
+                    if restore(prior[0], prior[1], digest) != raw:
+                        raise Reject(409, "digest_conflict")
+                    results.append("duplicate")
+                    continue
+                # Include pending pages even while the database file has not grown.
+                size = c.execute("PRAGMA page_count").fetchone()[0] * page_size
+                reserved += 2 * len(packed) + 8 * page_size
+                if (size + RESERVE + 2 * len(packed) > self.cap or
+                        space < self.floor + RESERVE + reserved):
+                    raise Reject(507, "storage_review")
+                conflict = c.execute("SELECT 1 FROM packets WHERE event_id=? LIMIT 1",
+                                     (m.event,)).fetchone() is not None
+                if conflict:
+                    c.execute("UPDATE packets SET identity_conflict=1 WHERE event_id=? AND identity_conflict=0",
+                              (m.event,))
+                c.execute("INSERT INTO packets VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                          (digest, m.event, m.symbol, m.close_ms, m.sent_ms, received_us, m.schema,
+                           m.config_sha, m.footprint_status, m.missing_rows, m.science_claim,
+                           int(conflict), len(raw), packed))
+                if c.execute("PRAGMA page_count").fetchone()[0] * page_size > self.cap:
+                    raise Reject(507, "storage_review")
+                results.append("archived_conflict" if conflict else "archived")
+        return results
 
 def restore(packed,size,digest):
     if type(size) is not int or not 0<size<=MAX_BODY: raise ValueError("stored size")
