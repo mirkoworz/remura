@@ -72,3 +72,17 @@ class Shared(unittest.TestCase):
         self.assertEqual(market_status(self.s)[0][4],"failed")
     def test_extra_mapping_rejects_primary(self):
         with self.assertRaises(ValueError):self.h.set_markets({2:"USDJPY"})
+
+    def test_spot_roster_does_not_expand_m1_schema(self):
+        mapping={41:"XAUUSD",12:"GBPUSD",4:"USDJPY",6:"USDCHF",5:"AUDUSD",13:"NZDUSD",8:"USDCAD"}
+        self.h.set_spot_markets(mapping)
+        self.assertEqual(self.h.markets,{"EURUSD":2,"XAUUSD":41,"GBPUSD":12,"USDJPY":4,"USDCHF":6})
+        i=enqueue(self.s,A,B,instrument="USDJPY")
+        self.h.poll(self.sock)
+        self.assertEqual(json.loads(self.sock.sendall.call_args.args[0])["clientMsgId"],i)
+        with self.assertRaises(ValueError):
+            enqueue(self.s,A,B,instrument="AUDUSD")
+    def test_spot_roster_rejects_bad_identity(self):
+        for mapping in ({2:"AUDUSD"},{5:"NOT_A_MARKET"},{5:"AUDUSD",7:"AUDUSD"}):
+            with self.assertRaises(ValueError):
+                self.h.set_spot_markets(mapping)
