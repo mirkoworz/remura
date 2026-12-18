@@ -160,3 +160,12 @@ h1{font-size:clamp(26px,2.1vw,30px)}
 }
 
 #menu-close{display:none}@media(max-width:1023px){#menu-close{display:block;align-self:flex-end}.sidebar.is-open{padding-bottom:calc(90px + env(safe-area-inset-bottom))}}
+
+/* Preview is isolated to the LAB administration page and loaded on demand. */
+.screen-preview{min-width:0;max-width:100%;overflow:auto;overscroll-behavior:contain}
+.screen-preview iframe{display:block;margin:14px auto;border:0;outline:1px solid var(--rm-border)}
+.tile .chart-toolbar select{width:auto;flex:1 1 155px;margin:0}
+.watch-row{column-gap:8px}.watch-row .watch-rate{white-space:nowrap}
+.watch-row .watch-symbol{padding-left:0;padding-right:0}
+#nav a[aria-current=page]{box-shadow:inset 4px 0 var(--rm-primary)}
+@media(max-width:760px){.home-kpis>.card{background:linear-gradient(145deg,#10313a,#0a1a23)}.home-grid .panel-head{margin-bottom:2px}.watch-row{column-gap:5px}}

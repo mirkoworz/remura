@@ -38,7 +38,7 @@ function fxChart(rows){
 function fxQuality(root){
  if(!fxData){root.append(el('p',fxError||'Snapshot BCE in caricamento.'));return;}
  const age=(Date.now()-Date.parse(fxData.generated_at))/3600000;
- root.append(card('Export BCE',age<0?'Orologio incoerente':f(age)+' ore','Generato '+fxData.generated_at+' · '+(age>26?'verificare aggiornamento export':'età entro 26 ore; soglia diagnostica')+(fxError?' · '+fxError:'')));
+ root.append(card('Export BCE',age<0?'Orologio incoerente':f(age)+' ore','Generato '+rome(fxData.generated_at)+' · '+(age>26?'verificare aggiornamento export':'età entro 26 ore; soglia diagnostica')+(fxError?' · '+fxError:'')));
  root.append(table(['Coppia','Ultima data','Osservazioni','Stato'],fxData.pairs.map(p=>{const r=p.history.at(-1);return [p.pair,r?.date||'—',String(p.history.length),!r?'Mancante':fxAge(r.date)<0?'Data futura':fxAge(r.date)>4||p.state==='review_required'?'Da verificare':'Disponibile'];})));
 }
 function fxRender(root){
@@ -47,7 +47,7 @@ function fxRender(root){
  if(!fxData){root.append(el('p',fxError||'Caricamento…'));return;}
  const select=el('select');select.setAttribute('aria-label','Coppia BCE');for(const p of fxData.pairs){const o=el('option',p.pair);o.value=p.pair;select.append(o);}select.value=fxPriceSelected;select.onchange=()=>{fxPriceSelected=select.value;render();};root.append(select);
  const p=fxData.pairs.find(x=>x.pair===fxPriceSelected),rows=p.history,r=rows.at(-1),prev=rows.at(-2);
- if(r){const cards=el('div',null,'cards');cards.append(card('Ultimo riferimento',r.rate,'Data '+r.date+' · '+p.pair),card('Variazione precedente',prev?f(100*(Number(r.rate)/Number(prev.rate)-1))+'%':'—',prev?'vs '+prev.date:'Storico insufficiente'),card('Copertura',String(rows.length),'Prima osservazione ultima riga: '+r.first_observed_at));root.append(cards,fxChart(rows),table(['Data','Tasso BCE','Prima osservazione UTC','Revisione'],rows.slice().reverse().map(x=>[x.date,x.rate,x.first_observed_at,String(x.revision)])));}else root.append(el('p','Nessun riferimento disponibile.'));
+ if(r){const cards=el('div',null,'cards');cards.append(card('Ultimo riferimento',r.rate,'Data '+r.date+' · '+p.pair),card('Variazione precedente',prev?f(100*(Number(r.rate)/Number(prev.rate)-1))+'%':'—',prev?'vs '+prev.date:'Storico insufficiente'),card('Copertura',String(rows.length),'Prima osservazione · '+rome(r.first_observed_at)));root.append(cards,fxChart(rows),table(['Data','Tasso BCE','Prima osservazione UTC','Revisione'],rows.slice().reverse().map(x=>[x.date,x.rate,x.first_observed_at,String(x.revision)])));}else root.append(el('p','Nessun riferimento disponibile.'));
  fxQuality(root);root.append(el('p','Snapshot statico. Una ricarica del browser non acquisisce nuovi dati dal provider. Età >4 giorni: verifica diagnostica, non prova di mancata pubblicazione.','muted'));
 }
 async function loadFx(){

@@ -1,5 +1,24 @@
-# REMURA 2.0 — C-R2-NEW.001
-Development only, isolated from the Group B engine. Serve only this directory, not the repository root.
+# REMURA 2.0 — Gruppo C · C-R2-NEW.009
+
+18 dicembre 2026 · 17:20 CET · sviluppo sul ramo remura2/group-c-web-20261215. Le sezioni .001–.007 descrivono le versioni storiche. Pubblicare soltanto la lista esplicita degli asset. La directory di lavoro contiene anche sorgenti, test e file di servizio e deve restare fuori dal server statico.
+
+## Area privata (.008 e .009)
+
+Il servizio Python 3 con libreria standard usa solo il loopback dietro il proxy HTTPS privato Tailscale Serve del proprietario. Il server determina host e identità del nodo, controlla il contesto della richiesta e rifiuta i percorsi fuori elenco. Non aprire la porta del servizio a Internet. Conservare il percorso amministrativo nativo di Oracle. Per manutenzione usare systemctl status, restart o stop sull’unità remura2-group-c-web.service. In caso di regressione ripristinare solo i file C modificati dalla copia precedente, riavviare questa unità e verificare sia le pagine sia i percorsi esclusi. La configurazione e gli archivi dei collector restano indipendenti.
+
+La pagina visibile richiede un riepilogo aggregato al minuto. Il server riusa la risposta per 45 secondi e ricalcola le proiezioni più pesanti al cambio del file o del WAL. Le fonti possono fallire separatamente. I riepiloghi di cTrader seguono i mercati dell’export B, che può avere una frequenza diversa dal refresh del sito. Le candele EURUSD e il COT esteso vengono da una copia storica immutabile. Il conteggio dei tick descrive gli aggiornamenti di prezzo. L’archivio TradingView riporta i simboli effettivamente ricevuti. L’idoneità dichiarata dal messaggio è separata dai controlli del Gruppo A. Il pannello Science espone solo la diagnostica prevista. La prova di accesso al sentiment e il salvataggio di uno snapshot sono eventi distinti.
+
+FRED ed EIA contano i periodi distinti per serie. La scheda macro separa i regimi del catalogo NY Fed, le definizioni mancanti, le due acquisizioni Treasury, il TIC e le dichiarazioni 13F. Le misure Cloudflare riportano la data della rilevazione del Gruppo B e non attestano gli importi in fattura. Nessuna chiamata a provider di mercato dal frontend.
+
+## LAB pubblico
+
+La lista in publish_public_lab.py comprende index.html, tokens.css, style.css, logo.svg, shell.js, app.js, fx.js, dashboard.js e le sole proiezioni pubbliche cot-public.json e fx-public.json. I due snapshot restano esclusi da Git. Nessun endpoint privato sul Worker. Pubblicazione su richiesta e ripristino tramite la versione precedente in Cloudflare. In Amministrazione, “Mostra anteprima” carica una sola pagina del LAB su richiesta alla larghezza scelta. Il browser rimane quello dell’utente. Verificare anche sul dispositivo di destinazione.
+
+## Collaudo
+
+Con le due proiezioni locali eseguire `node --test app.test.cjs`, `node design.test.cjs` e `node desk.test.cjs`. Su Oracle in una copia di prova allo stesso livello della directory di lavoro, eseguire `python3 -B public_sync.test.py`, `python3 -B publish_public_lab.test.py` e `python3 -B desk.test.py`. L’ultima suite richiede le sorgenti locali e l’identità del nodo. Controllare corrispondenza dei contatori con gli export, coerenza dei totali NY Fed, storico, anomalie, errori parziali e isolamento. Confrontare gli asset via HTTP dopo la pubblicazione, provare le rotte private solo sull’HTTPS della rete personale.
+
+## Storico C-R2-NEW.001
 No external runtime dependency, no provider calls, no quota manager, no database writes, no administrative API.
 Open index.html via a local static web server; select a JSON snapshot on Home or COT.
 Contract proposal to Group B: remura.cot.snapshot.v1, kind historical_real, generated_at UTC, rows: source=cftc, synthetic=false, instrument, series=cot_tff|cot_disagg, report_date, market_name, open_interest, positions (original CFTC keys), available_at, received_at, revision. Unique by series/instrument/report_date, latest eligible revision. Import validates structure, not authenticity. A future authenticated same-origin API needs agreement with B; no live integration yet.

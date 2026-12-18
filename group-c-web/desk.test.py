@@ -105,6 +105,23 @@ class Desk(unittest.TestCase):
         dates=[s.stamp(r[0]) for r in d["rows"]]
         self.assertTrue(all((b-a).total_seconds()==60 for a,b in zip(dates,dates[1:])))
 
+    def test_market_inventory(self):
+        raw=s.read(s.PRIVATE/"ctrader-market-health-v1.json",100_000)
+        with patch.object(s,"read",return_value=raw):
+            h=s.health()
+            self.assertEqual({r["symbol"]:r["committed_total"] for r in h["rows"]},
+                             {k:v["committed_total"] for k,v in raw["markets"].items()})
+            raw["markets"]["invalid/path"]=raw["markets"]["EURUSD"]
+            with self.assertRaises(ValueError):
+                s.health()
+
+    def test_catalog(self):
+        d=s.nyfed_history()
+        self.assertEqual(len(set(x["regime"] for x in d["regimes"])),len(d["regimes"]))
+        self.assertEqual(sum(r["observations"] for r in d["regimes"]),d["count"])
+        self.assertTrue(all(x["keys"]==x["described"]+x["missing_descriptions"] for x in d["regimes"]))
+        self.assertNotIn('"series"', json.dumps(d))
+
     def test_partial(self):
         def broken():
             raise sqlite3.OperationalError("isolated")

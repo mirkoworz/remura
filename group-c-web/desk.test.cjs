@@ -14,6 +14,7 @@ const sample={schema:'remura.desk.v1',at:now,errors:[],cloud:{at:now,requests:12
  retail:{count:0,snapshots:0,rows:[],attempts:1},science:{at:now,windows:30,common:20,cot_eligible:20,prospective_candidates:0,horizons:{1:{path_invalid:15}},version:'test'},
  planner:{at:now,state:'paused_quota'},depth:{at:now,count:10},backup:{at:now,rows:[]},fred:series,eia:series};
 for(const name of ['nyfed','nyfedHistory','auctions','auctionsV1','tic','sec','discovery'])sample[name]={count:2};
+sample.nyfedHistory={at:now,count:2,regimes:[{regime:'Test',keys:2,described:1,missing_descriptions:1,observations:2}]};
 const node=load('design.test.cjs').split(' class N{')[1].split(' const ids=')[0];
 const src=['fx.js','dashboard.js','shell.js','app.js'].map(load).join('\n');
 const bootstrap=new Function('fetch','doc','window','location','document',src+'\nreturn {pages,render,refreshDesk,validateBars,validateDesk,warnings,readJSON,get:()=>desk,status:()=>deskError};');
@@ -37,6 +38,8 @@ async function run(){
  assert.match(await open('ctrader'),/Pausa per quota/);
  assert.match(await open('tradingview'),/FX:EURUSD/);
  assert.match(await open('macro'),/DGS10/);
+ assert.match(await open('macro'),/1 definizioni su 2/);
+ assert.equal(app.validateDesk({...sample,errors:[],nyfedHistory:{...sample.nyfedHistory,count:9}}).nyfedHistory,null);
  assert.match(await open('retail'),/Nessuno storico/);
  assert.match(await open('science'),/Diagnostica|diagnostica/);
  assert.match(await open('control'),/Cloudflare · MAIN/);

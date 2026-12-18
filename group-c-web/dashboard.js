@@ -35,6 +35,7 @@ function validateDesk(d){
   tv:v=>Array.isArray(v.rows)&&v.rows.every(r=>count(r.count)&&count(r.conflicts)&&r.conflicts<=r.count),
   retail:r=>count(r.count)&&count(r.snapshots)&&Array.isArray(r.rows),
   science:r=>count(r.windows)&&count(r.common)&&r.common<=r.windows&&r.horizons,
+  nyfedHistory:r=>count(r.count)&&Array.isArray(r.regimes)&&r.regimes.length>0&&stamp(r.at)&&r.regimes.every(x=>[x.observations,x.keys,x.described,x.missing_descriptions].every(count)&&x.keys===x.described+x.missing_descriptions)&&total(r.regimes,'observations')===r.count,
   backup:r=>stamp(r.at)&&Array.isArray(r.rows),
   services:r=>r&&typeof r==='object'&&Object.values(r).every(s=>s&&typeof s==='object')
  };
@@ -166,7 +167,8 @@ function warnings(){
  }
  for(const v of desk.capacity?.flags||[])if(!v.endsWith('_quota_review'))a.push('Oracle · '+v);
  for(const v of desk.health?.flags||[])a.push('cTrader · '+v);
- for(const m of desk.health?.rows||[])if(m.state!=='streaming'||m.flags.length||m.crossed_quotes||m.timestamp_not_plausible)a.push(m.symbol+' · '+[m.state,...m.flags].join(' · '));
+ for(const m of desk.health?.rows||[])if(m.state!=='streaming'||m.flags.length||m.crossed_quotes||m.timestamp_not_plausible)a.push(m.symbol+' · '+[m.state,...m.flags,m.crossed_quotes?'Bid e Ask incrociati':'',m.timestamp_not_plausible?'Orari da verificare':''].filter(Boolean).join(' · '));
+ if(desk.tv?.size>=0.8*2*1024**3)a.push('TradingView · oltre 80% del limite locale di 2 GiB');
  for(const m of desk.tv?.rows||[]){
   if(m.conflicts)a.push(m.symbol+' · '+m.conflicts+' pacchetti in conflitto');
   if(expired(m.received,15))a.push(m.symbol+' · ricezione da verificare, controllare anche la sessione');
@@ -186,8 +188,8 @@ function brokerOverview(){
  if(!h){p.append(note(deskError||'Controllo cTrader non disponibile'));return p}
  const stale=expired(h.at)||expired(desk.at,3)||!!deskError;
  for(const r of h.rows){
-   const b=action('',()=>{marketSelection=r.symbol;marketSearch='';marketKind='Tutti';if(currentRoute()==='mercati')render();else location.hash='mercati'},'broker-line');
-   const ok=!stale&&r.state==='streaming'&&!r.flags.length;
+   const b=action('',()=>{if(!marketUniverse().some(x=>x.symbol===r.symbol)){location.hash='ctrader';return}marketSelection=r.symbol;marketSearch='';marketKind='Tutti';if(currentRoute()==='mercati')render();else location.hash='mercati'},'broker-line');
+   const ok=!stale&&r.state==='streaming'&&!r.flags.length&&!r.crossed_quotes&&!r.timestamp_not_plausible;
    b.append(el('strong',r.symbol),el('span',f(r.committed_total)),el('small',stale?'Datato':ok?'Ricevuto':'Verifica',ok?'positive':'warn'));p.append(b);
  }
  p.append(note('Tick cumulativi · controllo '+rome(h.at),stale));return p;
@@ -258,7 +260,7 @@ function cTrader(root){
  const h=desk.health,depth=desk.depth,p=desk.planner;
  root.append(metrics(card('Mercati rilevati',f(h?.rows.length),rome(h?.at)),card('Tick archiviati',f(total(h?.rows,'committed_total')),'Eventi di quotazione'),card('Eventi nel campione',f(total(h?.rows,'sample_count')),'Tutti i mercati rilevati'),card('Level II',f(depth?.count),'Eventi EURUSD nel campione')));
  const n=block('Ricezione per strumento','ctrader','wide');
- if(h)n.append(table(['Strumento','Tick totali','Eventi/s','Età Bid · s','Età Ask · s','Incroci','Stato'],h.rows.map(r=>[r.symbol,f(r.committed_total),f(r.events_per_second),f(r.age.bid),f(r.age.ask),f(r.crossed_quotes),expired(h.at)?'Datato':r.flags.length?'Verifica':r.state])),note('Età alla rilevazione delle '+rome(h.at)+'. Ogni lato può aggiornarsi separatamente. I tick non misurano il volume scambiato.',expired(h.at)));
+ if(h)n.append(table(['Strumento','Tick totali','Eventi/s','Età Bid · s','Età Ask · s','Incroci','Stato'],h.rows.map(r=>[r.symbol,f(r.committed_total),f(r.events_per_second),f(r.age.bid),f(r.age.ask),f(r.crossed_quotes),expired(h.at)?'Datato':r.flags.length||r.crossed_quotes||r.timestamp_not_plausible?'Verifica':r.state])),note('Età alla rilevazione delle '+rome(h.at)+'. Ogni lato può aggiornarsi separatamente. I tick non misurano il volume scambiato.',expired(h.at)));
  else n.append(note('Controllo dei mercati assente.',true));
  const detail=block('Book parziale · EURUSD','qualita','home-watch');
  if(depth)detail.append(line('Controllo',rome(depth.at)),line('Finestra',f(depth.window_seconds)+' s'),line('Intervalli oltre 5 s',f(depth.gaps_over_5s)),line('Salti sequenza locale',f(depth.local_sequence_breaks)),note('Il book del broker non dimostra scambi aggressivi o CVD.',!depth.fresh||expired(depth.at)));
@@ -299,6 +301,12 @@ function institutional(){
  const rows=['nyfed','nyfedHistory','auctions','auctionsV1','tic','sec','discovery'].map(k=>{
   const r=desk[k];return [names[k],f(r?.count),r?.last||'—',rome(r?.received),mib(r?.bytes)]});
  n.append(table(['Fonte','Righe','Ultimo periodo','Ultima acquisizione','File'],rows),note('Serie storiche NY Fed e aste v1/v2 si sovrappongono. TIC distingue posizioni e flussi. Le righe 13F sono partecipazioni dichiarate, anche ripetute.'));
+ if(desk.nyfedHistory?.regimes?.length){
+  const rr=desk.nyfedHistory.regimes;
+  const u=el('details');u.append(el('summary','NY Fed · '+f(total(rr,'described'))+' definizioni su '+f(total(rr,'keys'))+' codici per regime'),
+   table(['Regime','Codici','Descritti','Mancanti','Osservazioni','Ultima data'],rr.map(r=>[r.regime,f(r.keys),f(r.described),f(r.missing_descriptions),f(r.observations),r.last])),
+   note('Catalogo al '+rome(desk.nyfedHistory.at)+'. Ogni codice usa la definizione del proprio regime. Le definizioni storiche mancanti restano separate.'));n.append(u)
+ }
  if(desk.sec?.filings?.length){const d=el('details');d.append(el('summary','Dichiarazioni 13F recenti'),table(['Modulo','Periodo','Deposito','Righe dichiarate'],desk.sec.filings.map(x=>[x.form,x.period,x.filing,f(x.rows)])));n.append(d)}
  return n;
 }
@@ -346,7 +354,7 @@ function controlDesk(root){
   meter(host,'Disco usato',d.used_bytes,d.total_bytes,gib);host.append(line('Disponibile',gib(d.available_bytes)));
   meter(storage,'Principale',s.main_total_bytes,s.main_soft_cap_bytes,mib);meter(storage,'Book',s.depth_total_bytes,s.depth_soft_cap_bytes,mib);
   meter(storage,'Mercati extra',h?.storage?.extra_total_bytes,h?.storage?.extra_soft_cap_bytes,mib);
-  storage.append(line('TradingView · file',mib(desk.tv?.size)),note('Limiti locali. Per gli archivi cTrader sono inclusi i file di supporto.'));
+  meter(storage,'TradingView · file',desk.tv?.size,2*1024**3,mib);storage.append(note('Limiti locali. Per gli archivi cTrader sono inclusi i file di supporto.'));
   const samples=c.history;
   if(samples?.length>1)storage.append(spark(samples.map(x=>x.main_db_bytes),'Dimensione del database principale'),note('File principale · '+rome(new Date(samples[0].at_us/1000).toISOString())+' – '+rome(new Date(samples.at(-1).at_us/1000).toISOString())+' · Δ '+mib(c.growth.main_db_bytes_change)));
   quota.append(note('Unità riservate il '+c.day+' UTC. La fatturazione Cloudflare e Oracle resta da verificare.',expired(c.at)||c.day!==new Date().toISOString().slice(0,10)));
@@ -365,7 +373,7 @@ function controlDesk(root){
  const cloud=block('Cloudflare · MAIN','risorse'),cf=desk.cloud;
  if(cf)cloud.append(note('Misura del Gruppo B al '+rome(cf.at)+' · cumulato UTC. Rilevazione fissa.'),line('Richieste Workers',f(cf.requests)),line('Errori Workers',f(cf.errors)),line('Righe D1 lette',f(cf.reads)),line('Righe D1 scritte',f(cf.writes)));
  else cloud.append(note('Nessuna misura Cloudflare verificata.'));
- const state=block('Versioni e costi','roadmap');state.append(line('Gruppo C','C-R2-NEW.008'),line('Base infrastruttura','R2-NEW.078'),line('Science',desk.science?.version),line('Costi effettivi','Non verificati'),note('Le rilevazioni di utilizzo non certificano la fattura.'),jump('Apri roadmap','roadmap'));
+ const state=block('Versioni e costi','roadmap');state.append(line('Gruppo C','C-R2-NEW.009'),line('Base infrastruttura','R2-NEW.081'),line('Science',desk.science?.version),line('Costi effettivi','Non verificati'),note('Le rilevazioni di utilizzo non certificano la fattura.'),jump('Apri roadmap','roadmap'));
  root.append(stats,top,grid(host,storage,alertsPanel(),collectors,quota,cloud,state,brokerCard()));
 }
 function dataDesk(root){
@@ -384,4 +392,24 @@ function dataDesk(root){
  else history.append(note('Backup non disponibile.',true));
  const extra=el('details');extra.append(el('summary','Controlli CFTC e BCE'));quality(extra);fxQuality(extra);
  root.append(grid(n,history,institutional()),extra,jump('Controlla collector e quote','control'));
+}
+
+// On-demand preview of the same public routes. Private HTML forbids frames.
+function previewLayout(root){
+ const p=block('Anteprima su altri schermi','mercati'),bar=el('div',null,'chart-toolbar');
+ const sizes=[[320,640],[375,667],[390,844],[768,1024],[844,390],[1024,768],[1280,800],[1440,900],[1920,1080]];
+ const size=el('select'),route=el('select'),box=el('div',null,'screen-preview'),status=note('');
+ size.setAttribute('aria-label','Dimensioni dello schermo');route.setAttribute('aria-label','Pagina in anteprima');
+ for(const [w,h] of sizes){const o=el('option',w+' × '+h+' px');o.value=String(w);size.append(o)}
+ for(const [key,name] of pages)if(key!=='admin'){const o=el('option',name);o.value=key;route.append(o)}
+ size.value='390';route.value='home';
+ function show(){
+  const [w,h]=sizes.find(pair=>String(pair[0])===size.value)||sizes[2];
+  if(!pages.some(([k])=>k===route.value&&k!=='admin'))return;
+  const frame=el('iframe');frame.title='Anteprima REMURA';frame.width=String(w);frame.height=String(h);
+  frame.src='./#'+route.value;status.textContent=w+' × '+h+' px · trascina per esplorare gli schermi più grandi.';
+  box.replaceChildren(frame);
+ }
+ bar.append(size,route,action('Mostra anteprima',show));p.append(note('Verifica la disposizione delle schede pubbliche a diverse larghezze. La simulazione mantiene il browser in uso.'),bar,status,box);
+ root.append(p);
 }

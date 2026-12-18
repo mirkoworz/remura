@@ -16,7 +16,6 @@ WEB = Path(__file__).resolve().parent
 ROOT = WEB.parent
 PRIVATE = ROOT / "private"
 SNAP = ROOT / "backups/pre-074/remura.sqlite"
-SYMBOLS = ("EURUSD", "GBPUSD", "XAUUSD", "USDJPY", "USDCHF")
 UNITS = ("ctrader-live", "ctrader-health", "ctrader-backfill", "tv-science-v3-production",
          "cot", "cot-status", "ecb-fx", "bitstamp-m15", "fred-daily", "eia-weekly",
          "nyfed-pd-weekly", "sec13f-discovery", "treasury-daily", "tic-refresh")
@@ -46,7 +45,7 @@ def archive(name=None):
         db.execute("PRAGMA query_only=ON")
         db.execute("PRAGMA trusted_schema=OFF")
         db.execute("PRAGMA temp_store=MEMORY")
-        deadline = time.monotonic() + (8 if name == 'nyfed-pd-history' else 2.5)
+        deadline = time.monotonic() + 2.5
         db.set_progress_handler(lambda: int(time.monotonic() > deadline), 5000)
         db.execute("BEGIN")
         yield db
@@ -55,10 +54,13 @@ def archive(name=None):
 def health():
     h = read(PRIVATE/"ctrader-market-health-v1.json", 100_000)
     rows = []
-    for symbol in SYMBOLS:
-        m = h["markets"].get(symbol)
-        if not m:
-            continue
+    markets = h["markets"]
+    if not isinstance(markets,dict) or not 1 <= len(markets) <= 64:
+        raise ValueError("market inventory")
+    for symbol in sorted(markets,key=lambda name:(name!="EURUSD",name)):
+        if not re.fullmatch(r"[A-Z0-9][A-Z0-9._!-]{1,23}",symbol):
+            raise ValueError("invalid market identifier")
+        m=markets[symbol]
         row = subset(m, "state committed_total sample_count sample_seconds events_per_second bid_updates ask_updates crossed_quotes timestamp_not_plausible sample_truncated")
         row.update(symbol=symbol, flags=flag_codes(m), age=subset(m["age_seconds"], "ask bid event"))
         rows.append(row)
@@ -172,13 +174,30 @@ def macro(source):
 
 OTHERS={
     "nyfed":("nyfed-primary-dealers","SELECT count(*),max(asof_date),(select max(received_at) from pd_captures) FROM pd_values"),
-    "nyfedHistory":("nyfed-pd-history","SELECT count(*),max(asof_date),(select max(received_at) from captures) FROM observations"),
     "auctions":("treasury-auctions-updated","SELECT count(*),max(auction_date),(select max(received_at) from auction_captures) FROM auction_rows"),
     "auctionsV1":("treasury-auctions","SELECT count(*),max(auction_date),(select max(received_at) from auction_captures) FROM auction_rows"),
     "tic":("treasury-tic","SELECT count(*),max(period),(select max(first_received_at) from tic_snapshots) FROM tic_rows"),
     "sec":("sec13f","SELECT (SELECT count(*) FROM sec13f_holdings),max(report_period),max(received_at) FROM sec13f_filings"),
     "discovery":("sec13f-discovery","SELECT count(*),max(filing_date),(select max(received_at) from sec_discovery_captures) FROM sec_discovery_filings")
 }
+
+
+def nyfed_history():
+    # Version .080 supersedes the expensive scan. Keep each reporting regime independent.
+    d=read(PRIVATE/"nyfed-pd-key-catalog-v1.json",4_000_000)
+    rows=[]
+    if not d["regimes"] or len(set(g["regime"] for g in d["regimes"]))!=len(d["regimes"]):
+        raise ValueError("regime identifiers")
+    for group in d["regimes"]:
+        r=subset(group,"regime keys described missing_descriptions observations")
+        if (len(group["series"])!=r["keys"] or r["described"]+r["missing_descriptions"]!=r["keys"]
+                or sum(s["observations"] for s in group["series"])!=r["observations"]):
+            raise ValueError("catalog totals")
+        r["last"]=max(s["last_asof"] for s in group["series"])
+        rows.append(r)
+    return dict(count=sum(r["observations"] for r in rows),last=max(r["last"] for r in rows),
+                received=d["historical_capture"]["received_at"], at=d["generated_at"], regimes=rows,
+                bytes=(PRIVATE/"nyfed-pd-history.sqlite").stat().st_size)
 
 
 def inventory(key):
@@ -292,7 +311,7 @@ def cloud():
         ("requests","errors","reads","writes"),map(int,m.groups()))))
 
 
-SOURCES={"cloud":cloud,"health":health, "depth":depth, "capacity":capacity, "planner":planner,
+SOURCES={"nyfedHistory":nyfed_history,"cloud":cloud,"health":health, "depth":depth, "capacity":capacity, "planner":planner,
          "science":science, "tv":packets, "retail":sentiment, "services":units,
          "fred":lambda:macro("fred"), "eia":lambda:macro("eia"), "backup":backup_info,
          **{k:lambda k=k:inventory(k) for k in OTHERS}}
@@ -300,7 +319,7 @@ SOURCES={"cloud":cloud,"health":health, "depth":depth, "capacity":capacity, "pla
 
 # Refresh slow projections only on database change, including committed WAL data.
 DB_FILES={**{k: PRIVATE/(name+".sqlite") for k,(name,_) in OTHERS.items()},
-          "backup":SNAP, "fred":PRIVATE/"fred-macro.sqlite", "eia":PRIVATE/"eia-energy.sqlite"}
+          "nyfedHistory":PRIVATE/"nyfed-pd-key-catalog-v1.json", "backup":SNAP, "fred":PRIVATE/"fred-macro.sqlite", "eia":PRIVATE/"eia-energy.sqlite"}
 
 
 def fingerprint(path):
