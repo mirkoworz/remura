@@ -83,3 +83,25 @@ class Pilot(unittest.TestCase):
         self.assertEqual(self.s.sent[-1]["payload"]["symbolId"],[12,13,14,15])
         self.x.handle(self.response(2130,{"ctidTraderAccountId":7}),1797526500000000)
         self.assertEqual(self.x.state,"done")
+
+    def test_seven_auxiliary_markets_single_subscription(self):
+        names=("XAUUSD","GBPUSD","USDJPY","USDCHF","AUDUSD","NZDUSD","USDCAD")
+        ids=tuple(range(12,19))
+        self.report["markets"]=[{"canonical":n,"provider_symbol":n,"status":"exact_name_candidate","symbol_id":i} for i,n in zip(ids,names)]
+        self.light={"symbol":[{"symbolId":i,"symbolName":n} for i,n in zip(ids,names)]}
+        (self.root/"config/ctrader-extra-pilot.json").write_text(json.dumps({"version":2,"symbols":list(names),"mode":"pilot"}))
+        self.x=Extra(self.root,self.q,7,9,self.report,self.light,clock=lambda:self.now,wall=lambda:1797526500000000)
+        self.x.poll(self.s)
+        self.assertEqual(self.s.sent[-1]["payload"]["symbolId"],list(ids))
+        self.x.handle(self.response(2117,{"ctidTraderAccountId":7,"symbol":[{"symbolId":i,"digits":5,"pipPosition":4} for i in ids]}),1797526500000000)
+        self.x.poll(self.s)
+        self.assertEqual(self.s.sent[-1]["payload"]["symbolId"],list(ids))
+        self.x.handle(self.response(2128,{"ctidTraderAccountId":7}),1797526500000000)
+        for i in ids:
+            self.assertTrue(self.x.handle({"payloadType":2131,"payload":{"ctidTraderAccountId":7,"symbolId":i,"bid":123}},1797526500000000))
+        self.x.router.flush()
+        self.assertEqual(self.x.status()["total_events_seen"],7)
+        self.assertEqual(self.q.used,3)
+        with self.x.router.store.connect() as c:
+            self.assertEqual(c.execute("SELECT count(DISTINCT instrument),sum(ticks) FROM ctrader_sessions").fetchone(),(7,7))
+        self.x.close()
