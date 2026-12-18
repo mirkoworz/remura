@@ -52,7 +52,7 @@ def schedule(store,plan,quota_cfg,health,proc,free,total,now_us):
             if row:
                 seen+=1;review+=row[0]!="done";continue
             # Existing completed/manual overlapping windows are not silently re-fetched.
-            if c.execute("SELECT 1 FROM ctrader_m1_jobs WHERE start_ms<? AND end_ms>? AND state!='cancelled' LIMIT 1",(b,a)).fetchone():
+            if c.execute("SELECT 1 FROM ctrader_m1_jobs j WHERE start_ms<? AND end_ms>? AND state!='cancelled' AND NOT EXISTS (SELECT 1 FROM ctrader_m1_job_markets m WHERE m.job_id=j.id) LIMIT 1",(b,a)).fetchone():
                 seen+=1;review+=1;continue
             if c.execute("SELECT 1 FROM observations WHERE source='ctrader_fp_history' AND instrument='EURUSD' AND series='ohlcv_m1' AND synthetic=0 AND event_at>? AND event_at<=? LIMIT 1",(stamp(a),stamp(b))).fetchone():
                 seen+=1;review+=1;continue
