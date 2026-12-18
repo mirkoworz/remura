@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 from urllib.request import Request,build_opener,HTTPRedirectHandler,ProxyHandler
 from urllib.error import HTTPError
 
-VERSION="R2-NEW.051"
+VERSION="R2-NEW.067"
 BASE="https://www.myfxbook.com/api/"
 CAP=72
 DAY=86400
@@ -126,9 +126,19 @@ def session_value(s):
 def enroll(p):
     if not os.isatty(0):raise Reject("local interactive terminal required")
     email=getpass.getpass("Myfxbook email: ");password=getpass.getpass("Myfxbook password: ")
-    x=decode(transport("login",{"email":email,"password":password}))
-    if not isinstance(x,dict) or x.get("error") is not False:raise Reject("login rejected")
-    session=session_value(x.get("session"))
+    db=p/"myfxbook-sentiment.sqlite";guard(p,db);setup(db)
+    ident=uuid.uuid4().hex;at=int(time.time())
+    if not reserve(db,at,ident):raise Reject("quota_or_interval")
+    try:
+        x=decode(transport("login",{"email":email,"password":password}))
+        if not isinstance(x,dict) or x.get("error") is not False:raise Reject("login rejected")
+        session=session_value(x.get("session"))
+        mark(db,ident,"login_ok")
+    except Exception as e:
+        mark(db,ident,str(e) if isinstance(e,Reject) and str(e) in ("http_429","http_error","transport_error") else "login_failed")
+        raise
+    finally:
+        del email,password
     import tempfile
     fd,tmp=tempfile.mkstemp(prefix=".myfxbook-",dir=p)
     try:
@@ -144,18 +154,52 @@ def load(p):
         x=json.load(f)
     if not 0<=time.time()-x["created_s"]<28*DAY:raise Reject("session renewal")
     return session_value(x["session"])
+def guard(p,db):
+    if db.exists():
+        s=db.lstat()
+        if not stat.S_ISREG(s.st_mode) or s.st_uid!=os.geteuid() or stat.S_IMODE(s.st_mode)!=0o600:raise Reject("archive permissions")
+    if shutil.disk_usage(p).free<FLOOR or sum(f.stat().st_size for f in (db,Path(str(db)+"-wal"),Path(str(db)+"-shm")) if f.exists())>=DB_CAP:raise Reject("storage review")
+def status(p,now=None):
+    now=int(time.time()) if now is None else now
+    db=p/"myfxbook-sentiment.sqlite"
+    session="absent"
+    if (p/"myfxbook-session.json").exists():
+        try:load(p);session="configured"
+        except Exception:session="renewal_or_invalid"
+    result={"version":VERSION,"session":session,"rolling_cap":CAP,"minimum_interval_seconds":INTERVAL,"attempts_24h":0,"snapshot_count":0,"symbol_rows":0,"retry_after_seconds":0}
+    if db.exists():
+        guard(p,db)
+        with sqlite3.connect(db.resolve().as_uri()+"?mode=ro",uri=True) as c:
+            result["attempts_24h"]=c.execute("SELECT count(*) FROM attempts WHERE started_s>?",(now-DAY,)).fetchone()[0]
+            last=c.execute("SELECT max(started_s) FROM attempts").fetchone()[0]
+            cooldown=c.execute("SELECT max(started_s) FROM attempts WHERE state='http_429' AND started_s>?",(now-DAY,)).fetchone()[0]
+            result["retry_after_seconds"]=max(0,last+INTERVAL-now if last is not None else 0,cooldown+DAY-now if cooldown is not None else 0)
+            result["snapshot_count"]=c.execute("SELECT count(*) FROM snapshots").fetchone()[0]
+            result["symbol_rows"]=c.execute("SELECT count(*) FROM sentiment").fetchone()[0]
+    return result
+def probe(db,session,*,fetch=transport,clock=time.time_ns):
+    """Test official response without persisting the returned market values."""
+    ident=uuid.uuid4().hex;now=clock()//10**9
+    setup(db)
+    if not reserve(db,now,ident):return {"status":"quota_or_interval","network_requests":0}
+    try:
+        raw=fetch("get-community-outlook",{"session":session})
+        rows=normalize(raw)
+        mark(db,ident,"probe_ok")
+        return {"status":"ok","symbols":len(rows),"symbols_with_quality_flags":sum(bool(v["quality_flags"]) for v in rows.values()),"network_requests":1,"market_data_archived":False}
+    except Exception as e:
+        state=str(e) if isinstance(e,Reject) and str(e) in ("http_429","http_error","provider_error","transport_error") else "validation_or_storage_error"
+        mark(db,ident,state)
+        return {"status":state,"network_requests":1,"market_data_archived":False}
 def main():
-    a=argparse.ArgumentParser();a.add_argument("--root",type=Path,required=True);a.add_argument("action",choices=("enroll","collect"));x=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("--root",type=Path,required=True);a.add_argument("action",choices=("enroll","collect","status","probe"));x=a.parse_args()
     os.umask(0o077)
     try:
         p=private_dir(x.root)
         if x.action=="enroll":
             enroll(p);print("Myfxbook session saved locally");return 0
-        db=p/"myfxbook-sentiment.sqlite"
-        if db.exists():
-            s=db.lstat()
-            if not stat.S_ISREG(s.st_mode) or s.st_uid!=os.geteuid() or stat.S_IMODE(s.st_mode)!=0o600:raise Reject("archive permissions")
-        if shutil.disk_usage(p).free<FLOOR or sum(f.stat().st_size for f in (db,Path(str(db)+"-wal"),Path(str(db)+"-shm")) if f.exists())>=DB_CAP:raise Reject("storage review")
-        r=collect(db,load(p));print(json.dumps(r));return 0 if r["status"]=="ok" else 1
+        if x.action=="status":print(json.dumps(status(p),sort_keys=True));return 0
+        db=p/"myfxbook-sentiment.sqlite";guard(p,db)
+        r=(probe if x.action=="probe" else collect)(db,load(p));print(json.dumps(r));return 0 if r["status"]=="ok" else 1
     except Exception:print("Myfxbook: local setup or request failed; no retry");return 1
 if __name__=="__main__":raise SystemExit(main())
