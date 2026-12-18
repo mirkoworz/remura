@@ -1,6 +1,6 @@
 import json,tempfile,unittest,sqlite3,zlib,os
 from pathlib import Path
-from collectors.myfxbook_sentiment import normalize,collect,setup,reserve,mark,Reject,DAY,INTERVAL,probe,status,login_response
+from collectors.myfxbook_sentiment import normalize,collect,setup,reserve,mark,Reject,DAY,INTERVAL,probe,status,login_response,session_value,LOGIN_INTERVAL,SESSION_MAX
 def raw(**fields):
     r={"name":"EURUSD","shortPercentage":55,"longPercentage":44,"shortVolume":10.25,"longVolume":8.1,"longPositions":3,"shortPositions":4,"totalPositions":2,"avgLongPrice":1.1,"avgShortPrice":1.2}
     r.update(fields)
@@ -69,5 +69,24 @@ class Sentiment(unittest.TestCase):
     def test_login_format(self):
         for raw in (b"<html>not JSON</html>",b'{"error":"false"}'):
             with self.assertRaisesRegex(Reject,"^login_response_format$"):login_response(raw)
-        with self.assertRaisesRegex(Reject,"^login_session_format$"):login_response(b'{"error":false,"session":null}')
+        with self.assertRaisesRegex(Reject,"^login_session_type$"):login_response(b'{"error":false,"session":null}')
         self.assertEqual(login_response(b'{"error":false,"session":"fixture-token"}'),"fixture-token")
+
+    def test_opaque_session(self):
+        token="a+/b==:!$%&?~"+"z"*600
+        self.assertEqual(login_response(json.dumps({"error":False,"session":token}).encode()),token)
+        from urllib.parse import urlencode,parse_qs
+        self.assertEqual(parse_qs(urlencode({"session":token}))["session"],[token])
+    def test_invalid_opaque_session(self):
+        for token in ("", "a\n", "a b", "a"* (SESSION_MAX+1)):
+            with self.assertRaises(Reject):session_value(token)
+    def test_manual_login_interval(self):
+        setup(self.db)
+        self.assertTrue(reserve(self.db,200000,"a",login=True))
+        self.assertFalse(reserve(self.db,200000+LOGIN_INTERVAL-1,"b",login=True))
+        self.assertTrue(reserve(self.db,200000+LOGIN_INTERVAL,"c",login=True))
+        self.assertFalse(reserve(self.db,200000+LOGIN_INTERVAL+1,"probe"))
+    def test_login_respects_429(self):
+        setup(self.db);self.assertTrue(reserve(self.db,200000,"a",login=True))
+        mark(self.db,"a","http_429")
+        self.assertFalse(reserve(self.db,200000+LOGIN_INTERVAL,"b",login=True))
