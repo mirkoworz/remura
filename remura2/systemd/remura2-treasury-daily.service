@@ -1,0 +1,13 @@
+[Unit]
+Description=REMURA 2.0 Treasury v2 auction snapshots
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/srv/remura2
+ExecStart=/usr/bin/python3 -m collectors.treasury_daily --root /srv/remura2
+TimeoutStartSec=90
+UMask=0077
