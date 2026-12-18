@@ -1,0 +1,11 @@
+[Unit]
+Description=REMURA 2.0 NY Fed Primary Dealer weekly refresh
+
+[Timer]
+OnCalendar=Thu *-*-* 23:45:00 Europe/Rome
+AccuracySec=1min
+Persistent=false
+Unit=remura2-nyfed-pd-weekly.service
+
+[Install]
+WantedBy=timers.target
