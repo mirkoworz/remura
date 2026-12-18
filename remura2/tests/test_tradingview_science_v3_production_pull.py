@@ -224,7 +224,7 @@ class Pull(unittest.TestCase):
             y[key]=x[key]
         bridge.drain(self.a,Transport([packet(x),packet(y)],mode="PRODUCTION_INTERCLASS"))
         out=cohort_report(self.db)
-        self.assertEqual([r["archive_count"] for r in out["markets"]],[1,1,0,0,0,0,0])
+        self.assertEqual([r["archive_count"] for r in out["markets"]],[1,1,0,0,0,0,0,0,0,0,0,0,0])
         self.assertEqual(sum(r["sample_integrity_or_audit_failures"] for r in out["markets"]),0)
         self.assertEqual(report(self.db)["symbol"],"FX:EURUSD")
         with self.assertRaises(ValueError):
@@ -259,3 +259,22 @@ class Pull(unittest.TestCase):
         x["snapshot"].update(symbol=modified,event_id=f"{modified}|regular|5|{T}|profile-1|{v.PINE}")
         x["configuration"]["symbol"]=modified
         with self.assertRaises(ValueError):bridge.cohort_packet(raw(x),"PRODUCTION_INTERCLASS")
+
+    def test_six_fx_candidates_only_in_interclass(self):
+        names=["FX:GBPUSD","FX:AUDUSD","FX:NZDUSD","FX:USDJPY","FX:USDCAD","FX:USDCHF"]
+        packets=[packet(fixture(symbol,"forex")) for symbol in names]
+        self.assertEqual(bridge.sync_once(self.a,Transport(packets,mode="PRODUCTION_INTERCLASS"))["acknowledged"],6)
+        for symbol in names:
+            with self.assertRaises(ValueError):bridge.cohort_packet(raw(fixture(symbol)),"PRODUCTION_PILOT")
+            with self.assertRaises(ValueError):bridge.cohort_packet(raw(fixture(symbol,"stock")),"PRODUCTION_INTERCLASS")
+        with self.assertRaises(ValueError):bridge.cohort_packet(raw(fixture("OANDA:GBPUSD")),"PRODUCTION_INTERCLASS")
+    def test_capacity_scenarios_preserve_reserve(self):
+        from engine.tv_science_v3_pilot_audit import capacity_report
+        m=[{"archive_count":100,"sample_count":10,"compressed_bytes":30000}]
+        c=capacity_report(400000,m,50*1024**3)
+        self.assertEqual(c["planning_bytes_per_packet"],8000)
+        self.assertEqual(c["actual_feed_count"],1)
+        self.assertEqual(c["scenarios"][-1]["max_m5_packets_day"],13824)
+        self.assertEqual(c["scenarios"][-1]["d1_writes_day_lab_projection"],41472)
+        self.assertEqual(capacity_report(400000,m,12*1024**3)["usable_before_review_bytes"],0)
+        self.assertIsNone(capacity_report(0,[],50*1024**3)["scenarios"][-1]["days_until_review_estimate"])
