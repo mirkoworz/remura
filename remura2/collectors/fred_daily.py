@@ -6,11 +6,16 @@ from collectors import fred_macro as f
 from engine.storage import Store
 from engine.quota import QuotaManager
 
-VERSION="R2-NEW.054"
+VERSION="R2-NEW.063"
 LOOKBACK={"D":90,"W":400,"M":730}
 def plan(at):
     vintage=f.provider_day(at)-timedelta(days=1)
-    return [(s,(vintage-timedelta(days=LOOKBACK[frequency]-1)).isoformat(),vintage.isoformat(),vintage.isoformat()) for s,(_,frequency) in f.SERIES.items()]
+    rows=[]
+    for s,(_,frequency) in f.SERIES.items():
+        start=vintage-timedelta(days=LOOKBACK[frequency]-1)
+        if frequency=="M":start=start.replace(day=1)
+        rows.append((s,start.isoformat(),vintage.isoformat(),vintage.isoformat()))
+    return rows
 
 def run(archive,quota,key,at,*,capture=f.collect):
     result=[]
