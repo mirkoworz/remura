@@ -43,3 +43,8 @@ class Plan(unittest.TestCase):
         self.assertEqual(self.runplan()["state"],"paused_daily_plan_limit")
     def test_live_not_running(self):
         self.proc["ActiveState"]="inactive";self.assertEqual(self.runplan()["state"],"paused_live")
+
+    def test_extra_completed_window_does_not_block_primary(self):
+        i=enqueue(self.s,A,B,instrument="GBPUSD")
+        with self.s.connect() as c:c.execute("UPDATE ctrader_m1_jobs SET state='done' WHERE id=?",(i,))
+        self.assertEqual(self.runplan()["job_id"],plan_id(A,B))
