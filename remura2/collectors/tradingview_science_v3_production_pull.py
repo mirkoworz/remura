@@ -1,10 +1,11 @@
-"""R2-NEW.077: production pilot and bounded interclass cohort. No LAB credentials."""
+"""R2-NEW.079: bounded, adaptive Science v3 transfer. No LAB credentials."""
 import argparse
 import hashlib
 import json
 import os
 import re
 import stat
+import time
 import urllib.request
 from pathlib import Path
 from collectors import tradingview_science_v3 as archive_v3
@@ -13,7 +14,12 @@ BASE = "https://remura2-science-v3-production.mirkoworz.workers.dev"
 PILOT_SYMBOL = "FX:EURUSD"
 BATCH = 8
 MAX_REPLY = 4 * 1024**2
-VERSION = "R2-NEW.077"
+VERSION = "R2-NEW.079"
+MAX_BATCHES = 3
+# The oneshot has 45 s. Do not start a further pair of 10 s requests after 15 s.
+NEXT_BATCH_CUTOFF = 15
+# Local limit, not preallocated. Other archives retain their own limits.
+PRODUCTION_CAP = 2 * 1024**3
 COHORTS = {
     "PRODUCTION_PILOT": {PILOT_SYMBOL: ("forex",)},
     "PRODUCTION_INTERCLASS": {
@@ -93,25 +99,48 @@ def sync_once(archive,transport):
             raise ValueError("pilot receipt outside 24h of bar close")
         verified.append((sha,raw,stamp))
     if len({s for s,_,_ in verified})!=len(verified):raise ValueError("duplicate batch identity")
-    results={}
-    for sha,raw,stamp in verified:
-        result=archive.accept(raw,stamp*1000)
-        if result not in ("archived","archived_conflict","duplicate"):
-            raise ValueError("archive receipt")
-        results[sha]=result
-    if not results:return {"version":VERSION,"received":0,"acknowledged":0}
+    if not verified:
+        return {"version":VERSION,"received":0,"acknowledged":0}
+    outcomes = archive.accept_many([(raw, stamp * 1000) for _, raw, stamp in verified])
+    if len(outcomes) != len(verified) or any(
+            x not in ("archived", "archived_conflict", "duplicate") for x in outcomes):
+        raise ValueError("archive receipt")
+    results = {row[0]: outcome for row, outcome in zip(verified, outcomes)}
     # All local transactions have committed before any removal from the transport spool.
     ack=transport.ack(list(results))
     if not isinstance(ack,dict) or ack.get("status")!="acknowledged" or type(ack.get("deleted")) is not int or not 0<=ack["deleted"]<=len(results):
         raise ValueError("unexpected ACK response")
     return {"version":VERSION,"received":len(results),"acknowledged":ack["deleted"],"results":list(results.values())}
 
+def drain(archive, transport, *, clock=time.monotonic):
+    """Stop on a short batch, partial ACK, exhausted budget or any exception."""
+    started = clock()
+    received = acknowledged = polls = 0
+    outcomes = []
+    for _ in range(MAX_BATCHES):
+        if polls and clock() - started >= NEXT_BATCH_CUTOFF:
+            break
+        result = sync_once(archive, transport)
+        polls += 1
+        received += result["received"]
+        acknowledged += result["acknowledged"]
+        outcomes.extend(result.get("results", []))
+        if result["received"] < BATCH or result["acknowledged"] != result["received"]:
+            break
+    size = archive.path.stat().st_size
+    return {"version": VERSION, "polls": polls, "received": received,
+            "acknowledged": acknowledged, "results": outcomes,
+            "archive_bytes": size, "cap_bytes": archive.cap,
+            "storage_review": size * 5 >= archive.cap * 4,
+            "ack_shortfall": acknowledged != received}
+
 def main():
-    p=argparse.ArgumentParser(description="One-shot production pilot pull")
+    p=argparse.ArgumentParser(description="One-shot bounded production transfer")
     p.add_argument("--credentials",type=Path,required=True)
     p.add_argument("--db",type=Path,required=True)
     a=p.parse_args()
     if a.db.name!="tv-v3-production-real.sqlite":p.error("dedicated production archive required")
     transport=ProductionTransport(read_token(a.credentials))
-    print(json.dumps(sync_once(archive_v3.Archive(a.db,synthetic=False),transport)))
+    archive = archive_v3.Archive(a.db, synthetic=False, cap=PRODUCTION_CAP)
+    print(json.dumps(drain(archive, transport)))
 if __name__=="__main__":main()
