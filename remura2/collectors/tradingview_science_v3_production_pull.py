@@ -14,7 +14,7 @@ BASE = "https://remura2-science-v3-production.mirkoworz.workers.dev"
 PILOT_SYMBOL = "FX:EURUSD"
 BATCH = 8
 MAX_REPLY = 4 * 1024**2
-VERSION = "R2-NEW.079"
+VERSION = "R2-NEW.083"
 MAX_BATCHES = 3
 # The oneshot has 45 s. Do not start a further pair of 10 s requests after 15 s.
 NEXT_BATCH_CUTOFF = 15
@@ -24,7 +24,8 @@ COHORTS = {
     "PRODUCTION_PILOT": {PILOT_SYMBOL: ("forex",)},
     "PRODUCTION_INTERCLASS": {
         PILOT_SYMBOL: ("forex",), "NASDAQ:QQQ": ("fund","stock"),
-        "CME_MINI:NQ1!": ("futures",), "CME_MINI:MNQ1!": ("futures",)
+        "CME_MINI:NQ1!": ("futures",), "CME_MINI:MNQ1!": ("futures",),
+        "BATS:QQQ": ("fund","stock"), "CME_MINI_DL:NQ1!": ("futures",), "CME_MINI_DL:MNQ1!": ("futures",)
     }
 }
 def cohort_packet(raw, mode):
