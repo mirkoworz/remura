@@ -4,7 +4,10 @@
     "XAUUSD",
     "GBPUSD",
     "USDJPY",
-    "USDCHF"
+    "USDCHF",
+    "AUDUSD",
+    "NZDUSD",
+    "USDCAD"
   ],
   "mode": "pilot"
 }
