@@ -129,7 +129,8 @@ def change_batches(path,role,pack,sha,restore=False,fault=None):
             if fault=="after":raise Injected("after batch commit")
     return {"pack_rows":total,"changed":changed,"max_batch_ms":round(worst,3),"wal_peak_bytes_sampled":wal_peak}
 
-def run_role(root,folder,role,pack,sha):
+def run_role(root,folder,role,pack,sha,*,change_batches_fn=None):
+    change = change_batches_fn or change_batches
     _,rel,t,cols,*_=r.spec(role)
     source=root/rel;base=folder/"baseline"/rel;path=folder/"working"/rel
     backup_sha=backup(source,base)
@@ -163,14 +164,14 @@ def run_role(root,folder,role,pack,sha):
             with r.ro(path) as c:
                 return c.execute("SELECT "+cols+" FROM "+t+" WHERE session=? AND seq=?",first[:2]).fetchone()
         if first_present()!=first:raise ValueError("first row absent before deletion")
-        try:change_batches(path,role,pack,sha,fault="before")
+        try:change(path,role,pack,sha,fault="before")
         except Injected:pass
         if first_present()!=first:raise ValueError("precommit delete not rolled back")
-        try:change_batches(path,role,pack,sha,fault="after")
+        try:change(path,role,pack,sha,fault="after")
         except Injected:pass
         if first_present() is not None:raise ValueError("postcommit delete not durable")
         before_resume=stats["written"]
-        deleted=change_batches(path,role,pack,sha)
+        deleted=change(path,role,pack,sha)
         rt.join(120)
         if rt.is_alive() or errors or not read_result:raise ValueError("concurrent reader failed "+str(errors))
         if stats["written"]<=writer_at_rotation:raise ValueError("no concurrent writer progress")
@@ -179,10 +180,10 @@ def run_role(root,folder,role,pack,sha):
             late=c.execute("SELECT count(*) FROM "+t+" WHERE session=? AND received_us<?",(SIM,cutoff)).fetchone()[0]
             historical_left=c.execute("SELECT count(*) FROM "+t+" WHERE session<>? AND received_us<?",(SIM,cutoff)).fetchone()[0]
         if late!=2 or historical_left!=0:raise ValueError("late/rotation mismatch")
-        try:change_batches(path,role,pack,sha,restore=True,fault="after")
+        try:change(path,role,pack,sha,restore=True,fault="after")
         except Injected:pass
         if first_present()!=first:raise ValueError("postcommit restore not durable")
-        restored=change_batches(path,role,pack,sha,restore=True)
+        restored=change(path,role,pack,sha,restore=True)
         # Rotation owner serializes the operation; writer appends only. After
         # exact rehydration, switching off the pointer cannot hide any row.
         with closing(conn(path)) as c:
