@@ -65,6 +65,17 @@ class Desk(unittest.TestCase):
         self.assertEqual(len(json.loads(self.fetch("/fx-public.json"))["pairs"]),7)
         self.assertEqual(len(json.loads(self.fetch("/cot-public.json"))["status"]["markets"]),14)
 
+    def test_pwa_isolation(self):
+        for path in ("/manifest.webmanifest","/sw.js","/icon-180.png","/icon-192.png","/icon-512.png"):
+            self.fetch(path,403,{"Tailscale-User-Login":None})
+        m=json.loads(self.fetch("/manifest.webmanifest"))
+        self.assertEqual(m["display"],"standalone")
+        self.assertEqual(m["scope"],"./")
+        self.assertEqual(m["start_url"],"./#home")
+        self.assertIn(b"network only",self.fetch("/sw.js"))
+        self.fetch("/sw.js?x=1",404)
+        self.fetch("/pwa.test.cjs",404)
+
     def test_summary(self):
         result=self.fetch("/api/v1/desk")
         self.assertLess(len(result),600000)

@@ -175,3 +175,9 @@ h1{font-size:clamp(26px,2.1vw,30px)}
 .market-price-head .last-price{font-size:clamp(22px,3vw,30px);font-variant-numeric:tabular-nums}
 .market-grid .home-chart{margin-top:12px;min-width:0}
 .market-grid .tile{margin-top:12px}
+
+/* .013 · standalone and mobile safe areas */
+.install-link{color:var(--rm-primary);font-weight:600;margin-inline-start:8px;white-space:nowrap}
+.install-link:focus-visible{outline:2px solid var(--rm-primary);outline-offset:3px}
+@media(display-mode:standalone){.version-bar{padding-top:max(9px,env(safe-area-inset-top))}.install-link{display:none}}
+@media(max-width:1023px){.bottom-nav{padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}}

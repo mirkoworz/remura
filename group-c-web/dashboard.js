@@ -166,10 +166,13 @@ function headerStatus(){
   (origin==='local'?' · COT importato, origine dichiarata':'')+(errors?' · '+errors:'');
  if(privateView&&desk&&expired(desk.at,3))status.textContent+=' · Dati da verificare';
  if(currentRoute()==='cot'&&data)status.textContent+=' · Dati '+rome(data.generated_at)+' · Stato '+rome(statusB?.generated_at);
- status.className=(errors||privateView&&desk&&expired(desk.at,3))?'warn':'';
+ const offline=typeof navigator!=='undefined'&&navigator.onLine===false;
+ if(offline)status.textContent+=' · OFFLINE · eventuali dati in memoria non aggiornati';
+ status.className=(offline||errors||privateView&&desk&&expired(desk.at,3))?'warn':'';
 }
 async function refreshDesk(all=false){
  if(busy)return;
+ if(typeof navigator!=='undefined'&&navigator.onLine===false){headerStatus();return}
  busy=true;
  const reloadPublic=all||privateView&&(!fxData||!data||Date.now()-lastPublic>=900000);
  try{
@@ -193,12 +196,37 @@ async function refreshDesk(all=false){
  }else headerStatus();
 }
 function bootDashboard(){
- render();refreshDesk(true);
+ render();refreshDesk(true);bootPwa();
+ window.addEventListener('offline',()=>headerStatus());
+ window.addEventListener('online',()=>{headerStatus();if(!document.hidden)refreshDesk(true)});
  if(!privateView)return;
  const tick=()=>{if(!document.hidden&&!busy&&(!desk||ageMin(desk.at)>=.9))refreshDesk()};
  window.setInterval(tick,60000);
  document.addEventListener('visibilitychange',tick);
  window.addEventListener('pageshow',tick);
+}
+let installEvent=null,pwaState='Non verificato';
+const standalone=()=>typeof window!=='undefined'&&(window.matchMedia?.('(display-mode: standalone)').matches===true||typeof navigator!=='undefined'&&navigator.standalone===true);
+function pwaPanel(root){
+ const panel=block('Installa REMURA sul dispositivo','admin','wide'),state=note('');
+ const update=()=>{state.textContent=standalone()?'Modalità app autonoma rilevata.':'Service worker: '+pwaState+'.'};
+ panel.append(note('iPhone/iPad: apri questa pagina in Safari, tocca Condividi → Aggiungi alla schermata Home → Aggiungi. Mantieni Tailscale connesso per l’area privata.'),note('PC/Android: usa l’opzione di installazione del browser se disponibile.'),state);
+ if(installEvent&&!standalone())panel.append(action('Installa REMURA',async()=>{
+  const e=installEvent;installEvent=null;
+  try{await e.prompt();await e.userChoice}catch{}
+  if(currentRoute()==='admin')render();
+ }));
+ panel.append(note('Nessuna cache persistente dei dati o delle pagine: serve una connessione. Offline il worker mostra solo un avviso, senza dati. Nessuna notifica push o raccolta in background.'));
+ update();root.append(panel);
+}
+function bootPwa(){
+ if(typeof window==='undefined'||typeof navigator==='undefined'||window.top!==window||!window.isSecureContext)return;
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;if(currentRoute()==='admin')render()});
+ window.addEventListener('appinstalled',()=>{installEvent=null;if(currentRoute()==='admin')render()});
+ if(!navigator.serviceWorker){pwaState='Non supportato dal browser';return}
+ navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(()=>{
+  pwaState='Registrato';if(currentRoute()==='admin')render()
+ }).catch(()=>{pwaState='Registrazione non riuscita';if(currentRoute()==='admin')render()});
 }
 function action(label,fn,cls=''){
  const b=el('button',label,cls);b.type='button';b.onclick=fn;return b;
@@ -554,7 +582,7 @@ function controlDesk(root){
  const cloud=block('Cloudflare · MAIN','risorse'),cf=desk.cloud;
  if(cf)cloud.append(note('Misura del Gruppo B al '+rome(cf.at)+' · cumulato UTC. Rilevazione fissa.'),line('Richieste Workers',f(cf.requests)),line('Errori Workers',f(cf.errors)),line('Righe D1 lette',f(cf.reads)),line('Righe D1 scritte',f(cf.writes)));
  else cloud.append(note('Nessuna misura Cloudflare verificata.'));
- const state=block('Versioni e costi','roadmap');state.append(line('Gruppo C','C-R2-NEW.012'),line('Base infrastruttura','R2-NEW.085'),line('Science',desk.science?.version),line('Costi effettivi','Non verificati'),note('Le rilevazioni di utilizzo non certificano la fattura.'),jump('Apri roadmap','roadmap'));
+ const state=block('Versioni e costi','roadmap');state.append(line('Gruppo C','C-R2-NEW.013'),line('Base infrastruttura','R2-NEW.085'),line('Science',desk.science?.version),line('Costi effettivi','Non verificati'),note('Le rilevazioni di utilizzo non certificano la fattura.'),jump('Apri roadmap','roadmap'));
  root.append(stats,top,grid(host,storage,growthPanel(),partitionPanel(),alertsPanel(),collectors,quota,cloud,state,brokerCard()));
 }
 function dataDesk(root){

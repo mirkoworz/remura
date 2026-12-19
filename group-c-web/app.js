@@ -58,14 +58,14 @@ if(page[0]==='roadmap'){
  for(const [name,id,status,next] of [
  ['A · Science','A-R2-NEW.007','Diagnostica 1, 4 e 24 ore. Nessun risultato finanziario validato.','Verificare il campione prospettico e i criteri di esecuzione.'],
  ['B · Infrastruttura','R2-NEW.085','Quattro feed TV verificati; copie UTC manuali, nessuna rotazione attiva.','Verificare sei nuovi FX, archiviazione e copertura M1 aggiornata.'],
- ['C · Sito','C-R2-NEW.012','Monitor crescita, quote, qualità per mercato e copie giornaliere TradingView.','Completare prove su iPhone fisico, sincronizzazione LAB e modalità offline.']
+ ['C · Sito','C-R2-NEW.013','PWA installabile, icona proprietaria, gestione online/offline senza cache dati.','Collaudo su iPhone fisico e aggiornamento export B.']
  ]){const n=block(name,'roadmap');n.append(el('strong',id,'version'),note(status),el('h3','Prossima verifica'),note(next));box.append(n)}
- root.append(box,note('Riferimenti di sviluppo al 18 dicembre 2026. Per le misure correnti apri il Control Center.'),jump('Control Center','control'));return
+ root.append(box,note('Riferimenti di sviluppo al 19 dicembre 2026. Per le misure correnti apri il Control Center.'),jump('Control Center','control'));return
 }
 if(page[0]==='risorse'){
  if(privateView)controlDesk(root);else root.append(note('Contatori locali disponibili nel Control Center privato. Fatturazione e consumi Cloudflare complessivi da verificare.'),jump('Copertura pubblica','control'));return
 }
-if(page[0]==='admin'){root.append(note('Gestione nativa tramite GitHub, Oracle e Cloudflare. Questa interfaccia è in sola lettura.'),jump('Stato del progetto','roadmap'));if(!privateView&&typeof window!=='undefined'&&window.top===window.self&&window.self)previewLayout(root)}
+if(page[0]==='admin'){pwaPanel(root);root.append(note('Gestione nativa tramite GitHub, Oracle e Cloudflare. Questa interfaccia è in sola lettura.'),jump('Stato del progetto','roadmap'));if(!privateView&&typeof window!=='undefined'&&window.top===window.self&&window.self)previewLayout(root)}
 }
 if(typeof module!=='undefined')module.exports={net,minmax,percentile,validate,stats,pairSeries,validateStatus,fxPairs,others};
 if(typeof document!=='undefined'){for(const [id,name] of pages){const a=el('a',name);a.href='#'+id;by('nav').append(a)}window.addEventListener('hashchange',()=>{render();window.scrollTo?.(0,0)});bootDashboard()}

@@ -5,7 +5,7 @@ Do not install browsers or run them on the production collector host merely for 
 import contextlib, functools, http.server, pathlib, shutil, tempfile, threading
 from playwright.sync_api import sync_playwright, expect
 ROOT=pathlib.Path(__file__).resolve().parent
-ASSETS=("index.html","tokens.css","style.css","logo.svg","shell.js","dashboard.js","app.js","fx.js","cot-public.json","fx-public.json")
+ASSETS=("index.html","tokens.css","style.css","logo.svg","shell.js","dashboard.js","app.js","fx.js","cot-public.json","fx-public.json","manifest.webmanifest","sw.js","app-icon.svg","icon-180.png","icon-192.png","icon-512.png")
 SIZES=((1920,1080),(1440,900),(1280,800),(1024,768),(768,1024),(390,844),(375,667),(844,390),(320,640))
 def check(browser, engine, base, out):
     for w,h in SIZES:

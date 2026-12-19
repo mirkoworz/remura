@@ -13,9 +13,9 @@ SITE="https://remura2-group-c-preview.remura-lab.workers.dev/"
 API="https://api.cloudflare.com/client/v4"
 BASE=f"/accounts/{ACCOUNT}/workers/scripts/{WORKER}"
 TOKEN=ROOT.parent/"private"/"group-c-lab-publisher.token"
-NAMES=("index.html","tokens.css","style.css","logo.svg","shell.js","dashboard.js","app.js","fx.js","cot-public.json","fx-public.json")
+NAMES=("index.html","tokens.css","style.css","logo.svg","shell.js","dashboard.js","app.js","fx.js","cot-public.json","fx-public.json","manifest.webmanifest","sw.js","app-icon.svg","icon-180.png","icon-192.png","icon-512.png")
 DATA={"cot-public.json","fx-public.json"}
-TYPES={".html":"text/html",".css":"text/css",".svg":"image/svg+xml",".js":"application/javascript",".json":"application/json"}
+TYPES={".html":"text/html",".css":"text/css",".svg":"image/svg+xml",".js":"application/javascript",".json":"application/json",".webmanifest":"application/manifest+json",".png":"image/png"}
 MAX=6_000_000
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kw): return None

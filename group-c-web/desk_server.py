@@ -12,7 +12,10 @@ import desk_sources as src
 
 STATIC = {"index.html":"text/html", "style.css":"text/css", "tokens.css":"text/css",
           "logo.svg":"image/svg+xml", "fx.js":"text/javascript", "shell.js":"text/javascript",
-          "app.js":"text/javascript", "dashboard.js":"text/javascript"}
+          "app.js":"text/javascript", "dashboard.js":"text/javascript",
+          "manifest.webmanifest":"application/manifest+json", "sw.js":"text/javascript",
+          "icon-180.png":"image/png", "icon-192.png":"image/png", "icon-512.png":"image/png",
+          "app-icon.svg":"image/svg+xml"}
 CODES = set.union(*src.CATALOG.values())
 LOCK=threading.Lock()
 CACHE={}
@@ -69,14 +72,14 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def respond(self,status,body=b"",mime="text/plain"):
-        compress=len(body)>1000 and "gzip" in self.headers.get("Accept-Encoding","")
+        compress=not mime.startswith("image/png") and len(body)>1000 and "gzip" in self.headers.get("Accept-Encoding","")
         if compress:
             body=gzip.compress(body,compresslevel=3)
         self.send_response(status)
-        self.send_header("Content-Type",mime+"; charset=utf-8")
+        self.send_header("Content-Type",mime if mime=="image/png" else mime+"; charset=utf-8")
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Cache-Control","private, no-store")
-        self.send_header("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.send_header("Cross-Origin-Resource-Policy","same-origin")
         self.send_header("Referrer-Policy","no-referrer")
         self.send_header("Vary","Accept-Encoding")

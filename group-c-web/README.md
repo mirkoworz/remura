@@ -1,6 +1,6 @@
-# REMURA 2.0 — Gruppo C · C-R2-NEW.012
+# REMURA 2.0 — Gruppo C · C-R2-NEW.013
 
-19 dicembre 2026 · 07:09 CET · sviluppo sul ramo remura2/group-c-web-20261215. Le sezioni .001–.007 descrivono le versioni storiche. Pubblicare soltanto la lista esplicita degli asset. La directory di lavoro contiene anche sorgenti, test e file di servizio e deve restare fuori dal server statico.
+19 dicembre 2026 · 07:26 CET · sviluppo sul ramo remura2/group-c-web-20261215. Le sezioni .001–.007 descrivono le versioni storiche. Pubblicare soltanto la lista esplicita degli asset. La directory di lavoro contiene anche sorgenti, test e file di servizio e deve restare fuori dal server statico.
 
 ## Area privata (.008 e .009)
 
@@ -19,9 +19,13 @@ Endpoint privato aggregato /api/v1/cot-overview, cache 300 secondi, massimo 260 
 ## C-R2-NEW.012 — monitor capacità e copertura
 Riutilizza i campioni B capacità/market-health (finestra fino a 25 campioni orari), separa file DB, WAL/SHM, limiti locali, quote interne UTC e fatturazione non verificata. Ritmo lineare e giorni alla soglia indicativa 80% solo con campione recente di almeno un'ora e crescita positiva per il tempo residuo; nessuna previsione garantita o automatismo. Per TradingView, statistiche live, prima/ultima ricezione e conteggi per giorno UTC negli ultimi 14 giorni; giorno aperto parziale, nessun riempimento di giorni mancanti. Inventario dei manifest B .085 fino a 30 giorni recenti, dimensioni di tutte le revisioni, ultima copia per giorno; nessuna scansione dei blob, nessuna nuova attestazione di integrità, nessuna doppia contabilizzazione come pacchetti live. Nuove tabelle di copertura M1 e salute per mercato. Nessun nuovo endpoint, servizio, collector o chiamata al provider.
 
+## C-R2-NEW.013 — PWA
+Manifest con scope relativo all'origine, modalità standalone, icone proprietarie PNG 180/192/512 generate da app-icon.svg (logo REMURA originale). Amministrazione: guida installazione Safari e prompt browser quando disponibile. Su iPhone/iPad aprire Safari e aggiungere alla schermata Home; per l'area privata mantenere Tailscale connesso. Service worker network-only, solo navigazione GET della radice o index.html, nessuna intercettazione API, cache persistente, credenziale, background sync o push. Se la navigazione fallisce a livello rete restituisce schermata offline generica 503 no-store; le risposte HTTP 403/404/503 reali passano invariate. Nell'app aperta un avviso offline distingue i dati in memoria e il polling si sospende fino al ritorno online. Non disponibile consultazione offline dei dati. Installazione su dispositivo fisico da confermare.
+Rollback: ripristinare file precedenti (rimuovere i nuovi file e ripristinare allowlist), riavviare solo servizio C. Il worker già registrato è network-only e non trattiene dati; rimuovere registrazione e shortcut tramite impostazioni del browser se necessario. Non eliminare dati del sito indiscriminatamente. Test `node --test pwa.test.cjs` per manifest, dimensioni icone, lifecycle, isolamento e fallback.
+ 
 ## LAB pubblico
 
-La lista in publish_public_lab.py comprende index.html, tokens.css, style.css, logo.svg, shell.js, app.js, fx.js, dashboard.js e le sole proiezioni pubbliche cot-public.json e fx-public.json. I due snapshot restano esclusi da Git. Nessun endpoint privato sul Worker. Pubblicazione su richiesta e ripristino tramite la versione precedente in Cloudflare. In Amministrazione, “Mostra anteprima” carica una sola pagina del LAB su richiesta alla larghezza scelta. Il browser rimane quello dell’utente. Verificare anche sul dispositivo di destinazione.
+La lista in publish_public_lab.py comprende index.html, tokens.css, style.css, logo.svg, shell.js, app.js, fx.js, dashboard.js, manifest.webmanifest, sw.js, app-icon.svg e icone PNG 180/192/512, e le sole proiezioni pubbliche cot-public.json e fx-public.json. I due snapshot restano esclusi da Git. Nessun endpoint privato sul Worker. Pubblicazione su richiesta e ripristino tramite la versione precedente in Cloudflare. In Amministrazione, “Mostra anteprima” carica una sola pagina del LAB su richiesta alla larghezza scelta. Il browser rimane quello dell’utente. Verificare anche sul dispositivo di destinazione.
 
 ## Collaudo
 
