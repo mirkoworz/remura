@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import gateway from './access-gateway.mjs';
+const env={ACCESS_AUD:'test-audience',OWNER_EMAIL:'owner@example.invalid',COLLABORATORS_JSON:JSON.stringify(['a@example.invalid','b@example.invalid','c@example.invalid'])};
+const ctx=email=>({access:{aud:'test-audience',getIdentity:async()=>({email})}});
+const request=(path='/',method='GET',headers={})=>new Request('https://example.invalid'+path,{method,headers});
+test('no identity or spoofed headers rejected',async()=>{assert.equal((await gateway.fetch(request('/', 'GET',{'Cf-Access-Authenticated-User-Email':'owner@example.invalid'}),env,{})).status,403)});
+test('aud mismatch and unknown identity rejected',async()=>{assert.equal((await gateway.fetch(request(),env,{access:{...ctx(env.OWNER_EMAIL).access,aud:'wrong'}})).status,403);assert.equal((await gateway.fetch(request(),env,ctx('unknown@example.invalid'))).status,403)});
+test('missing configuration fails closed',async()=>{assert.equal((await gateway.fetch(request(),{},ctx(env.OWNER_EMAIL))).status,403)});
+test('owner and all three collaborators distinct',async()=>{for(const email of [env.OWNER_EMAIL,...JSON.parse(env.COLLABORATORS_JSON)]){const r=await gateway.fetch(request('/api/v1/session'),env,ctx(email));assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'private, no-store');assert.equal((await r.json()).role,email===env.OWNER_EMAIL?'owner':'collaborator')}});
+test('collaborators denied owner route, no data paths or mutations',async()=>{assert.equal((await gateway.fetch(request('/owner'),env,ctx('a@example.invalid'))).status,403);assert.equal((await gateway.fetch(request('/owner'),env,ctx(env.OWNER_EMAIL))).status,200);for(const path of ['/api/v1/desk','/.env','/private/ctrader.json','/?x=1'])assert.equal((await gateway.fetch(request(path),env,ctx(env.OWNER_EMAIL))).status,404);assert.equal((await gateway.fetch(request('/','POST'),env,ctx(env.OWNER_EMAIL))).status,405)});
+test('identity lookup failure rejected',async()=>{assert.equal((await gateway.fetch(request(),env,{access:{aud:env.ACCESS_AUD,getIdentity:async()=>{throw Error()}}})).status,403)});
