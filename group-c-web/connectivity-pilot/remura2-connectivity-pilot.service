@@ -1,0 +1,20 @@
+[Unit]
+Description=REMURA C isolated connectivity pilot
+After=network.target
+[Service]
+Type=simple
+DynamicUser=yes
+ExecStart=/usr/bin/python3 -I /opt/remura2-connectivity-pilot/health.py
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+InaccessiblePaths=/srv/remura2
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+Restart=on-failure
+MemoryMax=40M
+[Install]
+WantedBy=multi-user.target
