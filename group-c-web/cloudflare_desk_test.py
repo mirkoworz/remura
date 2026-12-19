@@ -56,6 +56,7 @@ class Tests(unittest.TestCase):
      self.assertEqual("function sourceCoveragePanel" in view,role=="owner")
      self.assertEqual("function nyfedSemanticPanel" in view,role=="owner")
      self.assertEqual("function historicalMacroPanel" in view,role=="owner")
+     self.assertEqual("function monthlyEiaChart" in view,role=="owner")
     elif file=="shell.js" and role=="collaborator":
      self.assertIn("pages.some(p=>p[0]===link)",view)
     elif file=="sw.js":
@@ -123,6 +124,15 @@ class Tests(unittest.TestCase):
   self.assertNotIn("sha256",json.dumps(r))
   self.assertNotIn("values_json",json.dumps(r))
   self.assertEqual(next(x for x in e["rows"] if x["id"]=="PET.MCRFPUS2.M")["unit"],"MBBL/D")
+ def test_monthly_chart_points(self):
+  e=d.historical_macro()["eiaMonthly"]
+  for r in e["rows"]:
+   points=r["points"]
+   self.assertEqual(len(points),min(120,r["count"]))
+   self.assertEqual(points[-1],[r["last"],r["value"]])
+   self.assertTrue(all(d.month_number(b[0])==d.month_number(a[0])+1 for a,b in zip(points,points[1:])))
+   self.assertTrue(all(v is None or isinstance(v,str) for p,v in points))
+  self.assertLess(len(json.dumps(e)),85000)
  def test_historical_unavailable(self):
   with patch.object(d.web.src,"archive",side_effect=FileNotFoundError):
    self.assertEqual(d.historical_macro(),{"eiaMonthly":None,"ticHistory":None})
