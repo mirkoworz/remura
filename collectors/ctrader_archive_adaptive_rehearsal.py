@@ -22,7 +22,7 @@ class Policy:
         return self.n
     def yield_writer(self):time.sleep(self.pause/1000)
 
-def adaptive_batches(path,role,pack,sha,restore=False,fault=None):
+def adaptive_batches(path,role,pack,sha,restore=False,fault=None,*,stream_factory=None,pointer_guard=None):
     """Same exact-match and pointer semantics as .101; time budget is soft.
     Pack decode is outside write transaction. On contention maintenance waits,
     preserving the exact pending batch for retry. Never drops pending rows.
@@ -31,7 +31,7 @@ def adaptive_batches(path,role,pack,sha,restore=False,fault=None):
     select="SELECT "+cols+" FROM "+t+" WHERE session=? AND seq=?"
     delete="DELETE FROM "+t+" WHERE session=? AND seq=?"
     insert="INSERT INTO "+t+" ("+cols+") VALUES ("+",".join("?" for _ in cols.split(","))+")"
-    stream=iter(wal.pack_stream(pack,sha,role));pending=collections.deque();p=Policy()
+    stream=iter((stream_factory or wal.pack_stream)(pack,sha,role));pending=collections.deque();p=Policy()
     total=changed=transactions=busy=0;worst=hold_max=acquire_max=0;wal_peak=0;max_rows=0
     busy_since=None;hist={}
     with closing(wal.conn(path)) as c:
@@ -44,7 +44,9 @@ def adaptive_batches(path,role,pack,sha,restore=False,fault=None):
                 with c:
                     c.execute("BEGIN IMMEDIATE");acquired=time.monotonic()
                     acquire_max=max(acquire_max,(acquired-start)*1000)
-                    if c.execute("SELECT pack,sha FROM rehearsal_pointer WHERE id=1").fetchone()!=(str(pack),sha):raise ValueError("pointer mismatch")
+                    if pointer_guard is not None:
+                        pointer_guard(c,pack,sha)
+                    elif c.execute("SELECT pack,sha FROM rehearsal_pointer WHERE id=1").fetchone()!=(str(pack),sha):raise ValueError("pointer mismatch")
                     for row in islice(pending,p.n):
                         cur=c.execute(select,row[:2]).fetchone()
                         if cur is not None and cur!=row:raise ValueError("identity conflict")
