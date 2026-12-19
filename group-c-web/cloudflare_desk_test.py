@@ -1,4 +1,4 @@
-import unittest,threading,urllib.request,urllib.error
+import unittest,threading,urllib.request,urllib.error,copy,json
 from unittest.mock import patch
 import cloudflare_desk as d
 class Tests(unittest.TestCase):
@@ -52,6 +52,7 @@ class Tests(unittest.TestCase):
      self.assertIn("Accedi con Google",view)
      self.assertEqual(d.B_CHECKPOINT in view,role=="owner")
      self.assertNotIn("R2-NEW.085",view)
+     self.assertEqual("function archiveRehearsalPanel" in view,role=="owner")
     elif file=="shell.js" and role=="collaborator":
      self.assertIn("pages.some(p=>p[0]===link)",view)
     elif file=="sw.js":
@@ -60,6 +61,36 @@ class Tests(unittest.TestCase):
     self.assertEqual(raw,(d.web.src.WEB/file).read_bytes())
   with self.assertRaises(ValueError):d.asset_for_role("index.html",b"unexpected","owner")
   with self.assertRaises(ValueError):d.asset_for_role("sw.js",b"unexpected","unknown")
+ def fixture_rotation(self):
+  roles=[dict(role=r,rows=10,deleted_copy=9,tail=1,before_bytes=100,rotated_bytes=20,sessions=1,nonrotated_tables_exact=True,physical_restore_exact=True,rollback_exact=True,depth_book_exact=r=="depth",backup_sha256="secret") for r in d.ARCHIVE_ROLES]
+  return dict(version="R2-NEW.099",finished_at="2026-01-01T00:00:00+00:00",live_rotation=False,live_space_saved_bytes=0,targeted_tests_passed=5,sandbox_removed_on_exit=True,roles=roles,before_bytes=300,rotated_bytes=60,pack_bytes=40,combined_candidate_bytes=100,candidate_saved_bytes=200,job_id="secret")
+ def fixture_multipack(self):
+  reports=[]
+  for r in d.ARCHIVE_ROLES:
+   for mode in ("full_native","tail_simulation"):
+    reports.append(dict(role=r,mode=mode,rows=10,sessions=1,hot_tail=1,hot_pre_cutoff_unpacked=0,cutoff=10,sha256="a"*64,cold_only=0 if mode=="full_native" else 9,replicas=9 if mode=="full_native" else 0))
+  return dict(version="R2-NEW.100",finished_at="2026-01-01T00:00:00+00:00",live_rotation=False,live_space_saved_bytes=0,targeted_tests_passed=11,temporary_packs=True,packs={k:[{"bytes":10},{"bytes":10}] for k in ("spot","depth")},total_pack_bytes=40,previous_pack_bytes=30,reports=reports,end=10,job_id="secret")
+ def test_archive_rotation_projection(self):
+  raw=self.fixture_rotation(); p=d.rotation_projection(raw)
+  self.assertEqual(p["candidate_saved_bytes"],200)
+  self.assertNotIn("secret",json.dumps(p))
+  for key,val in (("candidate_saved_bytes",201),("live_rotation",True),("live_space_saved_bytes",1),("before_bytes",True)):
+   bad=dict(raw,**{key:val})
+   with self.assertRaises(ValueError):d.rotation_projection(bad)
+  bad=copy.deepcopy(raw);bad["roles"][0]["tail"]=2
+  with self.assertRaises(ValueError):d.rotation_projection(bad)
+ def test_archive_multipack_projection(self):
+  raw=self.fixture_multipack();p=d.multipack_projection(raw)
+  self.assertEqual(p["pack_count"],4)
+  self.assertNotIn("sha256",json.dumps(p))
+  for key,val in (("total_pack_bytes",41),("temporary_packs",False),("live_rotation",True)):
+   with self.assertRaises(ValueError):d.multipack_projection(dict(raw,**{key:val}))
+  bad=copy.deepcopy(raw);bad["reports"][1]["sha256"]="b"*64
+  with self.assertRaises(ValueError):d.multipack_projection(bad)
+ def test_receipt_unavailable_degrades(self):
+  with patch.object(d,"receipt",side_effect=FileNotFoundError):
+   self.assertEqual(d.archive_rehearsals(),{"rotation":None,"multipack":None})
+   self.assertEqual(json.loads(d.owner_desk(b'{"other":1}'))["other"],1)
  def test_bad_tokens(self):
   with self.assertRaises(ValueError):d.server(0,{"owner":b"a"*43,"collaborator":b"a"*43})
 if __name__=="__main__":unittest.main()
