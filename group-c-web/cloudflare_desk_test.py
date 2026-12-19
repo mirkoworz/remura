@@ -55,6 +55,7 @@ class Tests(unittest.TestCase):
      self.assertEqual("function archiveRehearsalPanel" in view,role=="owner")
      self.assertEqual("function sourceCoveragePanel" in view,role=="owner")
      self.assertEqual("function nyfedSemanticPanel" in view,role=="owner")
+     self.assertEqual("function historicalMacroPanel" in view,role=="owner")
     elif file=="shell.js" and role=="collaborator":
      self.assertIn("pages.some(p=>p[0]===link)",view)
     elif file=="sw.js":
@@ -112,6 +113,22 @@ class Tests(unittest.TestCase):
  def test_semantic_missing_degrades(self):
   with patch.object(d,"semantic_cached",side_effect=ValueError):
    self.assertIsNone(d.nyfed_semantic())
+ def test_historical_macro_real(self):
+  r=d.historical_macro(); e=r["eiaMonthly"]; t=r["ticHistory"]
+  self.assertEqual(len(e["rows"]),16)
+  self.assertGreaterEqual(e["count"],9810)
+  self.assertEqual(len(t["rows"]),4)
+  self.assertEqual(t["count"],39361)
+  self.assertEqual(t["pre2020"],28557)
+  self.assertNotIn("sha256",json.dumps(r))
+  self.assertNotIn("values_json",json.dumps(r))
+  self.assertEqual(next(x for x in e["rows"] if x["id"]=="PET.MCRFPUS2.M")["unit"],"MBBL/D")
+ def test_historical_unavailable(self):
+  with patch.object(d.web.src,"archive",side_effect=FileNotFoundError):
+   self.assertEqual(d.historical_macro(),{"eiaMonthly":None,"ticHistory":None})
+ def test_month_validation(self):
+  for m in ("2026-13","2026-1",None):
+   with self.assertRaises(ValueError):d.month_number(m)
  def test_bad_tokens(self):
   with self.assertRaises(ValueError):d.server(0,{"owner":b"a"*43,"collaborator":b"a"*43})
 if __name__=="__main__":unittest.main()
