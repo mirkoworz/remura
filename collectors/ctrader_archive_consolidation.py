@@ -23,9 +23,9 @@ def plan(refs,threshold=8):
     if size>spot.CAP:return {"action":"tiered_catalog_required","pack_count":count,"input_bytes":size}
     return {"action":"consolidate" if count>=threshold else "keep","pack_count":count,"input_bytes":size}
 
-def validated_inputs(stack,kind,refs):
+def validated_inputs(stack,kind,refs,*,lower=0,predecessor=None,expected_upper=None):
     if not 2<=len(refs)<=m.MAX_PACKS:raise ValueError("chain length")
-    seen=set();upper=0;prev=None;old={role:{} for role in roles(kind)};out=[]
+    seen=set();upper=lower;prev=predecessor;old={role:{} for role in roles(kind)};out=[]
     for path,sha in refs:
         path=Path(path).resolve(strict=True)
         if path in seen or r.sha_file(path)!=sha:raise ValueError("pack SHA/duplicate")
@@ -35,6 +35,7 @@ def validated_inputs(stack,kind,refs):
         for role in roles(kind):
             now=m.session_rows(db,role);m.progress(old[role],now,role);old[role]=now
         out.append((db,sha,meta,lo,end));upper=end;prev=sha
+    if expected_upper is not None and upper!=expected_upper:raise ValueError("chain upper bound")
     return out,upper
 
 def add_provenance(dst,src,sha,kind):
@@ -56,15 +57,18 @@ def add_provenance(dst,src,sha,kind):
     else:rows=src.execute("SELECT 'depth',id,original FROM sessions")
     for row in rows:exact("consolidation_sessions","sha,role,session,original",(sha,*row),("sha","role","session"))
 
-def consolidate(kind,refs,dest,*,floor=spot.FLOOR):
-    """Entire prefix only. Preserve all old files; no source mutation."""
+def consolidate(kind,refs,dest,*,floor=spot.FLOOR,lower=0,predecessor=None,expected_upper=None):
+    """Complete bounded chain; default legacy prefix. Preserve all old files."""
+    roles(kind)
+    if type(lower) is not int or lower<0 or lower%spot.DAY:raise ValueError("chain lower bound")
+    if (lower==0 and predecessor is not None) or (lower!=0 and (not isinstance(predecessor,str) or len(predecessor)!=64 or any(x not in '0123456789abcdef' for x in predecessor))):raise ValueError("chain anchor")
     refs=list(refs);dest=Path(dest);module=spot if kind=="spot" else depth
     if dest.exists() or plan(refs)["input_bytes"]>spot.CAP:raise ValueError("destination or pack cap")
     if shutil.disk_usage(dest.parent).free<floor+spot.CAP:raise ValueError("space floor")
     fd,tmp=tempfile.mkstemp(prefix=".ctrader-consolidation-",dir=dest.parent);os.close(fd);start=time.monotonic()
     try:
         with ExitStack() as stack,closing(sqlite3.connect(tmp)) as new:
-            inputs,upper=validated_inputs(stack,kind,refs)
+            inputs,upper=validated_inputs(stack,kind,refs,lower=lower,predecessor=predecessor,expected_upper=expected_upper)
             new.execute("PRAGMA foreign_keys=ON");new.executescript(module.SCHEMA+PROVENANCE)
             latest=inputs[-1][0]
             with new:
@@ -91,8 +95,8 @@ def consolidate(kind,refs,dest,*,floor=spot.FLOOR):
                 report[role]={"ticks" if kind=="spot" else "events":n,"sessions":len(m.session_rows(new,role)),"blocks":blocks,
                               "days":sorted([d,v] for d,v in days.items()),"canonical_stream_sha256":digest.hexdigest()}
             with new:
-                meta={"version":module.VERSION,"chain_version":m.VERSION,"lower_bound_received_us_inclusive":0,
-                      "cutoff_received_us_exclusive":upper,"previous_pack_sha256":None,"consolidation_version":VERSION,
+                meta={"version":module.VERSION,"chain_version":m.VERSION,"lower_bound_received_us_inclusive":lower,
+                      "cutoff_received_us_exclusive":upper,"previous_pack_sha256":predecessor,"consolidation_version":VERSION,
                       "source_shas":[sha for _,sha,_,_,_ in inputs],"created_at":datetime.now(timezone.utc).isoformat(),
                       "report":report if kind=="spot" else report["depth"]}
                 new.executemany("INSERT INTO metadata VALUES (?,?)",[(k,json.dumps(v,sort_keys=True)) for k,v in meta.items()])
@@ -100,7 +104,11 @@ def consolidate(kind,refs,dest,*,floor=spot.FLOOR):
             history=new.execute("SELECT count(*) FROM consolidation_sources").fetchone()[0]
             snapshots=new.execute("SELECT count(*) FROM consolidation_sessions").fetchone()[0]
         if os.stat(tmp).st_size>spot.CAP:raise ValueError("pack cap")
+        with open(tmp,'rb') as f:os.fsync(f.fileno())
         os.link(tmp,dest)
+        dfd=os.open(dest.parent,os.O_RDONLY|os.O_DIRECTORY)
+        try:os.fsync(dfd)
+        finally:os.close(dfd)
         return {"sha256":r.sha_file(dest),"bytes":dest.stat().st_size,"input_bytes":sum(Path(p).stat().st_size for p,_ in refs),
                 "source_history":history,"source_session_snapshots":snapshots,"report":report,"seconds":round(time.monotonic()-start,3)}
     finally:os.unlink(tmp)
