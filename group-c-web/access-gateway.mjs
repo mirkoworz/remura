@@ -1,4 +1,4 @@
-// REMURA C-SEC.003. Dedicated access pilot, isolated Oracle health binding only.
+// REMURA C-SEC.004. Dedicated access pilot, isolated Oracle health binding only.
 // Cloudflare's trusted execution context supplies identity. Never trust client headers.
 const HEADERS={"Cache-Control":"private, no-store","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
 const response=(body,status=200,type="text/plain; charset=utf-8")=>new Response(body,{status,headers:{...HEADERS,"Content-Type":type}});
@@ -20,16 +20,27 @@ export default {async fetch(request,env,ctx){
  if(url.pathname==="/api/v1/session")return response(JSON.stringify({role,scope:"access-pilot",oracle_connected:false}),200,"application/json; charset=utf-8");
  if(["/owner","/owner/connectivity"].includes(url.pathname)&&role!=="owner")return response("Accesso riservato al proprietario.",403);
  if(!["/","/owner","/owner/connectivity"].includes(url.pathname))return response("Non trovato.",404);
- let connectivity=null;
+ let connectivity=null,diagnostic='';
  if(url.pathname==="/owner/connectivity"){
   connectivity=false;
+  diagnostic='BINDING_ASSENTE';
   try{
    if(env.ORACLE_HEALTH){
-    const upstream=await env.ORACLE_HEALTH.fetch("http://remura-health/health",{method:"GET",redirect:"error",signal:AbortSignal.timeout(5000)});
-    if(upstream.ok){const data=await upstream.json();connectivity=data?.ok===true&&data?.scope==="connectivity-pilot"&&data?.oracle_data===false;}
+    diagnostic='RICHIESTA_NON_RIUSCITA';
+    const upstream=await env.ORACLE_HEALTH.fetch("http://remura-health/health",{method:"GET",redirect:"manual",signal:AbortSignal.timeout(5000)});
+    if(upstream.ok){diagnostic='RISPOSTA_NON_VALIDA';const data=await upstream.json();connectivity=data?.ok===true&&data?.scope==="connectivity-pilot"&&data?.oracle_data===false;}
+    else{diagnostic=Number.isInteger(upstream.status)&&upstream.status>=100&&upstream.status<=599?'HTTP_'+upstream.status:'RISPOSTA_NON_VALIDA';}
    }
-  }catch{}
+  }catch(e){
+   if(diagnostic==='RICHIESTA_NON_RIUSCITA'){
+    const known=['connection_refused','connection_terminated','connection_timeout','connection_limit_reached','destination_unavailable','destination_not_found','destination_ip_prohibited','destination_ip_unroutable','proxy_loop_detected','dns_error','dns_timeout','tls_protocol_error','tls_certificate_error','http_request_error','http_request_denied','http_protocol_error','http_response_incomplete','connection_read_timeout','proxy_internal_error'];
+    const m=String(e?.message??'').match(/ProxyError:\s*([a-z_]+)/);
+    if(m&&known.includes(m[1]))diagnostic=m[1];
+    else if(e?.name==='TimeoutError'||e?.name==='AbortError')diagnostic='TIMEOUT';
+    else if(e?.name==='TypeError')diagnostic='TIPO_RICHIESTA';
+   }
+  }
  }
  const label=role==="owner"?"Proprietario":"Collaboratore";
- return response('<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>REMURA · Accesso</title><style>body{background:#071219;color:#f1f5f9;font:16px system-ui,sans-serif;padding:24px;margin:0}main{max-width:560px;margin:32px auto;background:#10252d;border:1px solid #203d46;border-radius:14px;padding:24px}h1{color:#00e5d1}small{color:#94aab8}a{color:#00e5d1;display:inline-block;padding:12px 0;min-height:44px;box-sizing:border-box}a:focus-visible{outline:2px solid #00e5d1;outline-offset:3px}</style><main><small>C-SEC.003 · 19/12/2026 · 15:54 CET</small><h1>REMURA 2.0</h1>'+ (url.pathname==="/owner/connectivity"?'<h2>Collegamento privato Oracle</h2><p>'+(connectivity?'Connessione privata verificata.':'Connessione privata non verificata.')+'</p><p>Test isolato: nessun dato finanziario o credenziale esposta.</p><a href="/owner">Torna all’area proprietario</a>':url.pathname==="/owner"?'<h2>Area proprietario</h2><p>Autorizzazione proprietario confermata.</p><p>Accesso Google verificato. Il ruolo proprietario è stato riconosciuto dal server.</p><p>Portale di collaudo: nessun dato Oracle o funzione amministrativa esposta.</p><a href="/owner/connectivity">Verifica collegamento Oracle</a><p><a href="/">Torna all’accesso</a></p>':'<p>Accesso Google verificato.</p><h2>'+label+'</h2><p>Infrastruttura di autenticazione in collaudo. Nessun dato Oracle o funzione amministrativa esposta.</p>'+(role==="owner"?'<a href="/owner">Verifica area proprietario</a>':''))+'</main></html>',connectivity===false?503:200,"text/html; charset=utf-8");
+ return response('<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>REMURA · Accesso</title><style>body{background:#071219;color:#f1f5f9;font:16px system-ui,sans-serif;padding:24px;margin:0}main{max-width:560px;margin:32px auto;background:#10252d;border:1px solid #203d46;border-radius:14px;padding:24px}h1{color:#00e5d1}small{color:#94aab8}a{color:#00e5d1;display:inline-block;padding:12px 0;min-height:44px;box-sizing:border-box}a:focus-visible{outline:2px solid #00e5d1;outline-offset:3px}</style><main><small>C-SEC.004 · 19/12/2026 · 16:37 CET</small><h1>REMURA 2.0</h1>'+ (url.pathname==="/owner/connectivity"?'<h2>Collegamento privato Oracle</h2><p>'+(connectivity?'Connessione privata verificata.':'Connessione privata non verificata.')+'</p>'+(connectivity?'':'<p>Diagnostica: '+diagnostic+'</p>')+'<p>Test isolato: nessun dato finanziario o credenziale esposta.</p><a href="/owner">Torna all’area proprietario</a>':url.pathname==="/owner"?'<h2>Area proprietario</h2><p>Autorizzazione proprietario confermata.</p><p>Accesso Google verificato. Il ruolo proprietario è stato riconosciuto dal server.</p><p>Portale di collaudo: nessun dato Oracle o funzione amministrativa esposta.</p><a href="/owner/connectivity">Verifica collegamento Oracle</a><p><a href="/">Torna all’accesso</a></p>':'<p>Accesso Google verificato.</p><h2>'+label+'</h2><p>Infrastruttura di autenticazione in collaudo. Nessun dato Oracle o funzione amministrativa esposta.</p>'+(role==="owner"?'<a href="/owner">Verifica area proprietario</a>':''))+'</main></html>',connectivity===false?503:200,"text/html; charset=utf-8");
 }};
