@@ -57,8 +57,8 @@ if(page[0]==='roadmap'){
  const box=grid();
  for(const [name,id,status,next] of [
  ['A · Science','A-R2-NEW.007','Diagnostica 1, 4 e 24 ore. Nessun risultato finanziario validato.','Verificare il campione prospettico e i criteri di esecuzione.'],
- ['B · Infrastruttura','R2-NEW.084','Quattro feed TradingView verificati, sei FX candidati, otto mercati cTrader.','Verificare sei nuovi FX, archiviazione e copertura M1 aggiornata.'],
- ['C · Sito','C-R2-NEW.011','Confronto istituzionale COT multi-finestra e serie macro estese.','Completare prove su iPhone fisico, sincronizzazione LAB e modalità offline.']
+ ['B · Infrastruttura','R2-NEW.085','Quattro feed TV verificati; copie UTC manuali, nessuna rotazione attiva.','Verificare sei nuovi FX, archiviazione e copertura M1 aggiornata.'],
+ ['C · Sito','C-R2-NEW.012','Monitor crescita, quote, qualità per mercato e copie giornaliere TradingView.','Completare prove su iPhone fisico, sincronizzazione LAB e modalità offline.']
  ]){const n=block(name,'roadmap');n.append(el('strong',id,'version'),note(status),el('h3','Prossima verifica'),note(next));box.append(n)}
  root.append(box,note('Riferimenti di sviluppo al 18 dicembre 2026. Per le misure correnti apri il Control Center.'),jump('Control Center','control'));return
 }

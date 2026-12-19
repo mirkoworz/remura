@@ -1,6 +1,6 @@
-# REMURA 2.0 — Gruppo C · C-R2-NEW.011
+# REMURA 2.0 — Gruppo C · C-R2-NEW.012
 
-19 dicembre 2026 · 06:47 CET · sviluppo sul ramo remura2/group-c-web-20261215. Le sezioni .001–.007 descrivono le versioni storiche. Pubblicare soltanto la lista esplicita degli asset. La directory di lavoro contiene anche sorgenti, test e file di servizio e deve restare fuori dal server statico.
+19 dicembre 2026 · 07:09 CET · sviluppo sul ramo remura2/group-c-web-20261215. Le sezioni .001–.007 descrivono le versioni storiche. Pubblicare soltanto la lista esplicita degli asset. La directory di lavoro contiene anche sorgenti, test e file di servizio e deve restare fuori dal server statico.
 
 ## Area privata (.008 e .009)
 
@@ -15,6 +15,9 @@ L'endpoint privato in sola lettura `/api/v1/market-bars/{symbol}` usa esclusivam
 
 ## C-R2-NEW.011 — confronto istituzionale e macro
 Endpoint privato aggregato /api/v1/cot-overview, cache 300 secondi, massimo 260 report per ciascun contratto. Storico immutabile unito allo snapshot CFTC validato soltanto quando le date si sovrappongono. TFF e Disaggregated separate, netto/OI, delta in punti percentuali, indice min-max, percentile e campioni effettivi. Confronti valutari su date comuni, USD come zero di riferimento. Vista descrittiva delle revisioni disponibili, non point-in-time. Il LAB usa esclusivamente lo snapshot pubblico e non inventa un indice senza campioni sufficienti. FRED ed EIA mostrano fino a 120 osservazioni native per serie, con intervalli 24/60/120 e quadro FRED. TradingView espone i simboli esatti, distingue QQQ e i due futures ritardati. Base B .084, nessuna nuova chiamata ai provider o modifica agli archivi A/B.
+
+## C-R2-NEW.012 — monitor capacità e copertura
+Riutilizza i campioni B capacità/market-health (finestra fino a 25 campioni orari), separa file DB, WAL/SHM, limiti locali, quote interne UTC e fatturazione non verificata. Ritmo lineare e giorni alla soglia indicativa 80% solo con campione recente di almeno un'ora e crescita positiva per il tempo residuo; nessuna previsione garantita o automatismo. Per TradingView, statistiche live, prima/ultima ricezione e conteggi per giorno UTC negli ultimi 14 giorni; giorno aperto parziale, nessun riempimento di giorni mancanti. Inventario dei manifest B .085 fino a 30 giorni recenti, dimensioni di tutte le revisioni, ultima copia per giorno; nessuna scansione dei blob, nessuna nuova attestazione di integrità, nessuna doppia contabilizzazione come pacchetti live. Nuove tabelle di copertura M1 e salute per mercato. Nessun nuovo endpoint, servizio, collector o chiamata al provider.
 
 ## LAB pubblico
 

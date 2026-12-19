@@ -11,7 +11,7 @@ const ageMin=t=>(Date.now()-Date.parse(t))/60000;
 const expired=(t,limit=12)=>!t||!Number.isFinite(ageMin(t))||ageMin(t)>limit||ageMin(t)<-1;
 const total=(rows,key)=>rows?.length&&rows.every(r=>Number.isFinite(r[key]))?rows.reduce((s,r)=>s+r[key],0):null;
 const count=n=>Number.isSafeInteger(n)&&n>=0;
-const names={cloud:'Cloudflare MAIN',health:'cTrader',depth:'Level II',planner:'Storico M1',capacity:'Capacità Oracle',tv:'TradingView',services:'Servizi',science:'Science Lab',fred:'FRED',eia:'EIA',retail:'Myfxbook',backup:'Storico locale',nyfed:'NY Fed · dealer',nyfedHistory:'NY Fed · storico',auctions:'Aste Treasury v2',auctionsV1:'Aste Treasury v1',tic:'Treasury TIC',sec:'SEC · 13F',discovery:'SEC · catalogo'};
+const names={cloud:'Cloudflare MAIN',health:'cTrader',depth:'Level II',planner:'Storico M1',capacity:'Capacità Oracle',tv:'TradingView',tvPartitions:'Copie giornaliere TV',services:'Servizi',science:'Science Lab',fred:'FRED',eia:'EIA',retail:'Myfxbook',backup:'Storico locale',nyfed:'NY Fed · dealer',nyfedHistory:'NY Fed · storico',auctions:'Aste Treasury v2',auctionsV1:'Aste Treasury v1',tic:'Treasury TIC',sec:'SEC · 13F',discovery:'SEC · catalogo'};
 const serviceNames={'ctrader-live':'cTrader · quotazioni','ctrader-health':'cTrader · controlli','ctrader-backfill':'Storico M1','tv-science-v3-production':'TradingView · archivio','cot':'CFTC · COT','cot-status':'COT · stato','ecb-fx':'BCE','bitstamp-m15':'Bitstamp M15','fred-daily':'FRED','eia-weekly':'EIA','nyfed-pd-weekly':'NY Fed','sec13f-discovery':'SEC · catalogo','treasury-daily':'Aste Treasury','tic-refresh':'Treasury TIC'};
 function readJSON(path,cap=5000000){
  if(inFlight.has(path))return inFlight.get(path);
@@ -33,6 +33,7 @@ function validateDesk(d){
   depth:r=>stamp(r.at)&&count(r.count),planner:r=>stamp(r.at),
   capacity:r=>stamp(r.at)&&r.cpu&&r.ram&&r.disk&&r.storage&&r.growth&&r.quotas&&Array.isArray(r.history)&&Array.isArray(r.flags)&&Object.values(r.quotas).every(q=>count(q.reserved)&&count(q.configured_cap)),
   tv:v=>Array.isArray(v.rows)&&v.rows.every(r=>count(r.count)&&count(r.conflicts)&&r.conflicts<=r.count),
+  tvPartitions:v=>v.kind==='manifest_inventory'&&stamp(v.at)&&[v.days,v.revisions,v.bytes].every(count)&&v.revisions>=v.days&&Array.isArray(v.rows)&&v.rows.length<=30&&v.rows.length<=v.days&&v.rows.every((r,i)=>validDate(r.day)&&(!i||r.day>v.rows[i-1].day)&&count(r.revisions)&&r.revisions>0&&count(r.bytes)&&count(r.latest?.rows)&&r.latest.rows>0&&stamp(r.latest.created)),
   retail:r=>count(r.count)&&count(r.snapshots)&&Array.isArray(r.rows),
   science:r=>count(r.windows)&&count(r.common)&&r.common<=r.windows&&r.horizons,
   nyfedHistory:r=>count(r.count)&&Array.isArray(r.regimes)&&r.regimes.length>0&&stamp(r.at)&&r.regimes.every(x=>[x.observations,x.keys,x.described,x.missing_descriptions].every(count)&&x.keys===x.described+x.missing_descriptions)&&total(r.regimes,'observations')===r.count,
@@ -394,7 +395,7 @@ function tradingView(root){
  const box=block('Ricezione TradingView','tradingview','wide');
  box.append(table(['Simbolo','Provenienza','Pacchetti','Ultima chiusura','Ultima ricezione','Idonei dichiarati','Conflitti','Righe mancanti¹'],a.map(r=>[r.symbol,tvFeedNote(r.symbol),f(r.count),rome(r.close),rome(r.received),f(r.claimed),f(r.conflicts),f(r.missing)])),note('¹ Pacchetti con righe footprint mancanti. Orari di Roma. Un flag di idoneità non equivale a una validazione scientifica.'));
  const plan=block('Copertura','mercati','wide');plan.append(note('Catalogo di raccolta previsto su 48 strumenti. I 9 micro aggiuntivi sono compatibili con Pine. Qui compaiono solo i simboli ricevuti, senza unire ETF, indici o futures.'),jump('Vedi catalogo','mercati'));
- root.append(grid(box,plan));
+ root.append(grid(box,plan,partitionPanel()));
 }
 const seriesLabels={DGS10:'Treasury a 10 anni',DGS2:'Treasury a 2 anni',T10Y2Y:'Differenziale 10–2 anni',DFF:'Federal funds',CPIAUCSL:'Prezzi al consumo',CPILFESL:'Prezzi al consumo core',PAYEMS:'Occupazione non agricola',ICSA:'Richieste iniziali di sussidio',UNRATE:'Disoccupazione',WALCL:'Attività Fed',M2SL:'Moneta M2',RRPONTSYD:'Reverse repo overnight',WRESBAL:'Riserve bancarie',WTREGEN:'Conto generale del Tesoro',PCE:'Spesa per consumi',PCEC96:'Spesa reale per consumi',PCEPI:'Prezzi PCE',PCEPILFE:'Prezzi PCE core',NFCI:'Condizioni finanziarie',ANFCI:'Condizioni finanziarie corrette',STLFSI4:'Stress finanziario'};
 const chosen={fred:'DGS10',eia:'PET.WCESTUS1.W'};
@@ -481,6 +482,43 @@ function meter(parent,label,x,max,fmtValue=f){
  p.max=max;p.value=Math.min(x,max);p.setAttribute('aria-label',label);
  row.append(line(label,fmtValue(x)+' / '+fmtValue(max)),p);parent.append(row);
 }
+// Observed file growth only. No assumed trading schedule or forecast of provider billing.
+function growthScenario(delta,seconds,used,cap){
+ if(![delta,seconds,used,cap].every(Number.isFinite)||seconds<3600||used<0||cap<=0)return null;
+ const rate=delta*86400/seconds,review=Math.max(0,cap*.8-used);
+ return {rate,days:rate>0?review/rate:null};
+}
+function signedMib(x){return Number.isFinite(x)?(x>0?'+':'')+mib(x):'—'}
+function growthPanel(){
+ const box=block('Crescita e capacità degli archivi','risorse','wide'),c=desk.capacity,h=desk.health;
+ const rows=[
+ ['Principale',c?.storage?.main_total_bytes,c?.storage?.main_soft_cap_bytes,c?.growth?.main_db_bytes_change,c?.growth?.elapsed_seconds,c?.at,c?.history?.map(x=>x.main_db_bytes)],
+ ['Level II',c?.storage?.depth_total_bytes,c?.storage?.depth_soft_cap_bytes,c?.growth?.depth_db_bytes_change,c?.growth?.elapsed_seconds,c?.at,c?.history?.map(x=>x.depth_db_bytes)],
+ ['Mercati extra',h?.storage?.extra_total_bytes,h?.storage?.extra_soft_cap_bytes,h?.growth?.db_bytes_change,h?.growth?.elapsed_seconds,h?.at,h?.history?.map(x=>x.db_bytes)]];
+ box.append(table(['Archivio','Occupato','Limite locale','Variazione file','Finestra','Ritmo / giorno¹','Giorni a revisione 80%¹'],rows.map(([name,used,cap,delta,sec,at])=>{
+  const v=expired(at)?null:growthScenario(delta,sec,used,cap);
+  return [name,mib(used),mib(cap),signedMib(delta),Number.isFinite(sec)?f(sec/3600)+' h':'—',v?signedMib(v.rate):'—',used>=cap*.8&&cap>0?'Soglia raggiunta':v?.days!=null?f(v.days):'—'];
+ })),note('¹ Proiezione lineare del file DB nel campione B; solo campioni recenti di almeno un’ora. Non è una previsione di mercato, una garanzia di durata o un limite di fatturazione. Non sommare WAL e SHM al ritmo del file.'));
+ const graphs=el('div',null,'desk-grid');
+ for(const [name,,,,,,values] of rows){const p=block(name,'risorse');p.append(spark(values?.map(x=>Number.isFinite(x)?x/1048576:null)||[],name+' · MiB del file DB'));graphs.append(p)}
+ box.append(graphs);return box;
+}
+function partitionPanel(){
+ const box=block('TradingView · archivio e copie UTC','qualita','wide'),v=desk.tv,p=desk.tvPartitions;
+ box.append(metrics(card('Archivio live',mib(v?.total_bytes),'DB + WAL + SHM'),card('Copie giornaliere',f(p?.days),'Giorni UTC distinti'),card('Spazio aggiuntivo',mib(p?.bytes),p?f(p.revisions)+' revisioni conservate':'Inventario non disponibile')));
+ if(p)box.append(table(['Giorno UTC','Righe ultima copia','Revisioni','Spazio tutte le revisioni','Creazione ultima copia'],p.rows.map(r=>[r.day,f(r.latest.rows),f(r.revisions),mib(r.bytes),rome(r.latest.created)])),note('Manifest del Gruppo B; verifica integrità eseguita da B alla creazione, non ricontrollata dal sito. Le copie non sono nuove ricezioni, non implicano rotazione o liberazione del live. Ultime 30 giornate; spazio totale di tutte le revisioni.'));
+ else box.append(note('Inventario delle copie B non disponibile.',true));
+ if(v?.daily?.length)box.append(el('h3','Ricezioni nell’archivio live · UTC'),table(['Giorno UTC','Pacchetti','Stato giorno'],v.daily.map(r=>[r.day,f(r.count),r.day===v.utc_day?'Aperto · parziale':'Chiuso'])),note('Ultimi 14 giorni UTC con ricezioni presenti. Le giornate assenti non sono ricostruite; non è una misura di completezza delle sessioni.'));
+ return box;
+}
+function marketCoverage(){
+ const box=block('Ricezione e qualità per mercato','ctrader','wide'),h=desk.health,v=desk.tv;
+ if(h?.rows?.length)box.append(note('Controllo cTrader al '+rome(h.at)+' · finestra di campionamento B. In assenza di eventi verificare anche la sessione di mercato.'),
+ table(['Mercato','Tick cumulativi','Campione','Tick/s','Bid / Ask','Incrociati','Stato controllo'],h.rows.map(r=>[r.symbol,f(r.committed_total),f(r.sample_count)+(Number.isFinite(r.sample_seconds)?' / '+f(r.sample_seconds)+' s':''),f(r.events_per_second),f(r.bid_updates)+' / '+f(r.ask_updates),f(r.crossed_quotes),r.flags.length?r.flags.join(' · '):r.state||'—'])));
+ else box.append(note('Ricezione cTrader non disponibile.',true));
+ if(v?.rows?.length)box.append(el('h3','TradingView · fonti esatte'),table(['Simbolo','Pacchetti','Prima ricezione','Ultima ricezione','Conflitti','Footprint incompleto'],v.rows.map(r=>[r.symbol,f(r.count),rome(r.first),rome(r.received),f(r.conflicts),f(r.missing)])));
+ return box;
+}
 function controlDesk(root){
  if(!privateView){controlDashboard(root);return}
  if(unavailable(root))return;
@@ -494,12 +532,15 @@ function controlDesk(root){
   meter(host,'Disco usato',d.used_bytes,d.total_bytes,gib);host.append(line('Disponibile',gib(d.available_bytes)));
   meter(storage,'Principale',s.main_total_bytes,s.main_soft_cap_bytes,mib);meter(storage,'Book',s.depth_total_bytes,s.depth_soft_cap_bytes,mib);
   meter(storage,'Mercati extra',h?.storage?.extra_total_bytes,h?.storage?.extra_soft_cap_bytes,mib);
-  meter(storage,'TradingView · file',desk.tv?.size,2*1024**3,mib);storage.append(note('Limiti locali. Per gli archivi cTrader sono inclusi i file di supporto.'));
+  meter(storage,'TradingView · file DB',desk.tv?.size,2*1024**3,mib);storage.append(note('Limiti locali. Per gli archivi cTrader sono inclusi i file di supporto.'));
   const samples=c.history;
   if(samples?.length>1)storage.append(spark(samples.map(x=>x.main_db_bytes),'Dimensione del database principale'),note('File principale · '+rome(new Date(samples[0].at_us/1000).toISOString())+' – '+rome(new Date(samples.at(-1).at_us/1000).toISOString())+' · Δ '+mib(c.growth.main_db_bytes_change)));
   quota.append(note('Unità riservate il '+c.day+' UTC. La fatturazione Cloudflare e Oracle resta da verificare.',expired(c.at)||c.day!==new Date().toISOString().slice(0,10)));
-  for(const [key,q] of Object.entries(c.quotas).sort((a,b)=>b[1].reserved/b[1].configured_cap-a[1].reserved/a[1].configured_cap))
+  const current=c.day===new Date().toISOString().slice(0,10)&&!expired(c.at);
+  for(const [key,q] of Object.entries(c.quotas).sort((a,b)=>(b[1].configured_cap?b[1].reserved/b[1].configured_cap:0)-(a[1].configured_cap?a[1].reserved/a[1].configured_cap:0))){
    meter(quota,key.replaceAll('_',' '),q.reserved,q.configured_cap);
+   quota.append(note('Residuo registrato: '+f(q.remaining)+' · '+(!current?'Campione non corrente':q.cap_mismatch?'Limiti discordanti: verificare':q.reserved>=q.configured_cap?'Soglia raggiunta':'Quota interna, non chiamate fatturate'),!current||q.cap_mismatch));
+  }
  }else for(const n of [host,storage,quota])n.append(note('Campione di capacità non disponibile.',true));
  const collectors=block('Collector e attività','control','half');
  for(const [id,title] of Object.entries(serviceNames)){
@@ -513,8 +554,8 @@ function controlDesk(root){
  const cloud=block('Cloudflare · MAIN','risorse'),cf=desk.cloud;
  if(cf)cloud.append(note('Misura del Gruppo B al '+rome(cf.at)+' · cumulato UTC. Rilevazione fissa.'),line('Richieste Workers',f(cf.requests)),line('Errori Workers',f(cf.errors)),line('Righe D1 lette',f(cf.reads)),line('Righe D1 scritte',f(cf.writes)));
  else cloud.append(note('Nessuna misura Cloudflare verificata.'));
- const state=block('Versioni e costi','roadmap');state.append(line('Gruppo C','C-R2-NEW.011'),line('Base infrastruttura','R2-NEW.084'),line('Science',desk.science?.version),line('Costi effettivi','Non verificati'),note('Le rilevazioni di utilizzo non certificano la fattura.'),jump('Apri roadmap','roadmap'));
- root.append(stats,top,grid(host,storage,alertsPanel(),collectors,quota,cloud,state,brokerCard()));
+ const state=block('Versioni e costi','roadmap');state.append(line('Gruppo C','C-R2-NEW.012'),line('Base infrastruttura','R2-NEW.085'),line('Science',desk.science?.version),line('Costi effettivi','Non verificati'),note('Le rilevazioni di utilizzo non certificano la fattura.'),jump('Apri roadmap','roadmap'));
+ root.append(stats,top,grid(host,storage,growthPanel(),partitionPanel(),alertsPanel(),collectors,quota,cloud,state,brokerCard()));
 }
 function dataDesk(root){
  if(!privateView){quality(root);fxQuality(root);return}
@@ -531,9 +572,9 @@ function dataDesk(root){
  table(['Fonte','Serie','Righe','Ultima data'],b.rows.map(r=>[r.source,r.series,f(r.count),r.last?.slice(0,10)])));
  else history.append(note('Backup non disponibile.',true));
  const m1=block('Copertura M1 · backup B .082','ctrader','wide');
- if(b?.markets)m1.append(table(['Mercato','Minuti distinti','Ultima chiusura','Ultima acquisizione'],b.markets.map(r=>[r.symbol,f(r.count),rome(r.last),rome(r.received)])),note('Snapshot storico. Zero minuti indica assenza nel backup, senza conclusioni sul feed live.'));else m1.append(note('Copertura M1 non disponibile.',true));
+ if(b?.markets)m1.append(table(['Mercato','Minuti distinti','Prima chiusura','Ultima chiusura','Ultima acquisizione'],b.markets.map(r=>[r.symbol,f(r.count),rome(r.first),rome(r.last),rome(r.received)])),note('Snapshot storico. Zero minuti indica assenza nel backup, senza conclusioni sul feed live.'));else m1.append(note('Copertura M1 non disponibile.',true));
  const extra=el('details');extra.append(el('summary','Controlli CFTC e BCE'));quality(extra);fxQuality(extra);
- root.append(grid(n,m1,history,institutional()),extra,jump('Controlla collector e quote','control'));
+ root.append(grid(n,marketCoverage(),m1,partitionPanel(),history,institutional()),extra,jump('Controlla collector e quote','control'));
 }
 
 // On-demand preview of the same public routes. Private HTML forbids frames.

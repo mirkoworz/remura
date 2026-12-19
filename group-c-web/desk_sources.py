@@ -6,7 +6,7 @@ import sqlite3
 import subprocess
 import time
 from contextlib import contextmanager, closing
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -70,7 +70,8 @@ def health():
     if not rows:
         raise ValueError
     return dict(at=iso(h["generated_us"]), rows=rows, flags=flag_codes(h),
-                storage=subset(h["storage"], "extra_total_bytes extra_soft_cap_bytes"),
+                storage=subset(h["storage"], "extra_db_bytes extra_total_bytes extra_soft_cap_bytes"),
+                history=[subset(s,"at_us db_bytes") for s in h["hourly_samples"][-25:]],
                 growth=subset(h["growth"], "bytes_per_day_linear db_bytes_change elapsed_seconds"))
 
 
@@ -88,7 +89,7 @@ def capacity():
                 cpu=subset(h["cpu"], "load_average logical_count"),
                 ram=subset(h["memory_bytes"], "MemTotal MemAvailable"),
                 disk=subset(h["filesystem"], "used_bytes total_bytes available_bytes"),
-                storage=subset(h["storage"], "main_total_bytes main_soft_cap_bytes depth_total_bytes depth_soft_cap_bytes"),
+                storage=subset(h["storage"], "main_db_bytes main_total_bytes main_soft_cap_bytes depth_db_bytes depth_total_bytes depth_soft_cap_bytes"),
                 growth=subset(h["growth"], "elapsed_seconds main_db_bytes_change depth_db_bytes_change"),
                 history=[subset(s,"at_us main_db_bytes depth_db_bytes") for s in h["hourly_samples"][-25:]])
 
@@ -113,15 +114,68 @@ def packets():
         if db.execute("select synthetic from metadata").fetchall() != [(0,)]:
             raise ValueError("wrong archive")
         result = []
-        for symbol,n,yes,unknown,conflict,miss,end,receipt in db.execute("""
+        for symbol,n,yes,unknown,conflict,miss,end,receipt,first in db.execute("""
                 SELECT symbol,count(*),sum(science_claim=1),sum(science_claim IS NULL),
-                       sum(identity_conflict=1),sum(missing_rows>0),max(close_ms),max(received_us)
+                       sum(identity_conflict=1),sum(missing_rows>0),max(close_ms),max(received_us),min(received_us)
                 FROM packets GROUP BY symbol ORDER BY symbol LIMIT 64"""):
             if not symbol or not re.fullmatch(r"[A-Za-z0-9_:.!\-]{1,64}",symbol):
                 continue
             result.append(dict(symbol=symbol, count=n, claimed=yes, unknown=unknown, conflicts=conflict,
-                               missing=miss, close=iso(end*1000 if end else None), received=iso(receipt)))
-        return dict(rows=result, size=(PRIVATE/"tv-v3-production-real.sqlite").stat().st_size)
+                               missing=miss, close=iso(end*1000 if end else None), received=iso(receipt), first=iso(first)))
+        today=datetime.now(UTC).date()
+        start=int(datetime.combine(today-timedelta(days=13),datetime.min.time(),UTC).timestamp()*1e6)
+        daily=[dict(day=day,count=n) for day,n in db.execute("""
+            SELECT strftime('%Y-%m-%d',received_us/1000000,'unixepoch'),count(*)
+            FROM packets WHERE received_us>=? GROUP BY 1 ORDER BY 1""",(start,))]
+        path=PRIVATE/"tv-v3-production-real.sqlite"
+        size=path.stat().st_size
+        sidecars=0
+        for suffix in ("-wal","-shm"):
+            p=Path(str(path)+suffix)
+            try: sidecars+=p.stat().st_size
+            except FileNotFoundError: pass
+        return dict(rows=result,size=size,total_bytes=size+sidecars,daily=daily,utc_day=today.isoformat(),at=datetime.now(UTC).isoformat())
+
+
+def tv_partitions():
+    """Inventory of B manifests, not a second archive audit. Never count copies as new packets."""
+    root=PRIVATE/"tv-v3-partitions"
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError("partition directory unavailable")
+    today=datetime.now(UTC).date()
+    groups={}
+    size=0
+    revisions=0
+    entries=0
+    for folder in root.iterdir():
+        entries+=1
+        if entries>3660: raise ValueError("partition inventory limit")
+        if folder.name.startswith(".stage-"): continue
+        if folder.is_symlink() or not folder.is_dir(): raise ValueError("partition path")
+        match=re.fullmatch(r"(\d{4}-\d{2}-\d{2})-([0-9a-f]{64})",folder.name)
+        if not match: raise ValueError("partition identity")
+        day,sha=match.groups()
+        p=folder/"packets.sqlite"; mf=folder/"manifest.json"
+        if p.is_symlink() or mf.is_symlink() or not p.is_file() or not mf.is_file():
+            raise ValueError("partition files")
+        m=read(mf,8192); stats=m["stats"]
+        created=stamp(m["created_utc"])
+        if (m["version"]!="R2-NEW.085" or m["kind"]!="real-copy-only" or m["utc_receipt_day"]!=day
+            or date.fromisoformat(day).isoformat()!=day or date.fromisoformat(day)>=today
+            or created.date()<=date.fromisoformat(day) or created>datetime.now(UTC)
+            or stats["row_sha256"]!=sha or not re.fullmatch(r"[0-9a-f]{64}",m["sqlite_sha256"])
+            or type(stats["rows"]) is not int or stats["rows"]<=0):
+            raise ValueError("partition manifest")
+        n=p.stat().st_size+mf.stat().st_size
+        size+=n;revisions+=1
+        g=groups.setdefault(day,{"day":day,"revisions":0,"bytes":0,"latest":None})
+        g["revisions"]+=1;g["bytes"]+=n
+        prev=g["latest"]
+        if prev is None or (created,sha)>(stamp(prev["created"]),prev["_sha"]):
+            g["latest"]={"created":m["created_utc"],"rows":stats["rows"],"_sha":sha}
+    rows=[groups[d] for d in sorted(groups)[-30:]]
+    for g in rows: del g["latest"]["_sha"]
+    return dict(at=datetime.now(UTC).isoformat(),kind="manifest_inventory",days=len(groups),revisions=revisions,bytes=size,rows=rows)
 
 
 def decimal_or_none(value):
@@ -229,11 +283,11 @@ def backup_info():
             db.execute("PRAGMA query_only=ON")
             deadline=time.monotonic()+2
             db.set_progress_handler(lambda:int(time.monotonic()>deadline),5000)
-            rows=db.execute("""SELECT instrument,count(DISTINCT event_at),max(event_at),max(received_at)
+            rows=db.execute("""SELECT instrument,count(DISTINCT event_at),max(event_at),max(received_at),min(event_at)
                            FROM observations WHERE synthetic=0 AND series='ohlcv_m1'
                            AND source IN ('ctrader_fp_history','ctrader_fp_extra_history') GROUP BY instrument""")
-            m={sym:dict(symbol=sym,count=n,last=t,received=r) for sym,n,t,r in rows if sym in MARKET_SYMBOLS}
-            result["markets"]=[m.get(sym,dict(symbol=sym,count=0,last=None,received=None)) for sym in MARKET_SYMBOLS]
+            m={sym:dict(symbol=sym,count=n,last=t,received=r,first=first) for sym,n,t,r,first in rows if sym in MARKET_SYMBOLS}
+            result["markets"]=[m.get(sym,dict(symbol=sym,count=0,last=None,received=None,first=None)) for sym in MARKET_SYMBOLS]
             result["market_snapshot"]="pre-082"
     except (OSError,ValueError,sqlite3.Error):
         result["markets"]=None
@@ -419,7 +473,7 @@ def cloud():
 
 
 SOURCES={"nyfedHistory":nyfed_history,"cloud":cloud,"health":health, "depth":depth, "capacity":capacity, "planner":planner,
-         "science":science, "tv":packets, "retail":sentiment, "services":units,
+         "science":science, "tv":packets, "tvPartitions":tv_partitions, "retail":sentiment, "services":units,
          "fred":lambda:macro("fred"), "eia":lambda:macro("eia"), "backup":backup_info,
          **{k:lambda k=k:inventory(k) for k in OTHERS}}
 

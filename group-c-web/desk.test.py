@@ -3,6 +3,8 @@ import gzip
 import json
 import sqlite3
 import threading
+import tempfile
+from pathlib import Path
 import unittest
 from http.client import HTTPConnection
 from unittest.mock import patch
@@ -81,6 +83,41 @@ class Desk(unittest.TestCase):
         self.assertEqual(result,self.fetch("/api/v1/desk"))
         for name in (b"payload",b"session_id",b"account_id",b"sha256",b"source_url",b"login_name",b"compressed",b"secret",b"token",b"api_key",b"bid_1e5",b"ask_1e5"):
             self.assertNotIn(b'"'+name+b'"',result.lower())
+
+    def test_partition_inventory(self):
+        d=s.tv_partitions()
+        self.assertEqual(d["kind"],"manifest_inventory")
+        self.assertGreaterEqual(d["days"],2)
+        self.assertGreaterEqual(d["revisions"],d["days"])
+        self.assertEqual(sum(r["revisions"] for r in d["rows"]),d["revisions"] if d["days"]<=30 else sum(r["revisions"] for r in d["rows"]))
+        for row in d["rows"]:
+            self.assertGreater(row["latest"]["rows"],0)
+            self.assertGreater(row["bytes"],0)
+        self.assertNotIn("sha256",json.dumps(d))
+        self.assertNotIn("packets.sqlite",json.dumps(d))
+
+    def test_partition_revisions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"tv-v3-partitions";root.mkdir()
+            for i,n in enumerate([2,3]):
+                sha=str(i)*64;d=root/("2026-01-01-"+sha);d.mkdir()
+                (d/"packets.sqlite").write_bytes(b"fixture")
+                (d/"manifest.json").write_text(json.dumps({"kind":"real-copy-only","version":"R2-NEW.085","utc_receipt_day":"2026-01-01","created_utc":f"2026-01-02T00:0{i}:00+00:00","sqlite_sha256":"a"*64,"stats":{"row_sha256":sha,"rows":n}}))
+            with patch.object(s,"PRIVATE",Path(tmp)):
+                p=s.tv_partitions()
+                self.assertEqual((p["days"],p["revisions"],p["rows"][0]["latest"]["rows"]),(1,2,3))
+                self.assertEqual(p["bytes"],sum(f.stat().st_size for f in root.glob("*/*")))
+                (d/"manifest.json").write_text("{}")
+                with self.assertRaises((KeyError,ValueError)):
+                    s.tv_partitions()
+
+    def test_tv_observed(self):
+        v=s.packets()
+        self.assertGreaterEqual(v["total_bytes"],v["size"])
+        self.assertLessEqual(len(v["daily"]),14)
+        self.assertLessEqual(sum(r["count"] for r in v["daily"]),sum(r["count"] for r in v["rows"]))
+        for row in v["rows"]:
+            self.assertLessEqual(s.stamp(row["first"]),s.stamp(row["received"]))
 
     def test_fred(self):
         with s.archive("fred-macro") as db:
