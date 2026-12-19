@@ -2,6 +2,7 @@
 Independent listener; no Tailscale identity impersonation, no direct database writes."""
 import hmac
 import json
+from functools import lru_cache
 from datetime import datetime, timezone
 import os
 import re
@@ -9,8 +10,8 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer
 import desk_server as web
 
-RELEASE = "C-SEC.007"
-RELEASE_AT = "19/12/2026 · 20:00 CET"
+RELEASE = "C-SEC.008"
+RELEASE_AT = "19/12/2026 · 20:48 CET"
 PUBLIC = {"/cot-public.json", "/fx-public.json"}
 PRIVATE = {"/api/v1/desk", "/api/v1/cot-overview", "/api/v1/eurusd-m1"}
 
@@ -27,7 +28,7 @@ def route(path,role):
 # source assets are untouched. Exact markers are checked to surface future drift.
 BASE_RELEASE = "C-R2-NEW.013"
 BASE_AT = "19/12/2026 · 07:26 CET"
-B_CHECKPOINT = "R2-NEW.100"
+B_CHECKPOINT = "R2-NEW.103"
 COLLAB_PAGES = ("home","radar","cot","prezzi","mercati","qualita","admin")
 
 def replace_once(text, old, new):
@@ -55,7 +56,7 @@ def asset_for_role(file, body, role):
         text=replace_once(text,'<a class="install-link"','<a href="/">Portale accessi</a> <a class="install-link"')
     elif file=="app.js":
         if role=="owner":
-            text=replace_once(text,"['B · Infrastruttura','R2-NEW.085','Quattro feed TV verificati; copie UTC manuali, nessuna rotazione attiva.','Verificare sei nuovi FX, archiviazione e copertura M1 aggiornata.']","['B · Infrastruttura','"+B_CHECKPOINT+"','Rotazione su copie e lettore multipack verificati; archivio live intatto.','Concorrenza WAL e ripristino da verificare prima dell’uso live.']")
+            text=replace_once(text,"['B · Infrastruttura','R2-NEW.085','Quattro feed TV verificati; copie UTC manuali, nessuna rotazione attiva.','Verificare sei nuovi FX, archiviazione e copertura M1 aggiornata.']","['B · Infrastruttura','"+B_CHECKPOINT+"','Catena multipack e concorrenza simulata verificate su copie; archivio live intatto.','Catalogo, consolidamento, crash recovery e readiness consumer prima dell’uso live.']")
             text=replace_once(text,"['C · Sito','C-R2-NEW.013','PWA installabile, icona proprietaria, gestione online/offline senza cache dati.','Collaudo su iPhone fisico e aggiornamento export B.']","['C · Sito','"+RELEASE+"','Dashboard Google con viste per ruolo e accesso proprietario verificato.','Proiezioni archivio B in sola lettura; collaudo collaboratore su dispositivo reale.']")
         if role=="collaborator":
             start=text.index("if(page[0]==='roadmap'){")
@@ -70,9 +71,10 @@ def asset_for_role(file, body, role):
         text=replace_once(text,"'Base infrastruttura','R2-NEW.085'","'Ultimo checkpoint B consultato','"+(B_CHECKPOINT if role=="owner" else "—")+"'")
         text=replace_once(text,"snapshot al rilascio","snapshot pubblici · accesso Google")
         if role=="owner":
-            text=replace_once(text,"function controlDesk(root){","function archiveRehearsalPanel(){\n const panel=block('Archiviazione cTrader · prove B','risorse','wide'),a=desk?.archiveRehearsals,r=a?.rotation,m=a?.multipack;\n panel.append(note('Collaudi storici su copie isolate. Non è in corso una rotazione automatica; i dati live restano autorevoli.'));\n if(r&&r.live_rotation===false&&r.live_saved_bytes===0&&count(r.before_bytes)&&r.before_bytes>0&&count(r.combined_candidate_bytes)&&count(r.candidate_saved_bytes)&&Array.isArray(r.roles)){\n   panel.append(el('h3','Rotazione fisica · '+r.version),note(rome(r.at)+' · '+f(r.tests)+' test mirati'),\n    line('Copie native',mib(r.before_bytes)),line('Copie ruotate + pack',mib(r.combined_candidate_bytes)),line('Risparmio potenziale su copie',mib(r.candidate_saved_bytes)+' · '+f(100*r.candidate_saved_bytes/r.before_bytes)+'%'),\n    meterResult(r),line('Spazio realmente liberato sul live',mib(r.live_saved_bytes),'muted'),\n    table(['Archivio','Record','Cold','Hot','Prima','Dopo VACUUM'],r.roles.map(x=>[x.role,f(x.rows),f(x.deleted_copy),f(x.tail),mib(x.before_bytes),mib(x.rotated_bytes)])));\n }else panel.append(note('Report rotazione B assente o non coerente.',true));\n if(m&&m.live_rotation===false&&m.live_saved_bytes===0&&count(m.pack_count)&&count(m.total_pack_bytes)&&Array.isArray(m.roles)){\n   panel.append(el('h3','Lettore multipack · '+m.version),note(rome(m.at)+' · '+f(m.tests)+' test mirati · pack temporanei rimossi'),line('Pack verificati',f(m.pack_count)),line('Dimensione totale dei pack di prova',mib(m.total_pack_bytes)),line('Differenza rispetto ai pack precedenti',mib(m.total_pack_bytes-m.previous_pack_bytes)),line('Record verificati',f(total(m.roles,'rows'))),\n    table(['Archivio','Record','Cold','Hot','Pre-cutoff non archiviati'],m.roles.map(x=>[x.role,f(x.rows),f(x.cold_only),f(x.hot_tail),f(x.hot_pre_cutoff_unpacked)])),note('Concorrenza live/WAL non ancora certificata in questo report.'));\n }else panel.append(note('Report multipack B assente o non coerente.',true));\n return panel;\n}\nfunction meterResult(r){\n const box=el('div',null,'source-health');\n meter(box,'Dimensione candidata rispetto alle copie native',r.combined_candidate_bytes,r.before_bytes,mib);\n return box;\n}\nfunction controlDesk(root){")
-            text=replace_once(text,"grid(host,storage,growthPanel()","grid(host,storage,archiveRehearsalPanel(),growthPanel()")
-            text=replace_once(text,"grid(n,marketCoverage(),m1,partitionPanel()","grid(n,archiveRehearsalPanel(),marketCoverage(),m1,partitionPanel()")
+            text=replace_once(text,"function marketCoverage(){","function sourceCoveragePanel(){\n const panel=block('Copertura e freschezza delle fonti','qualita','wide');\n const maxDate=items=>items.filter(x=>typeof x==='string'&&Number.isFinite(Date.parse(x))).sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1)||null;\n const fmtAt=x=>x?rome(x):'—';\n const age=x=>{const t=Date.parse(x);return !Number.isFinite(t)?'—':t>Date.now()+60000?'Orologio da verificare':f(Math.max(0,(Date.now()-t)/60000))+' min';};\n const state=(n,threshold=null,stamp=null,issue=false)=>!count(n)?'Non disponibile':n===0?'Archivio vuoto':issue?'Verifica richiesta':threshold!==null&&!stamp?'Orario non disponibile':threshold!==null&&expired(stamp,threshold)?'Età da verificare':'Dati presenti';\n const rows=[];\n const sumRows=(a,k)=>Array.isArray(a)&&a.every(r=>count(r[k]))?a.reduce((n,r)=>n+r[k],0):null;\n const push=(name,n,unit,period,receipt,threshold=null,issue=false,kind='Ricezione')=>rows.push([name,count(n)?f(n)+' '+unit:'—',period||'—',fmtAt(receipt),age(receipt),state(n,threshold,receipt,issue),kind]);\n const h=desk.health,t=desk.tv;\n push('cTrader',sumRows(h?.rows,'committed_total'),'tick cumulativi',null,h?.at,12,h?.rows?.some(r=>r.flags.length||r.state!=='streaming'),'Campione controllo');\n push('TradingView',sumRows(t?.rows,'count'),'pacchetti',fmtAt(maxDate((t?.rows||[]).map(r=>r.close))),maxDate((t?.rows||[]).map(r=>r.received)),15,t?.rows?.some(r=>r.conflicts||r.missing));\n push('Level II',desk.depth?.count,'eventi campione',null,desk.depth?.at,12,desk.depth?.fresh===false,'Campione controllo');\n const cr=origin==='published'?data?.rows:null;\n push('CFTC COT',cr?.length,'righe snapshot',maxDate((cr||[]).map(r=>r.report_date))?.slice(0,10),statusB?.generated_at,1560,!!feedError||statusB?.markets?.some(x=>x.state==='late_or_missing'||x.state==='missing'),'Export stato');\n const fx=fxData?.pairs?.flatMap(p=>p.history);\n push('BCE',fx?.length,'riferimenti giornalieri',maxDate((fx||[]).map(r=>r.date))?.slice(0,10),fxData?.generated_at,1560,!!fxError,'Export snapshot');\n for(const k of ['fred','eia']){const a=desk[k];push(names[k],sumRows(a,'count'),'periodi × serie',maxDate((a||[]).flatMap(r=>r.points.map(p=>p[0])))?.slice(0,10),maxDate((a||[]).map(r=>r.received)));}\n for(const k of ['nyfed','nyfedHistory','auctions','tic','sec','discovery']){const r=desk[k];push(names[k],r?.count,'righe',r?.last,r?.received);}\n push('Myfxbook',desk.retail?.count,'righe',null,desk.retail?.at);\n panel.append(note('Ultimo periodo ≠ ricezione ≠ orario di controllo. Le età indicative non attestano un ritardo del provider; verificare calendario e sessione. Le unità delle fonti non sono sommabili.'),table(['Fonte','Copertura','Ultimo periodo','Ultimo orario','Età','Stato diagnostico','Tipo orario'],rows));\n if(h?.rows?.length){\n  const validAge=x=>Number.isFinite(x)&&x>=0?f(x)+' s':'Non disponibile';\n  panel.append(el('h3','cTrader · freschezza del campione'),note('Età calcolate da B al '+rome(h.at)+'. Valore mancante non equivale a zero; in pausa di mercato non indica automaticamente un guasto.'),\n   table(['Simbolo','Ultimo evento','Bid','Ask','Verifica'],h.rows.map(r=>[r.symbol,validAge(r.age?.event),validAge(r.age?.bid),validAge(r.age?.ask),r.flags.length?r.flags.join(' · '):r.state])));\n }\n if(t?.rows?.length)panel.append(el('h3','TradingView · identità osservate'),table(['Feed esatto','Ultima chiusura','Ultima ricezione','Età ricezione','Stato'],t.rows.map(r=>[r.symbol,fmtAt(r.close),fmtAt(r.received),age(r.received),state(r.count,15,r.received,!!(r.conflicts||r.missing))])),note('Identità del feed ricevuto; non equivale a mercato attivo o copertura completa del piano 48. I futures ritardati restano distinti.'));\n return panel;\n}\nfunction nyfedSemanticPanel(){\n const n=block('NY Fed · copertura semantica v2','cot','wide'),d=desk?.nyfedSemantic;\n if(!d||!Array.isArray(d.regimes)||!count(d.keys)||!d.keys){n.append(note('Catalogo v2 assente o incoerente. Il catalogo precedente resta disponibile.',true));return n}\n const cls=['full_catalog_description','official_menu_exact_leaf','ambiguous_menu_paths','unavailable'];\n const sum=k=>d.regimes.reduce((a,r)=>a+r.classes[k],0),obs=k=>d.regimes.reduce((a,r)=>a+r.observations_by_class[k],0);\n const full=sum(cls[0]),menu=sum(cls[1]),amb=sum(cls[2]),missing=sum(cls[3]);\n n.append(note('Catalogo B '+d.version+' · '+rome(d.at)+' · menu ufficiali distinti dalle definizioni complete; nessuna unità o definizione inventata.'),\n metrics(card('Definizioni complete',f(full)+' / '+f(d.keys),'Catalogo ufficiale per regime'),card('Contesto menu univoco',f(menu),'Non equivale a definizione FR2004'),card('Non risolte',f(amb+missing),f(amb)+' ambigue · '+f(missing)+' mancanti')),\n line('Codici con definizione o contesto',f(full+menu)+' / '+f(d.keys)+' · '+f(100*(full+menu)/d.keys)+'%'),\n line('Osservazioni con definizione o contesto',f(obs(cls[0])+obs(cls[1]))+' / '+f(d.observations)),\n table(['Regime','Codici','Descrizioni complete','Menu univoco','Ambigue','Mancanti','Osservazioni'],d.regimes.map(r=>[r.regime,f(r.keys),...cls.map(k=>f(r.classes[k])),f(r.observations)])),\n note('I codici restano distinti per regime. Il catalogo attuale non ricostruisce le informazioni disponibili in passato.'));\n return n;\n}\nfunction marketCoverage(){")
+            text=replace_once(text,"function controlDesk(root){","function archiveRehearsalPanel(){\n const panel=block('Archiviazione cTrader · prove B','risorse','wide'),a=desk?.archiveRehearsals,r=a?.rotation,m=a?.multipack;\n panel.append(note('Collaudi storici su copie isolate. Non è in corso una rotazione automatica; i dati live restano autorevoli.'));\n if(r&&r.live_rotation===false&&r.live_saved_bytes===0&&count(r.before_bytes)&&r.before_bytes>0&&count(r.combined_candidate_bytes)&&count(r.candidate_saved_bytes)&&Array.isArray(r.roles)){\n   panel.append(el('h3','Rotazione fisica · '+r.version),note(rome(r.at)+' · '+f(r.tests)+' test mirati'),\n    line('Copie native',mib(r.before_bytes)),line('Copie ruotate + pack',mib(r.combined_candidate_bytes)),line('Risparmio potenziale su copie',mib(r.candidate_saved_bytes)+' · '+f(100*r.candidate_saved_bytes/r.before_bytes)+'%'),\n    meterResult(r),line('Spazio realmente liberato sul live',mib(r.live_saved_bytes),'muted'),\n    table(['Archivio','Record','Cold','Hot','Prima','Dopo VACUUM'],r.roles.map(x=>[x.role,f(x.rows),f(x.deleted_copy),f(x.tail),mib(x.before_bytes),mib(x.rotated_bytes)])));\n }else panel.append(note('Report rotazione B assente o non coerente.',true));\n if(m&&m.live_rotation===false&&m.live_saved_bytes===0&&count(m.pack_count)&&count(m.total_pack_bytes)&&Array.isArray(m.roles)){\n   panel.append(el('h3','Lettore multipack · '+m.version),note(rome(m.at)+' · '+f(m.tests)+' test mirati · pack temporanei rimossi'),line('Pack verificati',f(m.pack_count)),line('Dimensione totale dei pack di prova',mib(m.total_pack_bytes)),line('Differenza rispetto ai pack precedenti',mib(m.total_pack_bytes-m.previous_pack_bytes)),line('Record verificati',f(total(m.roles,'rows'))),\n    table(['Archivio','Record','Cold','Hot','Pre-cutoff non archiviati'],m.roles.map(x=>[x.role,f(x.rows),f(x.cold_only),f(x.hot_tail),f(x.hot_pre_cutoff_unpacked)])),note('Questo report precede le prove WAL successive; nessuna certificazione live.'));\n }else panel.append(note('Report multipack B assente o non coerente.',true));\n return panel;\n}\nfunction meterResult(r){\n const box=el('div',null,'source-health');\n meter(box,'Dimensione candidata rispetto alle copie native',r.combined_candidate_bytes,r.before_bytes,mib);\n return box;\n}\nfunction controlDesk(root){")
+            text=replace_once(text,"grid(host,storage,growthPanel()","grid(host,storage,sourceCoveragePanel(),archiveRehearsalPanel(),growthPanel()")
+            text=replace_once(text,"grid(n,marketCoverage(),m1,partitionPanel()","grid(n,sourceCoveragePanel(),nyfedSemanticPanel(),archiveRehearsalPanel(),marketCoverage(),m1,partitionPanel()")
     elif file=="shell.js" and role=="collaborator":
         text=replace_once(text,"if(link){const a=el('a','Apri scheda →');","if(link&&pages.some(p=>p[0]===link)){const a=el('a','Apri scheda →');")
         text=replace_once(text,"Non disponibili nel LAB","Non disponibili per questo ruolo")
@@ -163,9 +165,65 @@ def archive_rehearsals():
         except (OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError):out[key]=None
     return out
 
+SEMANTIC_TYPES = ("full_catalog_description","official_menu_exact_leaf","ambiguous_menu_paths","unavailable")
+
+def nyfed_semantic_projection(d):
+    if d["version"]!="R2-NEW.094" or not 1<=len(d["regimes"])<=12:
+        raise ValueError("unexpected NY Fed catalog")
+    at=datetime.fromisoformat(d["generated_at"])
+    if at.utcoffset() is None or at>datetime.now(timezone.utc):
+        raise ValueError("invalid catalog timestamp")
+    regimes=[];seen=set()
+    for r in d["regimes"]:
+        name=r["regime"]
+        if not re.fullmatch(r"[A-Z0-9]{1,16}",name) or name in seen:
+            raise ValueError("invalid regime")
+        seen.add(name);counts={k:0 for k in SEMANTIC_TYPES};obs={k:0 for k in SEMANTIC_TYPES};keys=set()
+        if len(r["series"])!=number(r["keys"]) or len(r["series"])>5000:
+            raise ValueError("invalid series count")
+        for item in r["series"]:
+            key=item["keyid"];kind=item["semantic_coverage"]
+            if not isinstance(key,str) or not key or key in keys or kind not in counts:
+                raise ValueError("invalid key or class")
+            keys.add(key)
+            if kind=="full_catalog_description" and (item["description_status"]!="official_exact_regime" or not item["description"]):
+                raise ValueError("full definition missing")
+            if kind!="full_catalog_description" and item["description_status"]=="official_exact_regime":
+                raise ValueError("definition misclassified")
+            if kind=="official_menu_exact_leaf" and (item["menu_status"]!=kind or len(item["menu_paths"])!=1 or item["menu_paths"][0]["has_children"] is not False):
+                raise ValueError("menu not unique leaf")
+            if kind=="ambiguous_menu_paths" and (item["menu_status"]!=kind or len(item["menu_paths"])<2):
+                raise ValueError("ambiguity missing")
+            counts[kind]+=1;obs[kind]+=number(item["observations"])
+        declared=r["semantic_coverage_counts"]
+        if not isinstance(declared,dict) or any(k not in counts or number(v)!=counts[k] for k,v in declared.items()) or any(v and k not in declared for k,v in counts.items()) or sum(obs.values())!=number(r["observations"]) or counts["full_catalog_description"]!=number(r["described"]) or r["keys"]-r["described"]!=number(r["missing_descriptions"]):
+            raise ValueError("catalog totals inconsistent")
+        regimes.append({"regime":name,"keys":r["keys"],"observations":r["observations"],"classes":counts,"observations_by_class":obs})
+    return {"version":d["version"],"at":at.isoformat(),"regimes":regimes,"keys":sum(r["keys"] for r in regimes),"observations":sum(r["observations"] for r in regimes)}
+
+@lru_cache(maxsize=1)
+def semantic_cached(path, fingerprint):
+    import stat
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    with os.fdopen(fd,"rb") as f:
+        st=os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode) or (st.st_ino,st.st_size,st.st_mtime_ns)!=fingerprint or not 0<st.st_size<=4_000_000:
+            raise ValueError("catalog changed or invalid")
+        raw=f.read(4_000_001)
+    if len(raw)>4_000_000:raise ValueError("catalog too large")
+    return nyfed_semantic_projection(json.loads(raw))
+
+def nyfed_semantic():
+    try:
+        p=web.src.PRIVATE/"nyfed-pd-key-catalog-v2.json";st=p.lstat()
+        return semantic_cached(p,(st.st_ino,st.st_size,st.st_mtime_ns))
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError,IndexError):
+        return None
+
 def owner_desk(raw):
     obj=json.loads(raw)
     obj["archiveRehearsals"]=archive_rehearsals()
+    obj["nyfedSemantic"]=nyfed_semantic()
     return json.dumps(obj,ensure_ascii=False,allow_nan=False,separators=(",",":")).encode()
 
 class Handler(web.Handler):
