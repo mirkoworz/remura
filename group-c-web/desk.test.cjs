@@ -18,7 +18,7 @@ for(const name of ['nyfed','nyfedHistory','auctions','auctionsV1','tic','sec','d
 sample.nyfedHistory={at:now,count:2,regimes:[{regime:'Test',keys:2,described:1,missing_descriptions:1,observations:2}]};
 const node=load('design.test.cjs').split(' class N{')[1].split(' const ids=')[0];
 const src=['fx.js','dashboard.js','shell.js','app.js'].map(load).join('\n');
-const bootstrap=new Function('fetch','doc','window','location','document',src+'\nreturn {pages,render,refreshDesk,validateBars,validateMarketBars,validateDesk,warnings,readJSON,get:()=>desk,status:()=>deskError};');
+const bootstrap=new Function('fetch','doc','window','location','document',src+'\nreturn {pages,render,refreshDesk,validateBars,validateMarketBars,validateDesk,warnings,readJSON,localOverview,validateOverview,cotWindowMetrics,compareCurrency,get:()=>desk,status:()=>deskError};');
 async function run(){
  const N=new Function('return class N{'+node)();
  const doc=new N(),ids={},win=new N(),loc={hash:'#home'};
@@ -39,6 +39,16 @@ async function run(){
  await settle();assert.ok(ids.content.textContent.includes('EURUSD · M1'));
  assert.throws(()=>app.validateMarketBars({...historical('EURUSD'),symbol:'XAUUSD'},'EURUSD'));
  assert.throws(()=>app.validateMarketBars({...historical('EURUSD'),frames:{M1:bar.rows.slice(1).reverse(),M5:[],M15:[]}},'EURUSD'));
+ const pts=[['2026-01-01',0,2],['2026-01-08',10,2]];
+ assert.deepEqual(app.cotWindowMetrics(pts,2).index,[100,null]);
+ assert.deepEqual(app.cotWindowMetrics(pts,26).index,[null,null]);
+ assert.equal(app.cotWindowMetrics(pts,2).days,7);
+ const local=app.localOverview(),key=read('cot-public.json').status.generated_at;
+ assert.equal(app.validateOverview({schema:'remura.cot-overview.v1',generated_at:key,reports:local},local,key).length,14);
+ assert.throws(()=>app.validateOverview({schema:'remura.cot-overview.v1',generated_at:'wrong',reports:local},local,key));
+ assert.ok(app.compareCurrency('EURUSD',local).length);
+ assert.match(await open('cot'),/Confronto istituzionale/);
+ assert.match(await open('macro'),/Quadro FRED/);
  assert.match(await open('ctrader'),/Pausa per quota/);
  assert.match(await open('tradingview'),/FX:EURUSD/);
  assert.match(await open('macro'),/DGS10/);

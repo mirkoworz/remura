@@ -100,6 +100,25 @@ class Desk(unittest.TestCase):
             self.assertEqual(sorted(set(dates)),dates)
             self.assertTrue(all(s.stamp(x["received_at"])<=s.stamp(d["generated_at"]) for x in d["rows"]))
 
+    def test_cot_overview(self):
+        d=json.loads(self.fetch("/api/v1/cot-overview"))
+        source=s.public_cot()
+        self.assertEqual(d["generated_at"],source["status"]["generated_at"])
+        self.assertEqual(len(d["reports"]),14)
+        for r in d["reports"]:
+            rows=sorted((x for x in source["rows"] if x["instrument"]==r["code"] and x["series"]==r["series"]),key=lambda x:x["report_date"])
+            self.assertEqual(len(r["points"]),260)
+            self.assertEqual(sorted(set(p[0] for p in r["points"])),[p[0] for p in r["points"]])
+            keys=s.FIELDS[r["series"].removeprefix("cot_")]
+            for p,x in zip(r["points"][-len(rows):],rows):
+                self.assertEqual(p[0],x["report_date"])
+                for j in range(2):
+                    self.assertAlmostEqual(p[j+1],100*(x["positions"][keys[2*j]]-x["positions"][keys[2*j+1]])/x["open_interest"])
+        self.fetch("/api/v1/cot-overview",403,{"Tailscale-User-Login":None})
+        self.fetch("/api/v1/cot-overview?x=1",404)
+        for r in s.macro("fred"):
+            self.assertEqual(len(r["points"]),min(r["count"],120))
+
     def test_candles(self):
         d=json.loads(self.fetch("/api/v1/eurusd-m1"))
         self.assertEqual(d["kind"],"tick_count")

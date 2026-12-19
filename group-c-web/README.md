@@ -1,6 +1,6 @@
-# REMURA 2.0 — Gruppo C · C-R2-NEW.010
+# REMURA 2.0 — Gruppo C · C-R2-NEW.011
 
-18 dicembre 2026 · 19:31 CET · sviluppo sul ramo remura2/group-c-web-20261215. Le sezioni .001–.007 descrivono le versioni storiche. Pubblicare soltanto la lista esplicita degli asset. La directory di lavoro contiene anche sorgenti, test e file di servizio e deve restare fuori dal server statico.
+19 dicembre 2026 · 06:47 CET · sviluppo sul ramo remura2/group-c-web-20261215. Le sezioni .001–.007 descrivono le versioni storiche. Pubblicare soltanto la lista esplicita degli asset. La directory di lavoro contiene anche sorgenti, test e file di servizio e deve restare fuori dal server statico.
 
 ## Area privata (.008 e .009)
 
@@ -12,6 +12,9 @@ FRED ed EIA contano i periodi distinti per serie. La scheda macro separa i regim
 
 ## C-R2-NEW.010 — scheda mercato
 L'endpoint privato in sola lettura `/api/v1/market-bars/{symbol}` usa esclusivamente il backup B pre-082, con otto simboli espliciti. M1 originale e M5/M15 derivati da minuti consecutivi e bucket UTC completi, massimo 120 candele per timeframe. Nessuna interpolazione, nessun accesso al database principale live. Fonte, periodo storico, ultima chiusura e acquisizione visibili; tre simboli senza storico mostrano stato mancante. L'endpoint precedente EURUSD M1 resta compatibile. Cache per simbolo, una richiesta su selezione e nessuna chiamata a provider. COT collegato mediante contratti distinti; TradingView FX:EURUSD identificato separatamente. Data Center mostra copertura M1 nel backup .082. Nessuna stima di volume scambiato, delta o CVD.
+
+## C-R2-NEW.011 — confronto istituzionale e macro
+Endpoint privato aggregato /api/v1/cot-overview, cache 300 secondi, massimo 260 report per ciascun contratto. Storico immutabile unito allo snapshot CFTC validato soltanto quando le date si sovrappongono. TFF e Disaggregated separate, netto/OI, delta in punti percentuali, indice min-max, percentile e campioni effettivi. Confronti valutari su date comuni, USD come zero di riferimento. Vista descrittiva delle revisioni disponibili, non point-in-time. Il LAB usa esclusivamente lo snapshot pubblico e non inventa un indice senza campioni sufficienti. FRED ed EIA mostrano fino a 120 osservazioni native per serie, con intervalli 24/60/120 e quadro FRED. TradingView espone i simboli esatti, distingue QQQ e i due futures ritardati. Base B .084, nessuna nuova chiamata ai provider o modifica agli archivi A/B.
 
 ## LAB pubblico
 

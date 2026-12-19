@@ -112,9 +112,10 @@ function marketDashboard(root){
   else live.append(note('Nessun controllo cTrader disponibile per questo mercato.'));
   if(marketHistorySymbols.includes(m.symbol))live.append(candleCard(m.symbol));
   else live.append(note('Storico cTrader non collegato per questo mercato.'));
-  const tv=desk?.tv?.rows.find(x=>m.symbol==='EURUSD'&&x.symbol==='FX:EURUSD');
+  const tvId={EURUSD:'FX:EURUSD',GBPUSD:'FX:GBPUSD',AUDUSD:'FX:AUDUSD',NZDUSD:'FX:NZDUSD',USDJPY:'FX:USDJPY',USDCAD:'FX:USDCAD',USDCHF:'FX:USDCHF',QQQ:'BATS:QQQ','NQ1!':'CME_MINI_DL:NQ1!','MNQ1!':'CME_MINI_DL:MNQ1!'}[m.symbol];
+  const tv=desk?.tv?.rows.find(x=>tvId&&x.symbol===tvId);
   const tvBox=block('TradingView · M5','tradingview');
-  if(tv)tvBox.append(line('Identità feed',tv.symbol),line('Pacchetti',f(tv.count)),line('Ultima ricezione',rome(tv.received)),line('Conflitti',f(tv.conflicts)),note('Feed distinto da cTrader. Idoneità dichiarata, nessun segnale validato.'),jump('Dettaglio TradingView','tradingview'));
+  if(tv)tvBox.append(line('Identità feed',tv.symbol),line('Pacchetti',f(tv.count)),line('Ultima chiusura',rome(tv.close)),line('Ultima ricezione',rome(tv.received)),note(tvFeedNote(tv.symbol)),line('Conflitti',f(tv.conflicts)),note('Feed distinto da cTrader. Idoneità dichiarata, nessun segnale validato.'),jump('Dettaglio TradingView','tradingview'));
   else tvBox.append(note('Nessuna ricezione con mapping verificato per questo mercato.'));
   live.append(tvBox);
   const links=el('div',null,'chart-toolbar');

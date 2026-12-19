@@ -39,7 +39,7 @@ function validateDesk(d){
   backup:r=>stamp(r.at)&&Array.isArray(r.rows),
   services:r=>r&&typeof r==='object'&&Object.values(r).every(s=>s&&typeof s==='object')
  };
- for(const k of ['fred','eia'])checks[k]=rows=>Array.isArray(rows)&&rows.every(r=>typeof r.id==='string'&&count(r.count)&&Array.isArray(r.points)&&r.points.length<=24&&r.points.every(([day,value])=>validDate(day)&&(value===null||Number.isFinite(Number(value)))));
+ for(const k of ['fred','eia'])checks[k]=rows=>Array.isArray(rows)&&rows.every(r=>typeof r.id==='string'&&count(r.count)&&Array.isArray(r.points)&&r.points.length<=120&&r.points.every(([day,value])=>validDate(day)&&(value===null||Number.isFinite(Number(value)))));
  for(const k of Object.keys(names)){
    let valid=false;
    try{valid=!!d[k]&&(checks[k]?checks[k](d[k]):count(d[k].count))}catch{}
@@ -81,6 +81,80 @@ function historyNote(rows){
  if(!privateView||origin!=='published')return 'Confronto fra report disponibili';
  const state=historyCache.get(selected);
  return state===null?'Caricamento storico…':!state||rows.length<=groups().get(selected).length?'Storico esteso non disponibile o non allineato':f(rows.length)+' report · dal '+rows[0].report_date;
+}
+const cotWindows=[26,52,156,260];
+let compareWindow=52,comparePair='EURUSD',overviewTask=null,overviewKey='';
+function localOverview(){
+ return [...groups().values()].map(a=>{
+  const r=a.at(-1),state=statusB?.markets.find(x=>'cot_'+x.dataset===r.series&&x.contract_code===r.instrument)?.state||'non verificato';
+  return {code:r.instrument,series:r.series,name:r.market_name,observed:r.available_at,state,points:a.slice(-260).map(x=>[x.report_date,...stats(x)])};
+ });
+}
+function validateOverview(d,local,key){
+ if(d?.schema!=='remura.cot-overview.v1'||d.generated_at!==key||!Array.isArray(d.reports)||d.reports.length!==local.length)throw Error('Confronto non allineato');
+ const seen=new Set();
+ for(const r of d.reports){
+  const k=r.series+':'+r.code,ref=local.find(x=>x.series===r.series&&x.code===r.code);
+  if(seen.has(k)||!ref||r.name!==ref.name||r.state!==ref.state||r.observed!==ref.observed||!Array.isArray(r.points)||r.points.length<ref.points.length||r.points.length>260)throw Error('Contratto non allineato');
+  seen.add(k);
+  let prev='';
+  for(const row of r.points){if(!Array.isArray(row)||row.length!==3||!validDate(row[0])||row[0]<=prev||!row.slice(1).every(v=>Number.isFinite(v)&&Math.abs(v)<=100))throw Error('Serie non valida');prev=row[0]}
+  const tail=r.points.slice(-ref.points.length);
+  if(!ref.points.every((p,i)=>p[0]===tail[i][0]&&Math.abs(p[1]-tail[i][1])<1e-8&&Math.abs(p[2]-tail[i][2])<1e-8))throw Error('Serie non coerente con export');
+ }
+ return d.reports;
+}
+function cotWindowMetrics(points,n){
+ const a=points.slice(-n),last=a.at(-1),prev=a.at(-2);
+ if(!last)return null;
+ const days=prev?(Date.parse(last[0])-Date.parse(prev[0]))/86400000:null;
+ return {date:last[0],n:a.length,days,net:last.slice(1),delta:prev?last.slice(1).map((x,i)=>x-prev[i+1]):[null,null],
+  index:[1,2].map(i=>a.length===n?minmax(a.map(p=>p[i])):null),percentile:[1,2].map(i=>a.length===n?percentile(a.map(p=>p[i])):null)};
+}
+function compareCurrency(pair,records){
+ if(!fxPairs.includes(pair))return [];
+ const b=pair.slice(0,3),q=pair.slice(3),leg=c=>records.find(r=>r.series==='cot_tff'&&r.code===currencies[c])?.points||[];
+ const x=new Map(leg(b).map(p=>[p[0],p.slice(1)])),y=new Map(leg(q).map(p=>[p[0],p.slice(1)]));
+ const dates=(b==='USD'?[...y.keys()]:q==='USD'?[...x.keys()]:[...x.keys()].filter(k=>y.has(k))).sort();
+ return dates.map(d=>[d,...(b==='USD'?[0,0]:x.get(d)).map((v,i)=>v-(q==='USD'?0:y.get(d)[i]))]);
+}
+function cotComparePanel(){
+ const panel=block('Confronto istituzionale','cot','wide'),tools=el('div',null,'chart-toolbar'),out=el('div'),select=el('select'),pair=el('select');
+ select.setAttribute('aria-label','Finestra confronto COT');pair.setAttribute('aria-label','Confronto valutario COT');
+ for(const n of cotWindows){let o=el('option',n+' report');o.value=String(n);select.append(o)}
+ for(const sym of fxPairs){let o=el('option',sym);o.value=sym;pair.append(o)}
+ select.value=String(compareWindow);pair.value=comparePair;tools.append(select,pair);panel.append(tools,out);
+ const local=localOverview();let records=local,source=privateView?'Snapshot COT corrente · storico esteso in caricamento':'Snapshot CFTC disponibile';
+ const show=()=>{
+  const n=compareWindow,fmt=(v,unit='')=>v===null||v===undefined?'—':f(v)+unit;
+  out.replaceChildren(note(source+' · finestra di '+n+' report osservati. Scala min-max 0–100 e percentile empirico. Frequenza variabile, nessuna probabilità o segnale.'));
+  for(const series of ['cot_tff','cot_disagg']){
+   const labels=fields[series].slice(0,2),rows=records.filter(r=>r.series===series);
+   out.append(el('h3',series==='cot_tff'?'TFF · futures finanziari':'Disaggregated · materie prime'));
+   if(!rows.length){out.append(note('Nessuna serie disponibile.'));continue}
+   out.append(table(['Contratto','Report','Campioni','Stato',labels[0]+' netto/OI',labels[0]+' Δ pp',labels[0]+' indice',labels[0]+' percentile',labels[1]+' netto/OI',labels[1]+' Δ pp',labels[1]+' indice',labels[1]+' percentile','Giorni Δ'],rows.map(r=>{
+    const v=cotWindowMetrics(r.points,n);
+    return [r.name,v.date,v.n+'/'+n,stateLabel({state:r.state}),fmt(v.net[0],'%'),fmt(v.delta[0]),fmt(v.index[0]),fmt(v.percentile[0]),fmt(v.net[1],'%'),fmt(v.delta[1]),fmt(v.index[1]),fmt(v.percentile[1]),fmt(v.days)];
+   })));
+  }
+  const points=compareCurrency(comparePair,records),v=cotWindowMetrics(points,n);
+  out.append(el('h3','Contesto valutario · '+comparePair),note('Differenza dei netti/OI dei futures valutari su date coincidenti. USD = riferimento zero; nessuna sostituzione con USD Index. Unità punti percentuali; nessuna misura spot.'));
+  if(v)out.append(note('Ultimo report comune '+v.date+' · '+v.n+'/'+n+' osservazioni'),table(['Categoria','Differenza pp','Δ pp','Indice','Percentile'],['Asset Manager','Leveraged Funds'].map((k,i)=>[k,fmt(v.net[i]),fmt(v.delta[i]),fmt(v.index[i]),fmt(v.percentile[i])])),spark(points.slice(-n).map(p=>p[1]),comparePair+' · differenziale Asset Manager'));
+  else out.append(note('Nessun report comune disponibile.',true));
+ };
+ select.onchange=()=>{compareWindow=Number(select.value);show()};pair.onchange=()=>{comparePair=pair.value;show()};show();
+ if(privateView&&origin==='published'&&statusB&&local.length){
+  const key=statusB.generated_at;
+  if(overviewKey!==key||!overviewTask){
+   overviewKey=key;overviewTask=readJSON('./api/v1/cot-overview',400000).then(d=>validateOverview(d,local,key)).catch(()=>{if(overviewKey===key)overviewTask=null;return null});
+  }
+  overviewTask.then(r=>{
+   if(r){records=r;source='Storico esteso CFTC · revisioni disponibili, non storico point-in-time'}
+   else source='Storico esteso non disponibile · ultimo snapshot';
+   show();
+  });
+ }
+ return panel;
 }
 function currentRoute(){return pages.find(p=>'#'+p[0]===location.hash)?.[0]||'home'}
 function headerStatus(){
@@ -311,32 +385,54 @@ function cTrader(root){
  if(p)detail.append(line('Recupero M1',p.state==='paused_quota'?'Pausa per quota':p.state),note('Stato del piano al '+rome(p.at)));
  root.append(grid(n,candleCard(),detail));
 }
+function tvFeedNote(symbol){return symbol.startsWith('CME_MINI_DL:')?'Futures continuativo · feed ritardato':symbol==='BATS:QQQ'?'ETF · venue BATS, distinta da NASDAQ': 'Feed identificato · realtime non certificato'}
 function tradingView(root){
  if(unavailable(root,'TradingView · archivio M5','Ricezione, copertura e controlli dei pacchetti Science v3.'))return;
  const a=desk.tv?.rows;
  if(!a?.length){root.append(note(a?'Nessun pacchetto in archivio.':'Archivio non leggibile.',!a));return}
  root.append(metrics(card('Pacchetti',f(total(a,'count')),'Ricezioni archiviate'),card('Simboli rilevati',f(a.length),'Identità del feed'),card('Indicati idonei',f(total(a,'claimed')),'Dichiarazione del payload'),card('Conflitti',f(total(a,'conflicts')),'Pacchetti da verificare')));
  const box=block('Ricezione TradingView','tradingview','wide');
- box.append(table(['Simbolo','Pacchetti','Ultima chiusura','Ultima ricezione','Idonei dichiarati','Conflitti','Righe mancanti¹'],a.map(r=>[r.symbol,f(r.count),rome(r.close),rome(r.received),f(r.claimed),f(r.conflicts),f(r.missing)])),note('¹ Pacchetti con righe footprint mancanti. Orari di Roma. Un flag di idoneità non equivale a una validazione scientifica.'));
+ box.append(table(['Simbolo','Provenienza','Pacchetti','Ultima chiusura','Ultima ricezione','Idonei dichiarati','Conflitti','Righe mancanti¹'],a.map(r=>[r.symbol,tvFeedNote(r.symbol),f(r.count),rome(r.close),rome(r.received),f(r.claimed),f(r.conflicts),f(r.missing)])),note('¹ Pacchetti con righe footprint mancanti. Orari di Roma. Un flag di idoneità non equivale a una validazione scientifica.'));
  const plan=block('Copertura','mercati','wide');plan.append(note('Catalogo di raccolta previsto su 48 strumenti. I 9 micro aggiuntivi sono compatibili con Pine. Qui compaiono solo i simboli ricevuti, senza unire ETF, indici o futures.'),jump('Vedi catalogo','mercati'));
  root.append(grid(box,plan));
 }
 const seriesLabels={DGS10:'Treasury a 10 anni',DGS2:'Treasury a 2 anni',T10Y2Y:'Differenziale 10–2 anni',DFF:'Federal funds',CPIAUCSL:'Prezzi al consumo',CPILFESL:'Prezzi al consumo core',PAYEMS:'Occupazione non agricola',ICSA:'Richieste iniziali di sussidio',UNRATE:'Disoccupazione',WALCL:'Attività Fed',M2SL:'Moneta M2',RRPONTSYD:'Reverse repo overnight',WRESBAL:'Riserve bancarie',WTREGEN:'Conto generale del Tesoro',PCE:'Spesa per consumi',PCEC96:'Spesa reale per consumi',PCEPI:'Prezzi PCE',PCEPILFE:'Prezzi PCE core',NFCI:'Condizioni finanziarie',ANFCI:'Condizioni finanziarie corrette',STLFSI4:'Stress finanziario'};
 const chosen={fred:'DGS10',eia:'PET.WCESTUS1.W'};
+const macroRanges={fred:60,eia:60};
+const macroGroups=[
+ ['Tassi e curva',['DFF','DGS2','DGS10','T10Y2Y']],
+ ['Prezzi e consumi',['CPIAUCSL','CPILFESL','PCEPI','PCEPILFE','PCE','PCEC96']],
+ ['Lavoro',['PAYEMS','UNRATE','ICSA']],
+ ['Liquidità e condizioni finanziarie',['WALCL','WRESBAL','WTREGEN','RRPONTSYD','M2SL','NFCI','ANFCI','STLFSI4']]
+];
+function macroOverview(){
+ const n=block('Quadro FRED','macro','wide');
+ if(!desk?.fred?.length){n.append(note('Serie FRED non disponibili.'));return n}
+ for(const [label,keys] of macroGroups){
+  const rows=keys.map(k=>desk.fred.find(r=>r.id===k)).filter(Boolean);
+  if(!rows.length)continue;
+  n.append(el('h3',label),table(['Serie','Periodo','Valore nativo','Variazione precedente','Ricezione'],rows.map(r=>{
+   const a=r.points.at(-1),b=r.points.at(-2),delta=a&&b&&a[1]!==null&&b[1]!==null?Number(a[1])-Number(b[1]):null;
+   return [seriesLabels[r.id]||r.id,a?.[0]??'—',a?.[1]??'—',f(delta),rome(r.received)];
+  })));
+ }
+ n.append(note('Valori nelle unità native delle singole serie. Variazioni tra periodi adiacenti disponibili; nessuna somma, graduatoria o correlazione tra unità diverse. Revisioni correnti.'));
+ return n;
+}
 function seriesPanel(key,title){
  const rows=desk[key],p=block(title,'macro','half');
  if(!rows?.length){p.append(note(rows?'Nessuna serie acquisita.':'Archivio non leggibile.',!rows));return p}
  const select=el('select');select.setAttribute('aria-label','Serie '+title);
  for(const r of rows){const o=el('option',r.id+(seriesLabels[r.id]?' · '+seriesLabels[r.id]:''));o.value=r.id;select.append(o)}
- const detail=el('div');p.append(select,detail);
+ const detail=el('div'),range=el('select');range.setAttribute('aria-label','Periodo grafico '+title);for(const n of [24,60,120]){const o=el('option',n+' osservazioni');o.value=String(n);range.append(o)}range.value=String(macroRanges[key]);range.onchange=()=>{macroRanges[key]=Number(range.value);draw()};p.append(select,range,detail);
  function draw(){
   const r=rows.find(x=>x.id===chosen[key])||rows[0];select.value=r.id;
   const last=r.points.at(-1),v=last?.[1],prev=r.points.at(-2)?.[1];
   detail.replaceChildren(el('div',v==null?'—':String(v).replace('.',',')+(r.unit?' '+r.unit:''),'metric'),note(r.description||seriesLabels[r.id]||r.id),
    line('Periodo',last?.[0]),line('Precedente',prev==null?'—':String(prev).replace('.',',')),line('Ricezione',rome(r.received)),line('Periodi distinti',f(r.count)));
   if(r.vintage)detail.append(line('Versione osservazione',r.vintage));
-  detail.append(spark(r.points.map(x=>x[1]===null?null:Number(x[1])),r.id+' · ultime osservazioni'));
-  const d=el('details');d.append(el('summary','Ultimi '+r.points.length+' periodi'),table(['Periodo','Valore nativo'],r.points.slice().reverse().map(([date,val])=>[date,val??'—'])));detail.append(d);
+  const visible=r.points.slice(-macroRanges[key]);detail.append(spark(visible.map(x=>x[1]===null?null:Number(x[1])),r.id+' · ultime osservazioni'));
+  const d=el('details');d.append(el('summary','Ultimi '+visible.length+' periodi'),table(['Periodo','Valore nativo'],visible.slice().reverse().map(([date,val])=>[date,val??'—'])));detail.append(d);
  }
  select.onchange=()=>{chosen[key]=select.value;draw()};draw();return p;
 }
@@ -357,7 +453,7 @@ function institutional(){
 function macroDashboard(root){
  if(unavailable(root,'Macroeconomia e istituzionali','FRED, energia EIA, Treasury, NY Fed e dichiarazioni 13F.'))return;
  root.append(metrics(card('Serie FRED',f(desk.fred?.length),'Ultima acquisizione per data'),card('Periodi FRED',f(total(desk.fred,'count')),'Coppie serie e data'),card('Serie EIA',f(desk.eia?.length),'Energia'),card('Periodi EIA',f(total(desk.eia,'count')),'Coppie serie e data')),
- grid(seriesPanel('fred','FRED'),seriesPanel('eia','EIA'),institutional()),note('Valori nativi. I punti mancanti interrompono la linea. Le revisioni attuali non ricostruiscono ciò che era noto in passato. Product supplied è una proxy della domanda.'));
+ grid(macroOverview(),seriesPanel('fred','FRED'),seriesPanel('eia','EIA'),institutional()),note('Valori nativi. I punti mancanti interrompono la linea. Le revisioni attuali non ricostruiscono ciò che era noto in passato. Product supplied è una proxy della domanda.'));
 }
 function retailDashboard(root){
  if(unavailable(root,'Myfxbook · sentiment retail','La prova di connessione è separata dai dati archiviati.'))return;
@@ -417,7 +513,7 @@ function controlDesk(root){
  const cloud=block('Cloudflare · MAIN','risorse'),cf=desk.cloud;
  if(cf)cloud.append(note('Misura del Gruppo B al '+rome(cf.at)+' · cumulato UTC. Rilevazione fissa.'),line('Richieste Workers',f(cf.requests)),line('Errori Workers',f(cf.errors)),line('Righe D1 lette',f(cf.reads)),line('Righe D1 scritte',f(cf.writes)));
  else cloud.append(note('Nessuna misura Cloudflare verificata.'));
- const state=block('Versioni e costi','roadmap');state.append(line('Gruppo C','C-R2-NEW.010'),line('Base infrastruttura','R2-NEW.082'),line('Science',desk.science?.version),line('Costi effettivi','Non verificati'),note('Le rilevazioni di utilizzo non certificano la fattura.'),jump('Apri roadmap','roadmap'));
+ const state=block('Versioni e costi','roadmap');state.append(line('Gruppo C','C-R2-NEW.011'),line('Base infrastruttura','R2-NEW.084'),line('Science',desk.science?.version),line('Costi effettivi','Non verificati'),note('Le rilevazioni di utilizzo non certificano la fattura.'),jump('Apri roadmap','roadmap'));
  root.append(stats,top,grid(host,storage,alertsPanel(),collectors,quota,cloud,state,brokerCard()));
 }
 function dataDesk(root){

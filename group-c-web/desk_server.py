@@ -31,6 +31,8 @@ def identity():
 def project(path):
     if path.startswith("/api/v1/market-bars/"):
         return src.market_bars(path.split("/")[-1])
+    if path == "/api/v1/cot-overview":
+        return src.cot_overview()
     if path == "/api/v1/desk":
         return src.dashboard()
     if path == "/api/v1/eurusd-m1":
@@ -110,7 +112,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200,body,STATIC[file])
             if path.startswith("/api/v1/market-bars/") and path != "/api/v1/market-bars/"+file.split("/")[-1]:
                 return self.respond(404)
-            if path not in ("/api/v1/desk","/api/v1/eurusd-m1","/cot-public.json","/fx-public.json") and not (
+            if path not in ("/api/v1/desk","/api/v1/cot-overview","/api/v1/eurusd-m1","/cot-public.json","/fx-public.json") and not (
                 re.fullmatch(r"/api/v1/cot/[0-9A-Z]{6}",path) and file.split("/")[-1] in CODES) and not (
                 re.fullmatch(r"/api/v1/market-bars/[A-Z]{6}",path) and file.split("/")[-1] in src.MARKET_SYMBOLS):
                 return self.respond(404)

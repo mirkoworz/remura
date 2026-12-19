@@ -166,7 +166,7 @@ def macro(source):
             SELECT *,count(*) OVER(PARTITION BY sid) AS n,
                      row_number() OVER(PARTITION BY sid ORDER BY period DESC) AS pos
             FROM versions WHERE rev=1
-            ) SELECT * FROM latest WHERE pos<=24 ORDER BY sid,period"""
+            ) SELECT * FROM latest WHERE pos<=120 ORDER BY sid,period"""
         rows={}
         for sid,day,val,receipt,vintage,units,description,_,n,_ in db.execute(sql):
             s=rows.setdefault(sid,dict(id=sid,count=n,points=[]))
@@ -299,6 +299,30 @@ def contract_history(code):
     return dict(schema="remura.cot.snapshot.v1",kind="historical_real",generated_at=iso(SNAP.stat().st_mtime*1e6),rows=result)
 
 
+def cot_overview():
+    """Compact current-vintage comparison built with the same validated history and public export."""
+    public=public_cot()
+    reports=[]
+    for ds,codes in CATALOG.items():
+        for code in sorted(codes):
+            rows=[r for r in public["rows"] if r["instrument"]==code and r["series"]=="cot_"+ds]
+            rows.sort(key=lambda r:r["report_date"])
+            if not rows:
+                continue
+            historical=contract_history(code)["rows"]
+            if any(r["report_date"]==rows[0]["report_date"] for r in historical):
+                rows=[r for r in historical if r["report_date"]<rows[0]["report_date"]]+rows
+            rows=rows[-260:]
+            k=FIELDS[ds]
+            points=[[r["report_date"],100*(r["positions"][k[0]]-r["positions"][k[1]])/r["open_interest"],
+                     100*(r["positions"][k[2]]-r["positions"][k[3]])/r["open_interest"]] for r in rows]
+            latest=rows[-1]
+            status=next(m["state"] for m in public["status"]["markets"] if m["dataset"]==ds and m["contract_code"]==code)
+            reports.append(dict(code=code,series="cot_"+ds,name=latest["market_name"],
+                                observed=latest["available_at"],state=status,points=points))
+    return dict(schema="remura.cot-overview.v1",generated_at=public["status"]["generated_at"],reports=reports)
+
+
 def bars():
     # Historical closed M1 only. No raw tick, gap filling, synthesized timeframe or CVD.
     with archive() as db:
@@ -386,11 +410,11 @@ def market_bars(symbol):
 
 def cloud():
     # A dated account reading already measured by B. Never return checkpoint text.
-    cp=(ROOT/"CHECKPOINT-R2-NEW.078.md").read_text()
-    m=re.search(r"al 17:02 CET (\d+)/(\d+),(\d+)/(\d+)\.",cp)
+    cp=(ROOT/"CHECKPOINT-R2-NEW.084.md").read_text()
+    m=re.search(r"MAIN GraphQL day UTC account aggregate Workers(\d+) requests/(\d+) errors, D1 (\d+) rows read/(\d+) written",cp)
     if not m or "18 dicembre 2026" not in cp:
         raise ValueError
-    return dict(at="2026-12-18T17:02:00+01:00", **dict(zip(
+    return dict(at="2026-12-18T22:42:39+01:00", **dict(zip(
         ("requests","errors","reads","writes"),map(int,m.groups()))))
 
 
