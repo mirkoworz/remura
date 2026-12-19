@@ -1,0 +1,28 @@
+[Unit]
+Description=REMURA Group C role-limited Cloudflare dashboard projection
+After=network.target
+[Service]
+Type=simple
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/srv/remura2/group-c-dev
+ExecStart=/usr/bin/python3 -B /srv/remura2/group-c-dev/cloudflare_desk.py
+LoadCredential=owner:/etc/remura2-c-desk/owner
+LoadCredential=collaborator:/etc/remura2-c-desk/collaborator
+Restart=on-failure
+RestartSec=15
+UMask=0077
+Nice=10
+MemoryMax=128M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+InaccessiblePaths=/srv/remura2/config /srv/remura2/private/ctrader.json /srv/remura2/private/myfxbook-session.json /srv/remura2/private/tv-v3-production-credentials.json /srv/remura2/private/group-c-lab-publisher.token /srv/remura2/private/fred-api-key /srv/remura2/private/eia-api-key /srv/remura2/private/sec13f-contact /etc/remura2-c-tunnel
+[Install]
+WantedBy=multi-user.target
