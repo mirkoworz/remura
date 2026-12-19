@@ -28,8 +28,38 @@ class Tests(unittest.TestCase):
      for role in tokens:
       status,body,headers=get("/",tokens[role]);self.assertEqual(status,200)
       self.assertIn(b'data-mode="private"' if role=="owner" else b'data-mode="public"',body)
-      self.assertIn(b'C-SEC.005',body); self.assertEqual(headers["Cache-Control"],"private, no-store")
+      self.assertIn(d.RELEASE.encode(),body); self.assertEqual(headers["Cache-Control"],"private, no-store")
    finally: server.shutdown();th.join()
+ def test_role_assets(self):
+  for role in ("owner","collaborator"):
+   for file in ("index.html","app.js","dashboard.js","shell.js","sw.js"):
+    raw=(d.web.src.WEB/file).read_bytes()
+    view=d.asset_for_role(file,raw,role).decode()
+    if file=="index.html":
+     self.assertIn(d.RELEASE+" · "+d.RELEASE_AT,view)
+     self.assertIn('data-access="'+role+'"',view)
+     self.assertNotIn("LAB pubblico",view)
+     self.assertEqual('href="#control"' in view,role=="owner")
+     self.assertEqual('href="#segnali"' in view,role=="owner")
+    elif file=="app.js":
+     self.assertEqual(d.B_CHECKPOINT in view,role=="owner")
+     self.assertEqual("const visiblePages" in view,role=="collaborator")
+     if role=="collaborator":
+      self.assertNotIn("780.890",view)
+      self.assertNotIn("R2-NEW.085",view)
+      self.assertIn('if(page[0]===\'admin\'){pwaPanel(root);return}',view)
+    elif file=="dashboard.js":
+     self.assertIn("Accedi con Google",view)
+     self.assertEqual(d.B_CHECKPOINT in view,role=="owner")
+     self.assertNotIn("R2-NEW.085",view)
+    elif file=="shell.js" and role=="collaborator":
+     self.assertIn("pages.some(p=>p[0]===link)",view)
+    elif file=="sw.js":
+     self.assertIn(d.RELEASE+" · "+d.RELEASE_AT,view)
+     self.assertNotIn("Tailscale",view)
+    self.assertEqual(raw,(d.web.src.WEB/file).read_bytes())
+  with self.assertRaises(ValueError):d.asset_for_role("index.html",b"unexpected","owner")
+  with self.assertRaises(ValueError):d.asset_for_role("sw.js",b"unexpected","unknown")
  def test_bad_tokens(self):
   with self.assertRaises(ValueError):d.server(0,{"owner":b"a"*43,"collaborator":b"a"*43})
 if __name__=="__main__":unittest.main()
