@@ -53,6 +53,8 @@ class Tests(unittest.TestCase):
      self.assertEqual(d.B_CHECKPOINT in view,role=="owner")
      self.assertNotIn("R2-NEW.085",view)
      self.assertEqual("function archiveRehearsalPanel" in view,role=="owner")
+     self.assertEqual("function sourceCoveragePanel" in view,role=="owner")
+     self.assertEqual("function nyfedSemanticPanel" in view,role=="owner")
     elif file=="shell.js" and role=="collaborator":
      self.assertIn("pages.some(p=>p[0]===link)",view)
     elif file=="sw.js":
@@ -91,6 +93,25 @@ class Tests(unittest.TestCase):
   with patch.object(d,"receipt",side_effect=FileNotFoundError):
    self.assertEqual(d.archive_rehearsals(),{"rotation":None,"multipack":None})
    self.assertEqual(json.loads(d.owner_desk(b'{"other":1}'))["other"],1)
+ def fixture_semantic(self):
+  series=[dict(keyid="A",semantic_coverage="full_catalog_description",description_status="official_exact_regime",description="defined",observations=10),dict(keyid="B",semantic_coverage="official_menu_exact_leaf",description_status="unavailable",description=None,menu_status="official_menu_exact_leaf",menu_paths=[{"has_children":False}],observations=20)]
+  r=dict(regime="SBN2024",keys=2,described=1,missing_descriptions=1,observations=30,series=series,semantic_coverage_counts={"full_catalog_description":1,"official_menu_exact_leaf":1})
+  return dict(version="R2-NEW.094",generated_at="2026-01-01T00:00:00+00:00",regimes=[r])
+ def test_nyfed_semantic_projection(self):
+  raw=self.fixture_semantic();out=d.nyfed_semantic_projection(raw)
+  self.assertEqual(out["observations"],30);self.assertEqual(out["regimes"][0]["classes"]["full_catalog_description"],1)
+  self.assertEqual(out["regimes"][0]["observations_by_class"]["official_menu_exact_leaf"],20)
+  self.assertNotIn("keyid",json.dumps(out))
+  for change in ("count","duplicate","leaf","misclassified"):
+   bad=copy.deepcopy(raw);r=bad["regimes"][0]
+   if change=="count":r["observations"]=31
+   elif change=="duplicate":r["series"][1]["keyid"]="A"
+   elif change=="leaf":r["series"][1]["menu_paths"][0]["has_children"]=True
+   else:r["series"][1]["description_status"]="official_exact_regime"
+   with self.assertRaises(ValueError):d.nyfed_semantic_projection(bad)
+ def test_semantic_missing_degrades(self):
+  with patch.object(d,"semantic_cached",side_effect=ValueError):
+   self.assertIsNone(d.nyfed_semantic())
  def test_bad_tokens(self):
   with self.assertRaises(ValueError):d.server(0,{"owner":b"a"*43,"collaborator":b"a"*43})
 if __name__=="__main__":unittest.main()
