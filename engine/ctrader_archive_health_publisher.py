@@ -1,5 +1,6 @@
 """R2-NEW.115 — isolated integration of B archive health publisher.
-No live output path; no service, scheduler or production config modification.
+The preview CLI never writes live reports; the validated batch is shared
+with the native runtime adapter.
 """
 import argparse,copy,json,os,re,sqlite3,tempfile,time
 from pathlib import Path
@@ -135,20 +136,23 @@ class PreviewWorkspace:
         try:os.fsync(fd)
         finally:os.close(fd)
     def run(self,cfg,now,proc):
-        previous={kind:self.old(kind) for kind in REPORTS}
-        try:
-            inv=load_config(self.root,cfg)
-            batch={kind:a.preview(kind,self.root,now,previous[kind],proc,inv) for kind in REPORTS}
-            for kind,value in batch.items():
-                value["archive_health_state"]="observed"
-                projection_check(kind,value)
-            # Market last, because planner uses it. No multi-file atomic claim.
-            for kind,value in batch.items():self.write(kind,value)
-            return {"status":"ok","reports":{kind:projection_check(kind,value) for kind,value in batch.items()},
-                    "baseline_reset":{kind:val["archive_growth_baseline_reset"] for kind,val in batch.items()}}
-        except (OSError,ValueError,TypeError,KeyError,AttributeError,sqlite3.Error) as exc:
-            self.write("market",invalidate(previous["market"]))
-            return {"status":"unavailable","error_type":type(exc).__name__}
+        return publish_batch(self.root,cfg,now,proc,self.old,self.write)
+
+def publish_batch(root,cfg,now,proc,read_previous,write):
+    previous={kind:read_previous(kind) for kind in REPORTS}
+    try:
+        inv=load_config(root,cfg)
+        batch={kind:a.preview(kind,root,now,previous[kind],proc,inv) for kind in REPORTS}
+        for kind,value in batch.items():
+            value["archive_health_state"]="observed"
+            projection_check(kind,value)
+        # Market last, because planner uses it. No multi-file atomic claim.
+        for kind,value in batch.items():write(kind,value)
+        return {"status":"ok","reports":{kind:projection_check(kind,value) for kind,value in batch.items()},
+                "baseline_reset":{kind:val["archive_growth_baseline_reset"] for kind,val in batch.items()}}
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,sqlite3.Error) as exc:
+        write("market",invalidate(previous["market"]))
+        return {"status":"unavailable","error_type":type(exc).__name__}
 
 def rehearsal(root):
     root=Path(root).resolve(strict=True)
