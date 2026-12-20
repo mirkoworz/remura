@@ -58,6 +58,8 @@ class Tests(unittest.TestCase):
      self.assertEqual("function historicalMacroPanel" in view,role=="owner")
      self.assertEqual("function monthlyEiaChart" in view,role=="owner")
      self.assertEqual("function ticTreasuryChart" in view,role=="owner")
+     self.assertEqual("function archiveCatalogPanel" in view,role=="owner")
+     self.assertEqual("function deskRefreshMinutes" in view,role=="owner")
     elif file=="shell.js" and role=="collaborator":
      self.assertIn("pages.some(p=>p[0]===link)",view)
     elif file=="sw.js":
@@ -159,6 +161,22 @@ class Tests(unittest.TestCase):
      db.execute(sql)
      with self.assertRaises((ValueError,KeyError)):d.tic_treasury_projection(db)
      db.execute("ROLLBACK TO change");db.execute("RELEASE change")
+ def test_archive_catalog_rehearsals(self):
+  r=d.archive_catalog_rehearsals()
+  self.assertEqual(r["consolidation"]["records"],780872)
+  self.assertEqual(r["periods"]["records"],780890)
+  self.assertEqual(r["concurrent"]["simulated_writes"],7504)
+  self.assertEqual(r["global"]["records"],780890)
+  self.assertEqual(r["global"]["range_records"],502887)
+  self.assertTrue(all(x["live_rotation"] is False for x in r.values()))
+  self.assertNotIn("sha256",json.dumps(r))
+  self.assertNotIn("manifest_sha",json.dumps(r))
+ def test_archive_catalog_invalid(self):
+  with patch.object(d,"receipt",side_effect=FileNotFoundError):
+   self.assertTrue(all(x is None for x in d.archive_catalog_rehearsals().values()))
+  raw=d.receipt(d.web.src.PRIVATE/"ctrader-global-reader-rehearsal-v1.json")
+  raw["range"][0]["global_complete"]=True
+  with self.assertRaises(ValueError):d.catalog_global(raw)
  def test_historical_unavailable(self):
   with patch.object(d.web.src,"archive",side_effect=FileNotFoundError):
    self.assertEqual(d.historical_macro(),{"eiaMonthly":None,"ticHistory":None})
