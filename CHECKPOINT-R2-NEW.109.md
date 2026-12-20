@@ -1,0 +1,18 @@
+# REMURA 2.0 — B — R2-NEW.109
+20 dicembre 2026 08:31 CET. Mirko proprietario. Host host_a388706d7f074a49; sxc_FNFYA09D rev126 in ingresso. Repo mirkoworz/remura, ramo remura2/rebuild-20261215, base .108 53be4e5ffb79e9a0926c663036754fe164a892f0. A/C invariati.
+## Implementazione
+Nuovo collectors/ctrader_archive_consumer.py commit 6b7fc1647613060998ce0e4e6fb5e39d59452b1e blob b67fa00ae762678b5c981b67b4f815d98172c33c; tests/test_ctrader_archive_consumer.py commit 502bfd0b6d2a8d4400abe817ea00a3e3c7998222 blob d0c8f84ed2549435e91c752da4a86f950bdaf8bf; CTRADER-HISTORICAL-CONSUMER-CONTRACT-v1.md commit 567d549153e50b0ee8a3392831b5f5e25a8aaebb blob 51b1e8271efbe9360bdf42019165f31b003da302. Contenuti e hash Oracle/GitHub identici.
+Adapter privato Python read-only .107, manifest SHA esplicito, Request role/main-extra-depth, UTC receipt intervallo [start,end), source/instrument exact, range/global audit esplicito, session metadata da stessa transazione hot, count e SHA256 canonico di tutte le righe filtrate, min/max receipt, sample identity ordered max1000/2MiB, limit0 supportato; esaurisce scope prima di risultato anche se sample vuoto/troncato; errori fail closed. Native null/raw/scale invariati; depth changes originale, nessuna inferenza traded volume. Provenance catalog non hot snapshot immutabile. Per Science stream privato .107; per C solo futuri aggregati/health autorizzati, nessuna raw quote/depth pubblica. Nessun HTTP, servizio, timer, nuova dipendenza, modifica schema, pubblicazione manifest live, scrittura sul DB operativo o integrazione A/C.
+## Test
+8/8 nuovi PASS: filtri source/instrument, cold-only + hot, global/range e confini, empty/limit0, byte cap e audit completo, corruzione fallisce anche senza match, mismatch manifest SHA, input invalidi, spot null originali. Test precedenti non ripetuti.
+Job reale job_c6fd0b1beba1 exit0 41.78s (41.689s Python, CPU34.539s, RSS32456KiB), nice10; riusati fisici legacy .096/.097 con SHA verificati e tre copie native SQLite online backup. Range 18 dicembre UTC, selezione di una coppia source/instrument con dati per ruolo, count/digest/sample/minmax identici a SQL native; range complete, NON global complete.
+| ruolo | record filtrati |
+|---|---:|
+| main | 55196 |
+| extra | 38710 |
+| depth | 55200 |
+Totale149106 selezionati, non tutto storico; extra filtro uno strumento, non tutto il ruolo. Copie SHA invariati, temp rimosso; report privato0600 /srv/remura2/private/ctrader-consumer-rehearsal-v1.json.
+## Stato / limiti
+Collector active/running PID46977 NRestarts11 invariati; disco44G liberi9%, RAM454MiB. Nessuna chiamata provider, riavvio, spesa introdotta o modifica A/C; billing non ricontrollato. Adapter installato come modulo isolato e collaudato, non attivo nel runtime. No pagination, cache, integrazione live, cross-role snapshot, garanzia completezza provider, volume pluriennale o performance presso UI concorrenti. Rollback revert modulo B, nessun DB da ripristinare.
+## Prossimo .110
+Preparare piano operativo QA riapertura mercato e rotazione: verifica mirata dei writer e consumer, prerequisiti di quiescenza/checkpoint, storici intatti, soglie risorse, retention e rollback. Domenica 20/12 non dichiarare collaudo mercato attivo senza traffico. Eventuale verifica attiva alla ripresa delle quotazioni; nessun cutover reale prima di QA e rollback comprovati. Livello Medio per preparazione read-only, Alto prima della fase live. Roadmap precedente interamente preservata: TV48 mercati futures continuativi senza Russell, 6FX alla riapertura, COT Legacy, TIC CSLT, SEC, NY Fed metadata storici, EIA 403/FRED e timer, cTrader espansione/reconnect/quote, Myfxbook e Instant Funding contatti Mirko; riferimenti .108 e contesto rev126.
