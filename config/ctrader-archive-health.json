@@ -1,0 +1,10 @@
+{
+  "version": "ctrader-health-publisher-preview-v1",
+  "enabled": true,
+  "active": [],
+  "staged": [
+    "private/ctrader-spot-closed-before-2026-12-19-096.sqlite",
+    "private/ctrader-depth-closed-before-2026-12-19-097.sqlite"
+  ],
+  "retained": []
+}
