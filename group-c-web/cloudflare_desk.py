@@ -10,10 +10,10 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer
 import desk_server as web
 
-RELEASE = "C-SEC.012"
-RELEASE_AT = "20/12/2026 · 08:05 CET"
+RELEASE = "C-SEC.013"
+RELEASE_AT = "20/12/2026 · 13:23 CET"
 PUBLIC = {"/cot-public.json", "/fx-public.json"}
-PRIVATE = {"/api/v1/desk", "/api/v1/cot-overview", "/api/v1/eurusd-m1"}
+PRIVATE = {"/api/v1/desk", "/api/v1/desk-lite", "/api/v1/macro-history", "/api/v1/cot-overview", "/api/v1/eurusd-m1"}
 
 def route(path,role):
     if path == "/": return "/index.html"
@@ -28,7 +28,7 @@ def route(path,role):
 # source assets are untouched. Exact markers are checked to surface future drift.
 BASE_RELEASE = "C-R2-NEW.013"
 BASE_AT = "19/12/2026 · 07:26 CET"
-B_CHECKPOINT = "R2-NEW.107"
+B_CHECKPOINT = "R2-NEW.114"
 COLLAB_PAGES = ("home","radar","cot","prezzi","mercati","qualita","admin")
 
 def replace_once(text, old, new):
@@ -56,7 +56,7 @@ def asset_for_role(file, body, role):
         text=replace_once(text,'<a class="install-link"','<a href="/">Portale accessi</a> <a class="install-link"')
     elif file=="app.js":
         if role=="owner":
-            text=replace_once(text,"['B · Infrastruttura','R2-NEW.085','Quattro feed TV verificati; copie UTC manuali, nessuna rotazione attiva.','Verificare sei nuovi FX, archiviazione e copertura M1 aggiornata.']","['B · Infrastruttura','"+B_CHECKPOINT+"','Audit globale e ricerca per intervallo collaudati su copie; archivio live intatto.','Compattazione, crash recovery e migrazione consumer prima dell’uso live.']")
+            text=replace_once(text,"['B · Infrastruttura','R2-NEW.085','Quattro feed TV verificati; copie UTC manuali, nessuna rotazione attiva.','Verificare sei nuovi FX, archiviazione e copertura M1 aggiornata.']","['B · Infrastruttura','"+B_CHECKPOINT+"','Inventario capacità archivio .114 validato in anteprima privata; archivio live intatto.','Integrazione publisher B e QA di mercato prima dell’attivazione.']")
             text=replace_once(text,"['C · Sito','C-R2-NEW.013','PWA installabile, icona proprietaria, gestione online/offline senza cache dati.','Collaudo su iPhone fisico e aggiornamento export B.']","['C · Sito','"+RELEASE+"','Dashboard Google con viste per ruolo e accesso proprietario verificato.','Proiezioni archivio B in sola lettura; collaudo collaboratore su dispositivo reale.']")
         if role=="collaborator":
             start=text.index("if(page[0]==='roadmap'){")
@@ -82,6 +82,16 @@ def asset_for_role(file, body, role):
             text=replace_once(text,"offline||errors||privateView&&desk&&expired(desk.at,3)","offline||errors||privateView&&desk&&expired(desk.at,deskRefreshMinutes()+2)")
             text=replace_once(text,"Lettura ogni minuto a pagina visibile. I controlli del broker sono aggiornati ogni 5 minuti.","Lettura ogni minuto nelle schede operative; ogni 5 minuti nelle schede storiche. I controlli del broker sono aggiornati ogni 5 minuti.")
             text=replace_once(text,"seriesPanel('eia','EIA'),institutional()","seriesPanel('eia','EIA settimanale'),monthlyEiaChart(),ticTreasuryChart(),historicalMacroPanel(),institutional()")
+            text=replace_once(text,"function marketCoverage(){","// Private historical data: memory only; never fetch when another page is open.\nlet macroHistory=null,macroHistoryError='',macroHistoryTask=null,macroHistoryAt=0,macroHistoryAttempt=0;\nfunction validateMacroHistory(d){\n if(!d||d.schema!=='remura.macro-history.v1'||!stamp(d.at)||ageMin(d.at)<-2)throw Error('Storico non valido');\n const e=d.eiaMonthly,t=d.ticHistory;\n if(e!==null&&(!e||!Array.isArray(e.rows)||e.rows.length<1||e.rows.length>16||e.rows.some(r=>typeof r.id!=='string'||typeof r.unit!=='string'||typeof r.description!=='string'||!monthlyEiaPoints(r,120))))throw Error('Serie EIA non valide');\n if(t!==null&&(!t||!Array.isArray(t.rows)||t.rows.length!==4||!Object.hasOwn(t,'treasury')))throw Error('Archivio TIC non valido');\n const g=t?.treasury;\n if(g!=null&&(g.unit!=='USD millions'||!Array.isArray(g.geography?.groups)||g.geography.groups.length!==12||!g.worldwide||g.geography.groups.some(r=>typeof r.id!=='string'||typeof r.label!=='string'||!ticTreasuryPoints(r.points,0,137))||!ticTreasuryPoints(g.worldwide.points,0,137)))throw Error('Serie Treasury non valide');\n return d;\n}\nfunction macroDue(now=Date.now()){return (!macroHistory||now-macroHistoryAt>=3600000)&&(!macroHistoryAttempt||now-macroHistoryAttempt>=300000)}\nfunction refreshMacro(force=false){\n if(!privateView||currentRoute()!=='macro'||document.hidden||typeof navigator!=='undefined'&&navigator.onLine===false)return;\n if(macroHistoryTask)return macroHistoryTask;\n if(!force&&!macroDue())return;\n macroHistoryAttempt=Date.now();\n macroHistoryTask=readJSON('./api/v1/macro-history',250000).then(d=>{\n  macroHistory=validateMacroHistory(d);macroHistoryAt=Date.now();macroHistoryError='';\n }).catch(()=>{macroHistoryError=macroHistory?'Aggiornamento storico non riuscito: ultima lettura conservata.':'Dettaglio storico non raggiungibile.'}).finally(()=>{\n  macroHistoryTask=null;\n  if(currentRoute()==='macro'&&!document.hidden)render();\n });\n return macroHistoryTask;\n}\nfunction macroDetailStatus(){\n const p=block('Dettaglio grafici storici','macro','wide');\n p.append(note(macroHistoryError||(!macroHistory?'Caricamento degli storici EIA e TIC…':'Storici letti il '+rome(macroHistory.at)+' · aggiornamento al massimo ogni ora, solo nella scheda Macro.'),!!macroHistoryError),\n   action('Aggiorna storici',()=>refreshMacro(true)));\n return p;\n}\nfunction marketCoverage(){")
+            text=replace_once(text,"desk?.eiaMonthly?.rows","macroHistory?.eiaMonthly?.rows")
+            text=replace_once(text,"desk?.ticHistory?.treasury","macroHistory?.ticHistory?.treasury")
+            text=replace_once(text,"readJSON('./api/v1/desk',600000)","readJSON('./api/v1/desk-lite',600000)")
+            text=replace_once(text,"const tasks=[loadDesk()];","const tasks=[loadDesk()];refreshMacro(all);")
+            text=replace_once(text,"window.addEventListener('hashchange',tick);","window.addEventListener('hashchange',()=>{tick();refreshMacro()});")
+            text=replace_once(text,"const tick=()=>{","const tick=()=>{refreshMacro();")
+            text=replace_once(text,"seriesPanel('eia','EIA settimanale'),monthlyEiaChart()","seriesPanel('eia','EIA settimanale'),macroDetailStatus(),monthlyEiaChart()")
+            text=replace_once(text,"note('Archivio mensile non disponibile.',true)","note(macroHistory?'Archivio mensile non disponibile.':macroHistoryError||'Caricamento storico…',!!macroHistoryError||!!macroHistory)")
+            text=replace_once(text,"note('Serie Treasury storiche non disponibili o non riconciliate.',true)","note(macroHistory?'Serie Treasury storiche non disponibili o non riconciliate.':macroHistoryError||'Caricamento storico…',!!macroHistoryError||!!macroHistory)")
     elif file=="shell.js" and role=="collaborator":
         text=replace_once(text,"if(link){const a=el('a','Apri scheda →');","if(link&&pages.some(p=>p[0]===link)){const a=el('a','Apri scheda →');")
         text=replace_once(text,"Non disponibili nel LAB","Non disponibili per questo ruolo")
@@ -326,7 +336,7 @@ def archive_receipt(s):
         raise ValueError("invalid archive receipt")
     return t.isoformat()
 
-def eia_monthly_projection(db):
+def eia_monthly_projection(db,detail=True):
     from decimal import Decimal
     rows=[]
     # Latest complete capture per series, not a stitched historical vintage.
@@ -350,7 +360,8 @@ def eia_monthly_projection(db):
                 raise ValueError("invalid EIA value")
         rows.append(dict(id=sid,unit=unit,first=first,last=last,count=n,
             missing=sum(v is None for p,v,u,desc in values),value=values[-1][1],description=values[0][3][:200],
-            received=archive_receipt(received),points=[[p,v] for p,v,u,desc in values[-120:]]))
+            received=archive_receipt(received)))
+        if detail: rows[-1]["points"]=[[p,v] for p,v,u,desc in values[-120:]]
     return dict(version="R2-NEW.095",rows=rows,captures=len(captures),count=sum(r["count"] for r in rows),
                 missing=sum(r["missing"] for r in rows),last=max(r["last"] for r in rows),
                 received=max(r["received"] for r in rows))
@@ -430,7 +441,7 @@ def tic_treasury_projection(db):
                 geography=dict(source="SLT3D",received=r3,groups=groups),
                 worldwide=dict(source="SLT2D",received=r2,points=[[p,*split[p]] for p in TIC_TREASURY_PERIODS]))
 
-def tic_history_projection(db):
+def tic_history_projection(db,detail=True):
     rows=[]
     captures=db.execute("SELECT name,received_at,row_count FROM snapshots ORDER BY name").fetchall()
     if tuple(x[0] for x in captures)!=tuple(sorted(TIC_HISTORY_NAMES)):
@@ -443,29 +454,36 @@ def tic_history_projection(db):
             raise ValueError("TIC coverage mismatch")
         rows.append(dict(table=name.removesuffix(".csv"),count=n,first=first,last=last,codes=codes,
                          pre2020=pre,received=archive_receipt(received)))
-    try: treasury=tic_treasury_projection(db)
-    except (ValueError,TypeError,KeyError,AttributeError,IndexError,OverflowError): treasury=None
-    return dict(version="R2-NEW.093",rows=rows,count=sum(r["count"] for r in rows),
+    result=dict(version="R2-NEW.093",rows=rows,count=sum(r["count"] for r in rows),
                 pre2020=sum(r["pre2020"] for r in rows),last=max(r["last"] for r in rows),
-                received=max(r["received"] for r in rows),treasury=treasury)
+                received=max(r["received"] for r in rows))
+    if detail:
+        try: result["treasury"]=tic_treasury_projection(db)
+        except (ValueError,TypeError,KeyError,AttributeError,IndexError,OverflowError): result["treasury"]=None
+    return result
 
-def historical_macro():
+def historical_macro(detail=True):
     import sqlite3
     from decimal import InvalidOperation
     out={}
     for key,name,fn in (("eiaMonthly","eia-monthly",eia_monthly_projection),
                         ("ticHistory","treasury-tic-history",tic_history_projection)):
         try:
-            with web.src.archive(name) as db: out[key]=fn(db)
+            with web.src.archive(name) as db: out[key]=fn(db,detail=detail)
         except (OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError,IndexError,sqlite3.Error,InvalidOperation):
             out[key]=None
     return out
 
-def owner_desk(raw):
+def owner_desk(raw,detail=True):
     obj=json.loads(raw)
     obj["archiveRehearsals"]=archive_rehearsals()
     obj["archiveCatalogRehearsals"]=archive_catalog_rehearsals()
     obj["nyfedSemantic"]=nyfed_semantic()
+    obj.update(historical_macro(detail=detail))
+    return json.dumps(obj,ensure_ascii=False,allow_nan=False,separators=(",",":")).encode()
+
+def macro_history():
+    obj={"schema":"remura.macro-history.v1","at":datetime.now(timezone.utc).isoformat()}
     obj.update(historical_macro())
     return json.dumps(obj,ensure_ascii=False,allow_nan=False,separators=(",",":")).encode()
 
@@ -488,8 +506,13 @@ class Handler(web.Handler):
                 if asset.is_symlink() or asset.stat().st_size>1_000_000: return self.respond(404)
                 body=asset_for_role(file,asset.read_bytes(),role)
                 return self.respond(200,body,web.STATIC[file])
-            raw=web.payload(path)
-            if role=="owner" and path=="/api/v1/desk":raw=owner_desk(raw)
+            if path=="/api/v1/macro-history":
+                raw=macro_history()
+            elif path=="/api/v1/desk-lite":
+                raw=owner_desk(web.payload("/api/v1/desk"),detail=False)
+            else:
+                raw=web.payload(path)
+                if role=="owner" and path=="/api/v1/desk":raw=owner_desk(raw)
             return self.respond(200,raw,"application/json")
         except (BrokenPipeError,ConnectionResetError): return
         except Exception: return self.respond(503)
