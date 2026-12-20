@@ -7,7 +7,7 @@ class Tests(unittest.TestCase):
    self.assertEqual(d.route("/",role),"/index.html")
    self.assertEqual(d.route("/cot-public.json",role),"/cot-public.json")
    for p in ("/.env","/desk_server.py","/private/ctrader.json","/index.html?x=1","/../index.html","/api/v1/cot/AAAAAA"): self.assertIsNone(d.route(p,role))
-  for p in ("/api/v1/desk","/api/v1/cot/067651","/api/v1/market-bars/EURUSD"):
+  for p in ("/api/v1/desk","/api/v1/desk-lite","/api/v1/macro-history","/api/v1/cot/067651","/api/v1/market-bars/EURUSD"):
    self.assertIsNone(d.route(p,"collaborator")); self.assertEqual(d.route(p,"owner"),p)
  def test_tokens_and_live_routes(self):
   tokens={"owner":b"a"*43,"collaborator":b"b"*43}
@@ -60,6 +60,9 @@ class Tests(unittest.TestCase):
      self.assertEqual("function ticTreasuryChart" in view,role=="owner")
      self.assertEqual("function archiveCatalogPanel" in view,role=="owner")
      self.assertEqual("function deskRefreshMinutes" in view,role=="owner")
+     self.assertEqual("function refreshMacro" in view,role=="owner")
+     self.assertEqual("./api/v1/desk-lite" in view,role=="owner")
+     self.assertEqual("./api/v1/macro-history" in view,role=="owner")
     elif file=="shell.js" and role=="collaborator":
      self.assertIn("pages.some(p=>p[0]===link)",view)
     elif file=="sw.js":
@@ -180,6 +183,46 @@ class Tests(unittest.TestCase):
  def test_historical_unavailable(self):
   with patch.object(d.web.src,"archive",side_effect=FileNotFoundError):
    self.assertEqual(d.historical_macro(),{"eiaMonthly":None,"ticHistory":None})
+ def test_macro_split(self):
+  full=d.historical_macro()
+  with patch.object(d,"tic_treasury_projection",side_effect=AssertionError("chart queried by lite")):
+   lite=d.historical_macro(detail=False)
+  self.assertIsNotNone(lite["eiaMonthly"]);self.assertIsNotNone(lite["ticHistory"])
+  stripped=copy.deepcopy(full)
+  for r in stripped["eiaMonthly"]["rows"]:r.pop("points")
+  stripped["ticHistory"].pop("treasury")
+  self.assertEqual(stripped,lite)
+  detail=json.loads(d.macro_history())
+  self.assertEqual(detail["schema"],"remura.macro-history.v1")
+  self.assertEqual(detail["eiaMonthly"],full["eiaMonthly"])
+  self.assertEqual(detail["ticHistory"],full["ticHistory"])
+  self.assertLess(len(json.dumps(lite)),len(json.dumps(full))/5)
+ def test_macro_split_http(self):
+  tokens={"owner":b"a"*43,"collaborator":b"b"*43}
+  with d.server(0,tokens) as server:
+   th=threading.Thread(target=server.serve_forever,daemon=True);th.start()
+   def get(path,role=None,method="GET"):
+    req=urllib.request.Request("http://127.0.0.1:"+str(server.server_port)+path,headers={"Authorization":"Bearer "+tokens[role].decode()} if role else {},method=method)
+    try:
+     with urllib.request.urlopen(req,timeout=10) as r:return r.status,r.read(),r.headers
+    except urllib.error.HTTPError as e:return e.code,e.read(),e.headers
+   try:
+    with patch.object(d.web,"payload",return_value=b'{"schema":"remura.desk.v1"}') as payload:
+     for path in ("/api/v1/desk-lite","/api/v1/macro-history"):
+      self.assertEqual(get(path)[0],403)
+      self.assertEqual(get(path,"collaborator")[0],404)
+      self.assertEqual(get(path+"?x=1","owner")[0],404)
+      self.assertEqual(get(path,"owner","POST")[0],405)
+     self.assertEqual(payload.call_count,0)
+     code,raw,headers=get("/api/v1/macro-history","owner")
+     self.assertEqual(code,200);self.assertEqual(headers["Cache-Control"],"private, no-store");self.assertEqual(payload.call_count,0)
+     detail=json.loads(raw)
+     status,raw,headers=get("/api/v1/desk-lite","owner")
+     self.assertEqual(status,200);self.assertEqual(payload.call_args.args,("/api/v1/desk",))
+     lite=json.loads(raw);self.assertNotIn("points",lite["eiaMonthly"]["rows"][0]);self.assertNotIn("treasury",lite["ticHistory"])
+     full=json.loads(get("/api/v1/desk","owner")[1])
+     self.assertEqual(full["eiaMonthly"],detail["eiaMonthly"]);self.assertEqual(full["ticHistory"],detail["ticHistory"])
+   finally:server.shutdown();th.join()
  def test_month_validation(self):
   for m in ("2026-13","2026-1",None):
    with self.assertRaises(ValueError):d.month_number(m)
