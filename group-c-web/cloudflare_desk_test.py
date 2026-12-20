@@ -57,6 +57,7 @@ class Tests(unittest.TestCase):
      self.assertEqual("function nyfedSemanticPanel" in view,role=="owner")
      self.assertEqual("function historicalMacroPanel" in view,role=="owner")
      self.assertEqual("function monthlyEiaChart" in view,role=="owner")
+     self.assertEqual("function ticTreasuryChart" in view,role=="owner")
     elif file=="shell.js" and role=="collaborator":
      self.assertIn("pages.some(p=>p[0]===link)",view)
     elif file=="sw.js":
@@ -133,6 +134,31 @@ class Tests(unittest.TestCase):
    self.assertTrue(all(d.month_number(b[0])==d.month_number(a[0])+1 for a,b in zip(points,points[1:])))
    self.assertTrue(all(v is None or isinstance(v,str) for p,v in points))
   self.assertLess(len(json.dumps(e)),85000)
+ def test_tic_treasury_real(self):
+  t=d.historical_macro()["ticHistory"]["treasury"]
+  self.assertEqual(len(t["geography"]["groups"]),12)
+  self.assertEqual(t["periods"],137)
+  self.assertEqual(t["missing_periods"],["2011-10","2011-11"])
+  self.assertEqual(t["geography"]["groups"][0]["points"][-1],["2023-01","7402539","6462298","940241"])
+  self.assertEqual(t["worldwide"]["points"][-1],["2023-01","6462298","3464289","2998009"])
+  for g in t["geography"]["groups"]+[t["worldwide"]]:
+   self.assertEqual(len(g["points"]),137)
+   self.assertEqual(g["points"][1:3],[["2011-10",None,None,None],["2011-11",None,None,None]])
+  self.assertLess(len(json.dumps(t)),120000)
+ def test_tic_treasury_contract_rejects_mutation(self):
+  import sqlite3
+  with d.web.src.archive("treasury-tic-history") as real:
+   with sqlite3.connect(":memory:") as db:
+    db.executescript("CREATE TABLE snapshots(name,source_url,received_at,headers_json); CREATE TABLE holdings(name,code,period,country,values_json);")
+    db.executemany("INSERT INTO snapshots VALUES(?,?,?,?)",real.execute("SELECT name,source_url,received_at,headers_json FROM snapshots WHERE name IN ('slt3d_globl.csv','slt2d_history.csv')"))
+    codes=[x[0] for x in d.TIC_TREASURY_HOLDERS]
+    db.executemany("INSERT INTO holdings VALUES(?,?,?,?,?)",real.execute("SELECT name,code,period,country,values_json FROM holdings WHERE name='slt2d_history.csv' OR (name='slt3d_globl.csv' AND code IN ("+",".join("?" for _ in codes)+"))",codes))
+    self.assertEqual(len(d.tic_treasury_projection(db)["geography"]["groups"]),12)
+    for sql in ("UPDATE snapshots SET headers_json='{}' WHERE name='slt2d_history.csv'","DELETE FROM holdings WHERE name='slt3d_globl.csv' AND code='42609' AND period='2023-01'","UPDATE holdings SET values_json='[\"100\",\"99\",\"1\"]' WHERE name='slt3d_globl.csv' AND code='99996' AND period='2023-01'","UPDATE holdings SET country='Japan' WHERE name='slt3d_globl.csv' AND code='41408' AND period='2023-01'"):
+     db.execute("SAVEPOINT change")
+     db.execute(sql)
+     with self.assertRaises((ValueError,KeyError)):d.tic_treasury_projection(db)
+     db.execute("ROLLBACK TO change");db.execute("RELEASE change")
  def test_historical_unavailable(self):
   with patch.object(d.web.src,"archive",side_effect=FileNotFoundError):
    self.assertEqual(d.historical_macro(),{"eiaMonthly":None,"ticHistory":None})
