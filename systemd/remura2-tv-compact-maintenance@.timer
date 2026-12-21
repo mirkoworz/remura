@@ -1,0 +1,11 @@
+[Unit]
+Description=REMURA staged compact TV maintenance (%i) every five minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=5min
+AccuracySec=15s
+Unit=remura2-tv-compact-maintenance@%i.service
+
+[Install]
+WantedBy=timers.target
