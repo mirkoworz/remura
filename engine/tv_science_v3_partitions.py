@@ -39,6 +39,14 @@ def check_schema(c):
     if tuple(x[1] for x in c.execute("PRAGMA table_info(packets)")) != COLUMNS:
         raise ValueError("archive schema mismatch")
 
+def check_metadata_schema(c):
+    """Read-only metadata contract; native replica creation remains native-only."""
+    marker=c.execute("SELECT version,synthetic FROM metadata").fetchall()
+    cols=tuple(x[1] for x in c.execute("PRAGMA table_info(packets)"))
+    if marker==[(v.VERSION,0)] and cols==COLUMNS:return
+    if marker==[("R2-NEW.128-compact-v1",0)] and cols==(*COLUMNS,"cold_partition"):return
+    raise ValueError("unrecognized real archive metadata schema")
+
 def rows(c, day):
     return c.execute(SELECT+" WHERE received_us>=? AND received_us<? ORDER BY sha256",bounds(day))
 
