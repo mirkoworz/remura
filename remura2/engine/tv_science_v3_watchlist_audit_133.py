@@ -51,6 +51,8 @@ def summarize(rows, start_us, end_us):
           "full_schema_packets":sum(x[5]==SCHEMA for x in r),"non_full_schema_packets":sum(x[5]!=SCHEMA for x in r),
           "full_schema_unique_closes":len({x[0] for x in r if x[5]==SCHEMA}),
           "first_close":iso(closes[0]),"last_close":iso(closes[-1]),"last_receipt":iso(max(x[1] for x in r)//1000),
+          "receipt_age_ms":(end_us-max(x[1] for x in r))//1000,
+          "stale_candidate":end_us-max(x[1] for x in r)>2*BAR*1000,
           "interior_gap_candidates":gaps,"candidate_missing_bars":sum(g["candidate_missing_bars"] for g in gaps),
           "non_m5_transitions":other,"close_to_edge_ms":{"min":min(lags),"median":statistics.median(lags),"max":max(lags)},
           "sent_to_edge_ms":{"min":min(transfer),"median":statistics.median(transfer),"max":max(transfer)} if transfer else None,
@@ -60,7 +62,8 @@ def summarize(rows, start_us, end_us):
     seen={x["market"] for x in feeds}
     return {"version":VERSION,"window_start":iso(start_us//1000),"window_end":iso(end_us//1000),
       "markets_expected":len(expected),"markets_seen":len(seen),"missing_markets":sorted(expected-seen),
-      "exact_feeds_seen":len(feeds),"packets":len(rows),"unique_feed_closes":sum(x["unique_closes"] for x in feeds),
+      "exact_feeds_seen":len(feeds),"packets":len(rows),
+      "stale_candidates":[x["symbol"] for x in feeds if x["stale_candidate"]],"unique_feed_closes":sum(x["unique_closes"] for x in feeds),
       "candidate_missing_bars":sum(x["candidate_missing_bars"] for x in feeds),
       "conflicts":sum(x["conflicts"] for x in feeds),"raw_bytes":sum(x["raw_bytes"] for x in feeds),
       "full_schema_packets":sum(x["full_schema_packets"] for x in feeds),

@@ -35,6 +35,10 @@ class Continuity(unittest.TestCase):
         out=summarize([tuple(x)],1000000000,2000000000)
         self.assertEqual((out["full_schema_packets"],out["non_full_schema_packets"],out["markets_seen"]),(0,1,1))
         self.assertEqual(out["max_m5_packets_day"],14112)
+    def test_stale_is_observational_age(self):
+        x=summarize([row("FX:EURUSD",1000000),row("FX:GBPUSD",1800000)],1000000000,2000000000)
+        self.assertEqual(x["stale_candidates"],["FX:EURUSD"])
+        self.assertEqual(x["feeds"][0]["receipt_age_ms"],1000000)
     def test_bounds_and_unknown(self):
         with self.assertRaises(ValueError):summarize([],0,86400000001)
         with self.assertRaises(ValueError):summarize([row("FAKE:ABC",1000000)],1000000000,2000000000)
