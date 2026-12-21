@@ -25,12 +25,9 @@ CAP = 256 * 1024**2
 FLOOR = 12 * 1024**3
 # Allow enough room for a maximum body, SQLite pages and rollback journal.
 RESERVE = 1024**2
-# Exact identities observed in TradingView watchlist alerts; no generic modifier stripping.
-WATCHLIST_IDENTITIES = {
-    "={\"session\":\"24h\",\"symbol\":\"BATS:QQQ\"}": "BATS:QQQ",
-    "={\"settlement-as-close\":true,\"symbol\":\"CME_MINI_DL:NQ1!\"}": "CME_MINI_DL:NQ1!",
-    "={\"settlement-as-close\":true,\"symbol\":\"CME_MINI_DL:MNQ1!\"}": "CME_MINI_DL:MNQ1!"
-}
+# Exact identities: observed plus explicit candidate variants; no generic stripping.
+from collectors.tv_watchlist_131 import WATCHLIST_IDENTITIES
+
 def archive_symbol(raw_symbol):
     return WATCHLIST_IDENTITIES.get(raw_symbol,raw_symbol)
 

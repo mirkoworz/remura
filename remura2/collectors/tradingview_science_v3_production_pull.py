@@ -20,14 +20,10 @@ MAX_BATCHES = 3
 NEXT_BATCH_CUTOFF = 15
 # Local limit, not preallocated. Other archives retain their own limits.
 PRODUCTION_CAP = 2 * 1024**3
+from collectors.tv_watchlist_131 import PRODUCTION_COHORT
 COHORTS = {
     "PRODUCTION_PILOT": {PILOT_SYMBOL: ("forex",)},
-    "PRODUCTION_INTERCLASS": {
-        PILOT_SYMBOL: ("forex",), "NASDAQ:QQQ": ("fund","stock"),
-        "CME_MINI:NQ1!": ("futures",), "CME_MINI:MNQ1!": ("futures",),
-        "BATS:QQQ": ("fund","stock"), "CME_MINI_DL:NQ1!": ("futures",), "CME_MINI_DL:MNQ1!": ("futures",),
-        "FX:GBPUSD": ("forex",), "FX:AUDUSD": ("forex",), "FX:NZDUSD": ("forex",), "FX:USDJPY": ("forex",), "FX:USDCAD": ("forex",), "FX:USDCHF": ("forex",)
-    }
+    "PRODUCTION_INTERCLASS": PRODUCTION_COHORT,
 }
 def cohort_packet(raw, mode):
     m=archive_v3.validate(raw)

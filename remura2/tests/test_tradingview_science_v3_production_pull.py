@@ -224,7 +224,7 @@ class Pull(unittest.TestCase):
             y[key]=x[key]
         bridge.drain(self.a,Transport([packet(x),packet(y)],mode="PRODUCTION_INTERCLASS"))
         out=cohort_report(self.db)
-        self.assertEqual([r["archive_count"] for r in out["markets"]],[1,1,0,0,0,0,0,0,0,0,0,0,0])
+        self.assertEqual([r["archive_count"] for r in out["markets"]],[1,1]+[0]*(len(bridge.COHORTS["PRODUCTION_INTERCLASS"])-2))
         self.assertEqual(sum(r["sample_integrity_or_audit_failures"] for r in out["markets"]),0)
         self.assertEqual(report(self.db)["symbol"],"FX:EURUSD")
         with self.assertRaises(ValueError):
@@ -236,7 +236,7 @@ class Pull(unittest.TestCase):
 
     def test_watchlist_exact_identities_and_raw_preservation(self):
         for exact,symbol in v.WATCHLIST_IDENTITIES.items():
-            kind="fund" if symbol=="BATS:QQQ" else "futures"
+            kind="fund" if symbol.endswith(":QQQ") else "futures"
             root=None if kind=="fund" else symbol.split(":")[1][:-2]
             x=fixture(symbol,kind,root)
             session="24h" if kind=="fund" else "regular"
@@ -251,7 +251,7 @@ class Pull(unittest.TestCase):
                 stored=c.execute("SELECT event_id,sha256,compressed,raw_bytes FROM packets WHERE symbol=?",(symbol,)).fetchone()
             self.assertEqual(stored[0],x["snapshot"]["event_id"])
             self.assertEqual(v.restore(stored[2],stored[3],stored[1]),raw(x))
-            x["chart"]["ticker_standard"]="NASDAQ:QQQ" if kind=="fund" else "CME_MINI:MNQ1!"
+            x["chart"]["ticker_standard"]=symbol.split(":")[0]+":OTHER"
             with self.assertRaises((ValueError,v.Reject)):bridge.cohort_packet(raw(x),"PRODUCTION_INTERCLASS")
     def test_unobserved_modifier_rejected(self):
         x=fixture("BATS:QQQ","fund")
