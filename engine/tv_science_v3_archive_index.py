@@ -79,7 +79,7 @@ def index(source=p.DB,root=p.ROOT,*,floor=v.FLOOR):
             # Live first so lookup prefers live over cold replicas.
             with closing(p.opened(source)) as live:
                 live.execute("BEGIN")
-                p.check_schema(live)
+                p.check_metadata_schema(live)
                 n=ingest(c,live.execute(SELECT),"live",MAX_INPUT_ROWS)
                 live.rollback()
             live_rows=n
