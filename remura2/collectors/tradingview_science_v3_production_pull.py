@@ -143,6 +143,6 @@ def main():
     a=p.parse_args()
     if a.db.name!="tv-v3-production-real.sqlite":p.error("dedicated production archive required")
     transport=ProductionTransport(read_token(a.credentials))
-    archive = archive_v3.Archive(a.db, synthetic=False, cap=PRODUCTION_CAP)
-    print(json.dumps(drain(archive, transport)))
+    from engine.tv_science_v3_lifecycle_130 import run_cycle
+    print(json.dumps(run_cycle(a.db,transport,drain)))
 if __name__=="__main__":main()
