@@ -1,0 +1,12 @@
+[Unit]
+Description=REMURA staged compact TV maintenance (%i)
+
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/srv/remura2
+ExecStart=/usr/bin/python3 -m engine.tv_science_v3_maintenance_129 --db /srv/remura2/private/%i/tv-v3-production-real.sqlite --once
+TimeoutStartSec=45
+UMask=0077
+Nice=5
