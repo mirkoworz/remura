@@ -113,6 +113,13 @@ def packets():
     with archive("tv-v3-production-real") as db:
         if db.execute("select synthetic from metadata").fetchall() != [(0,)]:
             raise ValueError("wrong archive")
+        marker=db.execute("select version from metadata").fetchall()
+        if marker==[("R2-NEW.037",)]:archive_mode="native";pack_bytes=0
+        elif marker==[("R2-NEW.128-compact-v1",)]:
+            archive_mode="compact"
+            pack_bytes=db.execute("SELECT coalesce(sum(pack_bytes),0) FROM pack_catalog").fetchone()[0]
+            if type(pack_bytes) is not int or pack_bytes<0:raise ValueError("invalid pack size")
+        else:raise ValueError("unrecognized archive version")
         result = []
         for symbol,n,yes,unknown,conflict,miss,end,receipt,first in db.execute("""
                 SELECT symbol,count(*),sum(science_claim=1),sum(science_claim IS NULL),
@@ -130,11 +137,24 @@ def packets():
         path=PRIVATE/"tv-v3-production-real.sqlite"
         size=path.stat().st_size
         sidecars=0
-        for suffix in ("-wal","-shm"):
+        for suffix in ("-wal","-shm","-journal"):
             p=Path(str(path)+suffix)
             try: sidecars+=p.stat().st_size
             except FileNotFoundError: pass
-        return dict(rows=result,size=size,total_bytes=size+sidecars,daily=daily,utc_day=today.isoformat(),at=datetime.now(UTC).isoformat())
+        # Committed logical bytes (ledger + registered packs); physical usage is
+        # a separate timestamped B measurement, including rollback/orphan/scratch.
+        physical=None
+        try:
+            h=read(PRIVATE/"tv-v3-storage-live.json",4096)
+            now=int(time.time()*1e6)
+            if (h.get("version")=="R2-NEW.130" and h.get("mode")==archive_mode
+                and type(h.get("generated_us")) is int and 0<=now-h["generated_us"]<=300_000_000
+                and all(type(h.get(k)) is int and h[k]>=0 for k in ("allocated_bytes","rollback_logical_bytes","pack_count","orphan_count"))):
+                physical=dict(at=iso(h["generated_us"]),allocated_bytes=h["allocated_bytes"],rollback_bytes=h["rollback_logical_bytes"],
+                              packs=h["pack_count"],orphans=h["orphan_count"])
+        except (OSError,ValueError,TypeError,KeyError):pass
+        return dict(rows=result,size=size,total_bytes=size+sidecars+pack_bytes,daily=daily,utc_day=today.isoformat(),
+                    at=datetime.now(UTC).isoformat(),archive_mode=archive_mode,pack_bytes=pack_bytes,physical=physical)
 
 
 def tv_partitions():
