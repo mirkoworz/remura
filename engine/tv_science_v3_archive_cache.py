@@ -115,7 +115,7 @@ def refresh(source=p.DB,root=p.ROOT,*,floor=v.FLOOR,full_audit=False,query_args=
             # Revisit live metadata to incorporate late conflict-flag changes; no payload decompression.
             with closing(p.opened(source)) as live:
                 live.execute("BEGIN")
-                p.check_schema(live)
+                p.check_metadata_schema(live)
                 cur=live.execute(i.SELECT)
                 while batch:=cur.fetchmany(128):
                     n+=i.ingest(c,batch,"live",MAX_REFRESH_ROWS-n)
