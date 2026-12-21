@@ -52,6 +52,10 @@ def audit_payload(x):
     return {"m1_complete":complete,"m1_ohlc_match":ohlc,"m1_volume_match":volume,"ohlc_flag_agrees":ohlc==q["m1_m5_ohlc_match"] if ohlc is not None else None,"volume_flag_agrees":volume==q["m1_m5_volume_match"] if volume is not None else None,"footprint_totals_match":fp,"cvd_eligible_consistent":cvd_consistent,"vwap_day_bands_match":bands(x["vwap_day"]),"vwap_week_bands_match":bands(x["vwap_week"]),"vwap_week_full_coverage":x["vwap_week"]["coverage_contiguous_from_anchor"],"science_claim":q["science_eligible"],"reason":q["reason"]}
 
 def report(path=DB,limit=288,symbol="FX:EURUSD"):
+    from engine.tv_science_v3_lifecycle_130 import marker
+    if marker(path)=="compact":
+        from engine.tv_science_v3_storage_view import audit_symbol
+        return audit_symbol(path,symbol,limit)
     if symbol not in COHORTS[MODE]:raise ValueError("unapproved market")
     if not 1<=limit<=2016:raise ValueError("sample limit")
     with closing(sqlite3.connect(Path(path).resolve().as_uri()+"?mode=ro",uri=True)) as c:
@@ -84,14 +88,14 @@ def summarize(symbol,total,rows,resolve,*,measure_packed=True):
     stamp=lambda ms:datetime.fromtimestamp(ms/1000,ZoneInfo("Europe/Rome")).isoformat()
     return {"version":VERSION,"symbol":symbol,"generated_italy":datetime.now(ZoneInfo("Europe/Rome")).isoformat(),"archive_count":total,"sample_count":len(rows),"sample_first_close":stamp(closes[0]) if closes else None,"sample_last_close":stamp(closes[-1]) if closes else None,"sample_gap_transitions":sum(g!=300000 for g in gaps),"sample_identity_conflicts":sum(r[6] for r in rows),"sample_integrity_or_audit_failures":failures,"schema_counts":dict(schemas),"configuration_count":len(config),"raw_bytes":raw_size,"compressed_bytes":packed_size if measure_packed else None,"edge_delay_ms_median":statistics.median(delays) if delays else None,"edge_delay_ms_max":max(delays) if delays else None,"bar_to_edge_ms_median":statistics.median(bar_delays) if bar_delays else None,"bar_to_edge_ms_max":max(bar_delays) if bar_delays else None,"feed_class":"delayed" if symbol.startswith("CME_MINI_DL:") else "alternate_venue" if symbol=="BATS:QQQ" else "not_certified_realtime","checks":{k:dict(z) for k,z in counters.items()},"reasons":dict(reasons),"note":"Internal consistency only; no external feed parity, historical anchor reconstruction or trading edge established. Gaps include possible market closures."}
 
-def capacity_report(size,markets,free):
+def capacity_report(size,markets,free,cap=PRODUCTION_CAP):
     """Planning scenarios, never an assertion of provider throughput or future size."""
     count=sum(x["archive_count"] for x in markets)
     active=sum(x["archive_count"]>0 for x in markets)
     avg=math.ceil(size/count) if count else None
-    samples=[x["compressed_bytes"]/x["sample_count"] for x in markets if x["sample_count"]]
+    samples=[x["compressed_bytes"]/x["sample_count"] for x in markets if x["sample_count"] and x["compressed_bytes"] is not None]
     planning=2*max(avg,math.ceil(max(samples,default=0))) if avg else None
-    review_limit=PRODUCTION_CAP*4//5
+    review_limit=cap*4//5
     usable=max(0,min(review_limit-size,free-12*1024**3))
     scenarios=[]
     for n in (4,10,48):
@@ -110,6 +114,17 @@ def capacity_report(size,markets,free):
 
 def cohort_report(path=DB,limit=288):
     rows = [report(path, limit, symbol) for symbol in COHORTS[MODE]]
+    from engine.tv_science_v3_lifecycle_130 import marker,extras
+    from engine.tv_science_v3_storage_view import read_storage
+    from engine.tv_science_v3_live_compact import TOTAL_CAP
+    mode=marker(path)
+    if mode=="compact":
+        data=read_storage(path,extras(path))
+        size=data["guard_bytes"];cap=TOTAL_CAP
+        return {"version":VERSION,"storage_mode":mode,"archive_bytes":size,"cap_bytes":cap,
+                "storage_review":size*5>=cap*4 or data["ledger_bytes"]*5>=PRODUCTION_CAP*4,
+                "capacity":capacity_report(size,rows,data["free_bytes"],cap),
+                "markets":rows,"storage":data}
     size = Path(path).stat().st_size
     return {"version": VERSION, "archive_bytes": size, "cap_bytes": PRODUCTION_CAP,
             "storage_review": size * 5 >= PRODUCTION_CAP * 4,
