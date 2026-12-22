@@ -53,28 +53,30 @@ def read_token(path):
     return token
 
 class ProductionTransport:
-    def __init__(self, token):
+    def __init__(self, token, *, canary=False):
         if not isinstance(token,str) or not re.fullmatch(r"[a-f0-9]{64}",token):
             raise ValueError("invalid token")
         self.token=token
+        self.routes=('/v3/canary/xag/pull','/v3/canary/xag/ack') if canary else ('/v3/production/pull','/v3/production/ack')
+        self.timeout=4 if canary else 10
         self.opener=urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({}))
     def request(self,path,payload=None):
-        if path not in ("/v3/production/pull","/v3/production/ack"):raise ValueError("production route")
-        if (path=="/v3/production/pull")!=(payload is None):raise ValueError("method")
+        if path not in self.routes:raise ValueError("production route")
+        if (path==self.routes[0])!=(payload is None):raise ValueError("method")
         headers={"Authorization":"Bearer "+self.token,"Accept":"application/json","User-Agent":"REMURA-Science-v3-Production/1.0"}
         body=None
         if payload is not None:
             body=json.dumps(payload,separators=(",",":")).encode()
             headers["Content-Type"]="application/json"
         request=urllib.request.Request(BASE+path,data=body,headers=headers)
-        with self.opener.open(request,timeout=10) as response:
+        with self.opener.open(request,timeout=self.timeout) as response:
             if response.status!=200 or response.headers.get_content_type()!="application/json":
                 raise ValueError("unexpected production response")
             raw=response.read(MAX_REPLY+1)
         if len(raw)>MAX_REPLY:raise ValueError("reply too large")
         return json.loads(raw.decode("utf-8"),object_pairs_hook=archive_v3.pairs,parse_constant=archive_v3.invalid_constant,parse_float=archive_v3.finite_float)
-    def pull(self):return self.request("/v3/production/pull")
-    def ack(self,digests):return self.request("/v3/production/ack",{"sha":digests})
+    def pull(self):return self.request(self.routes[0])
+    def ack(self,digests):return self.request(self.routes[1],{"sha":digests})
 
 def sync_once(archive,transport):
     if archive.synthetic is not False:raise ValueError("production requires real archive")
@@ -138,7 +140,12 @@ def main():
     p.add_argument("--db",type=Path,required=True)
     a=p.parse_args()
     if a.db.name!="tv-v3-production-real.sqlite":p.error("dedicated production archive required")
-    transport=ProductionTransport(read_token(a.credentials))
+    started=time.monotonic()
+    token=read_token(a.credentials)
+    transport=ProductionTransport(token)
     from engine.tv_science_v3_lifecycle_130 import run_cycle
-    print(json.dumps(run_cycle(a.db,transport,drain)))
+    result=run_cycle(a.db,transport,drain)
+    from collectors.tv_rc34_canary_146 import run_if_due
+    result["canary"]=run_if_due(a.db.parent,result,started,lambda:ProductionTransport(token,canary=True))
+    print(json.dumps(result))
 if __name__=="__main__":main()
