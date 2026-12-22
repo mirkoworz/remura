@@ -1,0 +1,20 @@
+//@version=6
+indicator("REMURA QA 152 | M1 independent observation", overlay=false)
+// QA Logs only; no alert or production credential. Use standard M1 chart, same symbol/session.
+// Observe previous M5 at first confirmed M1 bar of the next five-minute interval.
+// Native M1 history is an independent observation, not guaranteed provider refetch.
+[M5t, M5tc, M5o, M5h, M5l, M5c, M5v] = request.security(syminfo.tickerid, "5", [time[1], time_close[1], open[1], high[1], low[1], close[1], volume[1]], lookahead=barmerge.lookahead_on)
+num(float x) => na(x) ? "null" : str.tostring(x, "0.################")
+integer(int x) => na(x) ? "null" : str.tostring(x, "0")
+bool scope = chart.is_standard and timeframe.isminutes and timeframe.multiplier == 1
+bool emit = scope and barstate.isrealtime and barstate.isconfirmed and not na(M5tc) and time == M5tc and time_close == M5tc + 60000
+if emit
+    string rows = "["
+    bool contiguous = M5tc - M5t == 300000
+    for i = 5 to 1
+        contiguous := contiguous and not na(time[i]) and time[i] == M5t + (5-i)*60000 and time_close[i] == time[i]+60000
+        rows += (i==5 ? "" : ",") + "[" + integer(time[i]) + "," + integer(time_close[i]) + "," + num(open[i]) + "," + num(high[i]) + "," + num(low[i]) + "," + num(close[i]) + "," + num(volume[i]) + "]"
+    rows += "]"
+    string line = "{\"schema\":\"remura.qa.m1.reconcile.v1\",\"symbol\":\"" + ticker.standard(syminfo.tickerid) + "\",\"session\":\"" + syminfo.session + "\",\"bar_open_ms\":" + integer(M5t) + ",\"bar_close_ms\":" + integer(M5tc) + ",\"observed_ms\":" + integer(timenow) + ",\"capture_close_ms\":" + integer(time_close) + ",\"mintick\":" + num(syminfo.mintick) + ",\"contiguous\":" + str.tostring(contiguous) + ",\"m5\":[" + num(M5o) + "," + num(M5h) + "," + num(M5l) + "," + num(M5c) + "," + num(M5v) + "],\"m1\":" + rows + "}"
+    log.info("{0}", line)
+plot(float(na), title="QA log only", display=display.none)
