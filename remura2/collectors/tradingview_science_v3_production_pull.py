@@ -145,7 +145,7 @@ def main():
     transport=ProductionTransport(token)
     from engine.tv_science_v3_lifecycle_130 import run_cycle
     result=run_cycle(a.db,transport,drain)
-    from collectors.tv_rc34_canary_146 import run_if_due
+    from collectors.tv_rc34_canary_151 import run_if_due
     result["canary"]=run_if_due(a.db.parent,result,started,lambda:ProductionTransport(token,canary=True))
     print(json.dumps(result))
 if __name__=="__main__":main()
