@@ -11,3 +11,6 @@ Report private/tv-rc34-canary-150-report.json0600 SHA256 d9fc6cb041d5c878a53955a
 
 ## Next .151 — Alto
 Stage/fix fair bounded scheduling, retain primary precedence with flexible eligible minute (avoid rigid minute=1 starvation) and independent queue; test saturation and actual post-commit ACK before any further canary. Scientific test delayed reconciliation: observed close snapshot immutable, late re-read same bar from source, separate revision/availability-clock, compare M1/M5 and tick volume, don't silently backfill realtime. Evaluate compact lossless footprint encoding vs chunking under actual quotas before implementation; test same XAG and representative futures/FX without promoting watchlist. VWAP gap/anchor semantics separately, never relax gate blindly. A deterministic replay + C domain coverage handoff retain roadmap. No new alert until new plan/preflight. Git sync canonical CP .148-150 separately.
+
+## 19:32 CET — gate postrollback completato
+Oracle 48 nuovi RC3.3/48 simboli distinti dopo rollback, 0 conflitti, exit0 alle 19:32:02 CET. D1 primary0/canary0 alle 19:32:21. Ripristino effettivo PASS. CP .148/.149 sincronizzati al ramo B (commit c5d74d845100b5d8c993259e160c6a0ac8cda925/e33932216d45335b7adcb81eb857adefd84c9f7c).
