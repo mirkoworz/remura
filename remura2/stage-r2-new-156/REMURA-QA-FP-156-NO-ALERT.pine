@@ -1,0 +1,123 @@
+//@version=6
+indicator("REMURA QA 156 | Footprint stream codec", overlay=false, calc_bars_count=80)
+// Isolated QA only. No alert, no webhook, no replacement of production.
+// Exact same numeric formatting and footprint inputs as RC3.4 defaults.
+int fpTicks = input.int(10, "Footprint ticks per row", minval=1, maxval=100000)
+float fpImb = input.float(300.0, "Imbalance %", minval=100, step=25)
+int budget = input.int(28000, "Detail budget (chars)", minval=100, maxval=32000)
+bool referenceLogs = input.bool(true, "Reference rows for exact offline comparison")
+num(float x) => na(x) ? "null" : str.tostring(x, "0.################")
+integer(int x) => na(x) ? "null" : str.tostring(x, "0")
+quote(string x) => "\"" + str.replace_all(str.replace_all(x, "\\", "\\\\"), "\"", "\\\"") + "\""
+digit(int n) =>
+    string alphabet = "0123456789abcdefghijklmnopqrstuvwxyz"
+    str.substring(alphabet, n, n + 1)
+b36(int n) =>
+    n < 36 ? digit(n) : n < 1296 ? digit(int(math.floor(n / 36))) + digit(n % 36) : digit(int(math.floor(n / 1296))) + digit(int(math.floor(n / 36)) % 36) + digit(n % 36)
+samePrefix(string a, string b, int n) =>
+    str.length(a) >= n and str.length(b) >= n and str.substring(a, 0, n) == str.substring(b, 0, n)
+prefixLen(string a, string b) =>
+    samePrefix(a,b,16) ? 16 : samePrefix(a,b,12) ? 12 : samePrefix(a,b,8) ? 8 : samePrefix(a,b,6) ? 6 : samePrefix(a,b,4) ? 4 : 0
+cellCode(string token, int col, map<string,int> dict, array<string> previous) =>
+    string cell = ""
+    if map.contains(dict,token)
+        cell := b36(map.get(dict,token))
+    else
+        map.put(dict,token,map.size(dict))
+        int n = prefixLen(token,array.get(previous,col))
+        string suffix = n == str.length(token) ? "" : str.substring(token,n,str.length(token))
+        cell := n > 0 ? "~" + b36(n) + ":" + suffix : "!" + token
+    array.set(previous,col,token)
+    cell
+
+footprint fp = request.footprint(fpTicks, va_percent=70, imbalance_percent=fpImb)
+bool scope = chart.is_standard and timeframe.isminutes and timeframe.multiplier == 5
+varip int emitted = na
+if scope and barstate.isrealtime and barstate.isconfirmed and (na(emitted) or emitted != time_close)
+    emitted := time_close
+    string common = "{\"schema\":\"remura.qa.fp.codec.v1\",\"symbol\":" + quote(ticker.standard(syminfo.tickerid)) + ",\"session\":" + quote(syminfo.session) + ",\"bar_close_ms\":" + integer(time_close) + ",\"observed_ms\":" + integer(timenow) + ",\"fp_ticks\":" + integer(fpTicks) + ",\"fp_imbalance_pct\":" + num(fpImb)
+    if na(fp)
+        log.info("{0}",common + ",\"kind\":\"unavailable\"}")
+    else
+        array<volume_row> ladder = fp.rows()
+        int total = array.size(ladder)
+        int maxRows = math.min(total,2048)
+        string head = "{\"encoding\":\"stream-dict-prefix-v1\",\"rows\":\""
+        string tail = "\"}"
+        int streamUsed = str.length(head)+str.length(tail)
+        int legacyUsed = 2
+        bool streamOpen = streamUsed <= budget
+        bool legacyOpen = true
+        array<string> streamRows = array.new_string()
+        array<string> sourceRows = array.new_string()
+        map<string,int> dict = map.new<string,int>()
+        array<string> previous = array.new_string(6,"")
+        int legacyN = 0
+        int streamN = 0
+        if maxRows > 0
+            for i = 0 to maxRows - 1
+                if not streamOpen and not legacyOpen
+                    break
+                volume_row fr = array.get(ladder,i)
+                string a = num(fr.down_price())
+                string b = num(fr.up_price())
+                string c = num(fr.buy_volume())
+                string d = num(fr.sell_volume())
+                string e = num(fr.delta())
+                string f = num(fr.total_volume())
+                bool bi = fr.has_buy_imbalance()
+                bool si = fr.has_sell_imbalance()
+                string raw = "[" + a + "," + b + "," + c + "," + d + "," + e + "," + f + "," + str.tostring(bi) + "," + str.tostring(si) + "]"
+                if legacyOpen
+                    int oldAdded = str.length(raw) + (legacyN == 0 ? 0 : 1)
+                    if legacyUsed + oldAdded <= budget
+                        legacyUsed += oldAdded
+                        legacyN += 1
+                    else
+                        legacyOpen := false
+                if streamOpen
+                    bool bound = str.length(a) <= 64 and str.length(b) <= 64 and str.length(c) <= 64 and str.length(d) <= 64 and str.length(e) <= 64 and str.length(f) <= 64
+                    if bound
+                        string ca = cellCode(a,0,dict,previous)
+                        string cb = cellCode(b,1,dict,previous)
+                        string cc = cellCode(c,2,dict,previous)
+                        string cd = cellCode(d,3,dict,previous)
+                        string ce = cellCode(e,4,dict,previous)
+                        string cf = cellCode(f,5,dict,previous)
+                        string coded = ca + "," + cb + "," + cc + "," + cd + "," + ce + "," + cf + "," + integer((bi ? 1 : 0)+(si ? 2 : 0))
+                        int added = str.length(coded) + (streamN == 0 ? 0 : 1)
+                        if streamUsed + added <= budget
+                            array.push(streamRows,coded)
+                            if referenceLogs
+                                array.push(sourceRows,raw)
+                            streamUsed += added
+                            streamN += 1
+                        else
+                            streamOpen := false
+                    else
+                        streamOpen := false
+        string streamObject = head + array.join(streamRows,";") + tail
+        bool preferStream = streamN > legacyN or (streamN > 0 and streamN == legacyN and streamUsed < legacyUsed)
+        string bestEncoding = preferStream ? "stream-dict-prefix-v1" : legacyN > 0 ? "legacy" : "none"
+        string meta = common + ",\"kind\":\"codec\",\"total_rows\":" + integer(total) + ",\"legacy_sent\":" + integer(legacyN) + ",\"stream_sent\":" + integer(streamN) + ",\"legacy_chars\":" + integer(legacyUsed) + ",\"stream_chars\":" + integer(streamUsed) + ",\"budget\":" + integer(budget) + ",\"selected\":" + quote(bestEncoding) + ",\"reference_enabled\":" + str.tostring(referenceLogs) + ",\"codec\":" + streamObject + "}"
+        log.info("{0}",meta)
+        // Reference chunks reproduce the exact input rows of the accepted codec prefix.
+        // Each separate log is bounded; no unbounded legacy string constructed.
+        if referenceLogs and streamN > 0
+            array<string> chunk = array.new_string()
+            int chunkUsed = 2
+            int first = 0
+            for j = 0 to streamN - 1
+                string rr = array.get(sourceRows,j)
+                int extra = str.length(rr) + (array.size(chunk) == 0 ? 0 : 1)
+                if chunkUsed + extra > 28000
+                    log.info("{0}",common + ",\"kind\":\"reference\",\"first\":" + integer(first) + ",\"count\":" + integer(array.size(chunk)) + ",\"rows\":[" + array.join(chunk,",") + "]}")
+                    array.clear(chunk)
+                    first := j
+                    chunkUsed := 2
+                    extra := str.length(rr)
+                array.push(chunk,rr)
+                chunkUsed += extra
+            if array.size(chunk) > 0
+                log.info("{0}",common + ",\"kind\":\"reference\",\"first\":" + integer(first) + ",\"count\":" + integer(array.size(chunk)) + ",\"rows\":[" + array.join(chunk,",") + "]}")
+plot(float(na), title="QA log only", display=display.none)
