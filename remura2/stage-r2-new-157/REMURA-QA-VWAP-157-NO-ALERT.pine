@@ -1,0 +1,27 @@
+//@version=6
+indicator("REMURA QA 157 | VWAP session trace", overlay=false)
+// Standalone observational trace. No webhook, no strategy, no production changes.
+// Historical observations are later evidence, not original realtime knowledge.
+int days = input.int(7, "Days of chart trace", minval=1, maxval=10)
+bool standardM5 = chart.is_standard and timeframe.isminutes and timeframe.multiplier == 5
+int d = time("1D")
+int w = time("1W")
+bool inWindow = time >= timenow - days * 86400000
+if standardM5 and inWindow and barstate.isconfirmed
+    string msg = "R157|ticker=" + syminfo.tickerid
+    msg += "|standard=" + ticker.standard(syminfo.tickerid)
+    msg += "|session=" + syminfo.session + "|tz=" + syminfo.timezone
+    msg += "|open=" + str.tostring(time) + "|close=" + str.tostring(time_close)
+    msg += "|prev_close=" + str.tostring(time_close[1])
+    msg += "|day=" + str.tostring(d) + "|week=" + str.tostring(w)
+    msg += "|tradingday=" + str.tostring(time_tradingday)
+    msg += "|first=" + str.tostring(session.isfirstbar)
+    msg += "|first_regular=" + str.tostring(session.isfirstbar_regular)
+    msg += "|last=" + str.tostring(session.islastbar)
+    msg += "|last_regular=" + str.tostring(session.islastbar_regular)
+    msg += "|market=" + str.tostring(session.ismarket)
+    msg += "|hlc3=" + str.tostring(hlc3, "#.################")
+    msg += "|volume=" + str.tostring(volume, "#.################")
+    msg += "|realtime=" + str.tostring(barstate.isrealtime) + "|observed=" + str.tostring(timenow)
+    log.info(msg)
+plot(standardM5 ? 1 : 0, "Standard M5", display=display.data_window)
