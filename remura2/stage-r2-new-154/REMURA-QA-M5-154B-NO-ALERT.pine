@@ -1,0 +1,35 @@
+//@version=6
+indicator("REMURA QA 154B | M5 shifted LTF observation", overlay=false)
+// Experimental NO-ALERT diagnostic on a standard M5 chart. No production changes.
+// Use the first M1 of the following M5 to request five *prior* M1 offsets.
+// It tests an alternate retrieval path, not guaranteed provider refetch.
+num(float x) => na(x) ? "null" : str.tostring(x, "0.################")
+integer(int x) => na(x) ? "null" : str.tostring(x, "0")
+row(int t, int tc, float o, float h, float l, float c, float v) =>
+    "[" + integer(t) + "," + integer(tc) + "," + num(o) + "," + num(h) + "," + num(l) + "," + num(c) + "," + num(v) + "]"
+
+[firstT, t5, tc5, o5, h5, l5, c5, v5, t4, tc4, o4, h4, l4, c4, v4, t3, tc3, o3, h3, l3, c3, v3, t2, tc2, o2, h2, l2, c2, v2, t1, tc1, o1, h1, l1, c1, v1] = request.security_lower_tf(syminfo.tickerid, "1", [time, time[5], time_close[5], open[5], high[5], low[5], close[5], volume[5], time[4], time_close[4], open[4], high[4], low[4], close[4], volume[4], time[3], time_close[3], open[3], high[3], low[3], close[3], volume[3], time[2], time_close[2], open[2], high[2], low[2], close[2], volume[2], time[1], time_close[1], open[1], high[1], low[1], close[1], volume[1]], ignore_invalid_timeframe=true, calc_bars_count=150)
+
+bool scope = chart.is_standard and timeframe.isminutes and timeframe.multiplier == 5
+varip int emitted = na
+bool due = scope and barstate.isrealtime and not na(time_close[1]) and time == time_close[1] and time_close[1] - time[1] == 300000 and timenow >= time + 60000 and timenow < time + 240000 and (na(emitted) or emitted != time[1])
+if due and array.size(firstT) > 0
+    bool sizes = array.size(t5) > 0 and array.size(tc5) > 0 and array.size(o5) > 0 and array.size(h5) > 0 and array.size(l5) > 0 and array.size(c5) > 0 and array.size(v5) > 0 and array.size(t4) > 0 and array.size(tc4) > 0 and array.size(o4) > 0 and array.size(h4) > 0 and array.size(l4) > 0 and array.size(c4) > 0 and array.size(v4) > 0 and array.size(t3) > 0 and array.size(tc3) > 0 and array.size(o3) > 0 and array.size(h3) > 0 and array.size(l3) > 0 and array.size(c3) > 0 and array.size(v3) > 0 and array.size(t2) > 0 and array.size(tc2) > 0 and array.size(o2) > 0 and array.size(h2) > 0 and array.size(l2) > 0 and array.size(c2) > 0 and array.size(v2) > 0 and array.size(t1) > 0 and array.size(tc1) > 0 and array.size(o1) > 0 and array.size(h1) > 0 and array.size(l1) > 0 and array.size(c1) > 0 and array.size(v1) > 0
+    if sizes and array.get(firstT, 0) == time
+        bool contiguous = true
+        string r5 = row(array.get(t5, 0), array.get(tc5, 0), array.get(o5, 0), array.get(h5, 0), array.get(l5, 0), array.get(c5, 0), array.get(v5, 0))
+        contiguous := contiguous and array.get(t5, 0) == time[1] + 0 * 60000 and array.get(tc5, 0) == array.get(t5, 0) + 60000
+        string r4 = row(array.get(t4, 0), array.get(tc4, 0), array.get(o4, 0), array.get(h4, 0), array.get(l4, 0), array.get(c4, 0), array.get(v4, 0))
+        contiguous := contiguous and array.get(t4, 0) == time[1] + 1 * 60000 and array.get(tc4, 0) == array.get(t4, 0) + 60000
+        string r3 = row(array.get(t3, 0), array.get(tc3, 0), array.get(o3, 0), array.get(h3, 0), array.get(l3, 0), array.get(c3, 0), array.get(v3, 0))
+        contiguous := contiguous and array.get(t3, 0) == time[1] + 2 * 60000 and array.get(tc3, 0) == array.get(t3, 0) + 60000
+        string r2 = row(array.get(t2, 0), array.get(tc2, 0), array.get(o2, 0), array.get(h2, 0), array.get(l2, 0), array.get(c2, 0), array.get(v2, 0))
+        contiguous := contiguous and array.get(t2, 0) == time[1] + 3 * 60000 and array.get(tc2, 0) == array.get(t2, 0) + 60000
+        string r1 = row(array.get(t1, 0), array.get(tc1, 0), array.get(o1, 0), array.get(h1, 0), array.get(l1, 0), array.get(c1, 0), array.get(v1, 0))
+        contiguous := contiguous and array.get(t1, 0) == time[1] + 4 * 60000 and array.get(tc1, 0) == array.get(t1, 0) + 60000
+        string rows = "[" + r5 + "," + r4 + "," + r3 + "," + r2 + "," + r1 + "]"
+        string line = "{\"schema\":\"remura.qa.m5shift.reconcile.v1\",\"symbol\":\"" + ticker.standard(syminfo.tickerid) + "\",\"session\":\"" + syminfo.session + "\",\"bar_open_ms\":" + integer(time[1]) + ",\"bar_close_ms\":" + integer(time_close[1]) + ",\"observed_ms\":" + integer(timenow) + ",\"first_next_m1_ms\":" + integer(array.get(firstT, 0)) + ",\"mintick\":" + num(syminfo.mintick) + ",\"contiguous\":" + str.tostring(contiguous) + ",\"m5_previous_chart\":[" + num(open[1]) + "," + num(high[1]) + "," + num(low[1]) + "," + num(close[1]) + "," + num(volume[1]) + "],\"m1\":" + rows + "}"
+        log.info("{0}", line)
+        emitted := time[1]
+
+plot(float(na), title="QA log only", display=display.none)
