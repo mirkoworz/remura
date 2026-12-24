@@ -1,0 +1,11 @@
+# CHECKPOINT R2-NEW.169 — REMURA 2.0 Gruppo B
+24 dicembre 2026 11:48 CET — PASS STAGING, NON INSTALLATO / NON OPERATIVO.
+Owner Mirko. Host host_a388706d7f074a49. Repository mirkoworz/remura / remura2/rebuild-20261215. Base Git 6da591d8893f04068bd92968303f05de0e4ea042, contesto sxc_FNFYA09D rev186 di partenza. Preservare integralmente roadmap A/B/C e checkpoint precedenti.
+Staging /srv/remura2/stage-r2-new-169:
+- tv_combined_canary_169.py SHA256 8c0c2b865cbb7e9e997f50a648d78934a42f67dab6e9df41ec3d6b4fe69679ca.
+- test_controller_169.py SHA256 5830b2e41efe1704a5d9627f6f904b08766820f4c2adc09dcb96caa72f726595.
+- tradingview_science_v3_production_pull_candidate.py SHA256 8d7041fa9bab8100894030ed6e64dfac8664aa8c76fb4b2c3409d999fa08f243.
+- CONTROLLER-CONTRACT-169.md: attivazione futura, gating, rollback e limiti espliciti.
+29/29 test Oracle offline PASS in 0.683s, py compile PASS. Solo temp simulation cleanup, nessun live controller state, HTTP, D1, Cloudflare, alert, timer, nuova credenziale o spesa. Produzione RC3.3/Worker v15/.153 invariati. 
+Controller: primary first con healthy count<24/ACK completo/elapsed<20s/storage OK; legacy .151 fallback solo disarmed/absent, no overlap. One lane/min, persisted SQLite FULL slot, counters/retry; max120 pull combinati + max40 ACK per lane; kill subprocess a 12s, reaping e outer 45s. Riutilizza raw/availability commit .164/.168, exact transport classes. Fresh quota snapshot <=15min + proiezione resto giornata e intera riserva .167, no auto-reset, no cross-midnight, owner evidence normal session/costi original. Quota e costi effettivi original .159 ancora non verificati, gate documentale/manuale ancora, no claim hard account cap. 
+R2-NEW.170: Alto per misurazione/integrazione edge originale .159 in staging con accounting aggiuntivo, budget aggregato reale e procedura quota fresca; nessuna promozione o alert. Instant quando Mirko disponibile per compilazione Pine .166 default OFF (solo compile), verificare holiday/calendar prima del test in campo; .153 RC3.4 field canary ancora da fare, W+1 XAU aperto, RC3.5 controlled canary dopo gates, raw/ACK recovery e rollback, A/B/C invariati. Non ripetere 29/29 o altre verifiche salvo regressione/nuova integrazione.
