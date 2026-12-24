@@ -1,0 +1,674 @@
+{
+  "version": "R2-NEW.171",
+  "date": "2026-12-24",
+  "scope": "REMURA LAB synthetic, real Workers runtime and D1 binding",
+  "deployment": {
+    "ddl": 6,
+    "provisioned": true,
+    "upload": {
+      "id": "remura2-r2-new-171-runtime-lab",
+      "created_on": "2026-12-24T11:35:00.423464Z",
+      "modified_on": "2026-12-24T11:35:00.423464Z"
+    },
+    "modules": 10,
+    "subdomain": {
+      "enabled": true,
+      "previews_enabled": false
+    }
+  },
+  "runtime": {
+    "scope": "REMURA LAB",
+    "url": "https://remura2-r2-new-171-runtime-lab.remura-lab.workers.dev",
+    "complete": true,
+    "results": [
+      {
+        "path": "/v3/canary/codec1/xag/pull",
+        "status": 404,
+        "expect": 404,
+        "ok": true,
+        "body": {
+          "status": "not_found"
+        }
+      },
+      {
+        "path": "/__lab/phase/1",
+        "status": 401,
+        "expect": 401,
+        "ok": true,
+        "body": {
+          "status": "unauthorized"
+        }
+      },
+      {
+        "path": "/__lab/phase/2",
+        "status": 409,
+        "expect": 409,
+        "ok": true,
+        "body": {
+          "status": "phase_claimed_or_expired"
+        }
+      },
+      {
+        "path": "/__lab/phase/1",
+        "status": 200,
+        "expect": 200,
+        "ok": true,
+        "body": {
+          "phase": 1,
+          "passed": 8,
+          "results": [
+            {
+              "label": "internal_wrong_token",
+              "status": 401,
+              "meta": {
+                "read": 0,
+                "write": 0,
+                "statements": 0
+              },
+              "trace": []
+            },
+            {
+              "label": "mismatched_window",
+              "status": 503,
+              "meta": {
+                "read": 0,
+                "write": 0,
+                "statements": 0
+              },
+              "trace": []
+            },
+            {
+              "label": "original_stream_ingest",
+              "status": 201,
+              "meta": {
+                "read": 5,
+                "write": 5,
+                "statements": 3
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                },
+                {
+                  "op": "insert",
+                  "read": 3,
+                  "write": 3,
+                  "changes": 1
+                },
+                {
+                  "op": "meter",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                }
+              ]
+            },
+            {
+              "label": "original_duplicate",
+              "status": 200,
+              "meta": {
+                "read": 6,
+                "write": 2,
+                "statements": 4
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                },
+                {
+                  "op": "insert",
+                  "read": 3,
+                  "write": 0,
+                  "changes": 0
+                },
+                {
+                  "op": "select",
+                  "read": 1,
+                  "write": 0,
+                  "changes": 0
+                },
+                {
+                  "op": "meter",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                }
+              ]
+            },
+            {
+              "label": "delayed_shift_ingest",
+              "status": 201,
+              "meta": {
+                "read": 5,
+                "write": 5,
+                "statements": 3
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                },
+                {
+                  "op": "insert",
+                  "read": 3,
+                  "write": 3,
+                  "changes": 1
+                },
+                {
+                  "op": "meter",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                }
+              ]
+            },
+            {
+              "label": "delayed_independent_ingest",
+              "status": 201,
+              "meta": {
+                "read": 5,
+                "write": 5,
+                "statements": 3
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                },
+                {
+                  "op": "insert",
+                  "read": 3,
+                  "write": 3,
+                  "changes": 1
+                },
+                {
+                  "op": "meter",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                }
+              ]
+            },
+            {
+              "label": "original_pull_exact",
+              "status": 200,
+              "meta": {
+                "read": 3,
+                "write": 2,
+                "statements": 3
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                },
+                {
+                  "op": "select",
+                  "read": 1,
+                  "write": 0,
+                  "changes": 0
+                },
+                {
+                  "op": "meter",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                }
+              ]
+            },
+            {
+              "label": "delayed_pull_exact_FIFO",
+              "status": 200,
+              "meta": {
+                "read": 4,
+                "write": 2,
+                "statements": 3
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                },
+                {
+                  "op": "select",
+                  "read": 2,
+                  "write": 0,
+                  "changes": 0
+                },
+                {
+                  "op": "meter",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                }
+              ]
+            }
+          ],
+          "actual_binding": {
+            "read": 28,
+            "write": 21,
+            "statements": 19
+          },
+          "synthetic_only": true
+        }
+      },
+      {
+        "path": "/__lab/phase/2",
+        "status": 200,
+        "expect": 200,
+        "ok": true,
+        "body": {
+          "phase": 2,
+          "passed": 7,
+          "results": [
+            {
+              "label": "original_logical_ack",
+              "status": 200,
+              "meta": {
+                "read": 4,
+                "write": 4,
+                "statements": 3
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                },
+                {
+                  "op": "ack",
+                  "read": 2,
+                  "write": 2,
+                  "changes": 1
+                },
+                {
+                  "op": "meter",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                }
+              ]
+            },
+            {
+              "label": "delayed_logical_ack",
+              "status": 200,
+              "meta": {
+                "read": 11,
+                "write": 6,
+                "statements": 3
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                },
+                {
+                  "op": "ack",
+                  "read": 9,
+                  "write": 4,
+                  "changes": 2
+                },
+                {
+                  "op": "meter",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                }
+              ]
+            },
+            {
+              "label": "original_retry_ack",
+              "status": 200,
+              "meta": {
+                "read": 4,
+                "write": 2,
+                "statements": 3
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                },
+                {
+                  "op": "ack",
+                  "read": 2,
+                  "write": 0,
+                  "changes": 0
+                },
+                {
+                  "op": "meter",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                }
+              ]
+            },
+            {
+              "label": "original_duplicate_after_ack",
+              "status": 200,
+              "meta": {
+                "read": 6,
+                "write": 2,
+                "statements": 4
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                },
+                {
+                  "op": "insert",
+                  "read": 3,
+                  "write": 0,
+                  "changes": 0
+                },
+                {
+                  "op": "select",
+                  "read": 1,
+                  "write": 0,
+                  "changes": 0
+                },
+                {
+                  "op": "meter",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                }
+              ]
+            },
+            {
+              "label": "delayed_duplicate_after_ack",
+              "status": 200,
+              "meta": {
+                "read": 6,
+                "write": 2,
+                "statements": 4
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                },
+                {
+                  "op": "insert",
+                  "read": 3,
+                  "write": 0,
+                  "changes": 0
+                },
+                {
+                  "op": "select",
+                  "read": 1,
+                  "write": 0,
+                  "changes": 0
+                },
+                {
+                  "op": "meter",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                }
+              ]
+            },
+            {
+              "label": "original_empty_after_ack",
+              "status": 200,
+              "meta": {
+                "read": 2,
+                "write": 2,
+                "statements": 3
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                },
+                {
+                  "op": "select",
+                  "read": 0,
+                  "write": 0,
+                  "changes": 0
+                },
+                {
+                  "op": "meter",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                }
+              ]
+            },
+            {
+              "label": "delayed_empty_after_ack",
+              "status": 200,
+              "meta": {
+                "read": 2,
+                "write": 2,
+                "statements": 3
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                },
+                {
+                  "op": "select",
+                  "read": 0,
+                  "write": 0,
+                  "changes": 0
+                },
+                {
+                  "op": "meter",
+                  "read": 1,
+                  "write": 1,
+                  "changes": 1
+                }
+              ]
+            }
+          ],
+          "actual_binding": {
+            "read": 35,
+            "write": 20,
+            "statements": 23
+          },
+          "synthetic_only": true
+        }
+      },
+      {
+        "path": "/__lab/phase/3",
+        "status": 200,
+        "expect": 200,
+        "ok": true,
+        "body": {
+          "phase": 3,
+          "passed": 5,
+          "results": [
+            {
+              "label": "raw_retained_exact_and_meter_counts",
+              "status": 200,
+              "raw_original": 1,
+              "raw_delayed": 2,
+              "budget": {
+                "slot": 1,
+                "lo": 1798106400000,
+                "hi": 1798110000000,
+                "original_ing": 3,
+                "delayed_ing": 3,
+                "original_pull": 2,
+                "delayed_pull": 2,
+                "original_ack": 2,
+                "delayed_ack": 1,
+                "reserve_read": 912,
+                "reserve_write": 112,
+                "observed_read": 50,
+                "observed_write": 28,
+                "finished": 13,
+                "halted": 0
+              }
+            },
+            {
+              "label": "both_lanes_share_exhausted_pull_original",
+              "status": 409,
+              "meta": {
+                "read": 1,
+                "write": 0,
+                "statements": 1
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 0,
+                  "changes": 0
+                }
+              ]
+            },
+            {
+              "label": "both_lanes_share_exhausted_pull_delayed",
+              "status": 409,
+              "meta": {
+                "read": 1,
+                "write": 0,
+                "statements": 1
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 0,
+                  "changes": 0
+                }
+              ]
+            },
+            {
+              "label": "halt_blocks_ack_without_delete",
+              "status": 409,
+              "meta": {
+                "read": 1,
+                "write": 0,
+                "statements": 1
+              },
+              "trace": [
+                {
+                  "op": "reserve",
+                  "read": 1,
+                  "write": 0,
+                  "changes": 0
+                }
+              ]
+            },
+            {
+              "label": "limit_and_stop_persistent",
+              "status": 200,
+              "budget": {
+                "original_pull": 60,
+                "delayed_pull": 60,
+                "halted": 1,
+                "finished": 13
+              }
+            }
+          ],
+          "actual_binding": {
+            "read": 3,
+            "write": 0,
+            "statements": 3
+          },
+          "synthetic_only": true
+        }
+      },
+      {
+        "path": "/__lab/phase/1",
+        "status": 409,
+        "expect": 409,
+        "ok": true,
+        "body": {
+          "status": "phase_claimed_or_expired"
+        }
+      }
+    ]
+  },
+  "cleanup": {
+    "ok": true,
+    "scope": "REMURA LAB",
+    "steps": {
+      "disabled": true,
+      "before_cleanup": {
+        "gate": {
+          "phase": 3,
+          "expires_ms": 1798112969660
+        },
+        "budget": {
+          "original_ing": 3,
+          "delayed_ing": 3,
+          "original_pull": 60,
+          "delayed_pull": 60,
+          "original_ack": 2,
+          "delayed_ack": 1,
+          "finished": 13,
+          "halted": 1,
+          "reserve_read": 6480,
+          "reserve_write": 576,
+          "observed_read": 50,
+          "observed_write": 28
+        },
+        "original": {
+          "total": 1,
+          "acknowledged": 1
+        },
+        "delayed": {
+          "total": 2,
+          "acknowledged": 2
+        }
+      },
+      "worker_deleted": true,
+      "tables_dropped": 4,
+      "remaining": [
+        {
+          "name": "_cf_KV",
+          "type": "table"
+        },
+        {
+          "name": "packets",
+          "type": "table"
+        },
+        {
+          "name": "sqlite_autoindex_packets_1",
+          "type": "index"
+        }
+      ],
+      "size_after": 20480,
+      "worker_absent": true,
+      "remaining_workers": [
+        "remura-chatgpt-write-lab",
+        "remura-science-v2-lab",
+        "remura2-group-c-preview",
+        "remura2-science-v3-https-lab"
+      ]
+    }
+  }
+}
