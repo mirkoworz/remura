@@ -1,0 +1,478 @@
+{
+  "version": "R2-NEW.170",
+  "date": "2026-12-24",
+  "scope": "REMURA LAB synthetic SQL REST; no deployed Worker",
+  "kind": "D1 REST direct statements, not Worker binding/HTTP",
+  "before_bytes": 20480,
+  "completed": true,
+  "setup": [
+    {
+      "ddl": 5,
+      "meta": [
+        {
+          "read": 1,
+          "write": 3,
+          "changes": 0,
+          "size": 28672
+        },
+        {
+          "read": 1,
+          "write": 3,
+          "changes": 0,
+          "size": 36864
+        },
+        {
+          "read": 2,
+          "write": 1,
+          "changes": 0,
+          "size": 40960
+        },
+        {
+          "read": 1,
+          "write": 3,
+          "changes": 0,
+          "size": 49152
+        },
+        {
+          "read": 2,
+          "write": 1,
+          "changes": 0,
+          "size": 53248
+        }
+      ]
+    },
+    {
+      "provision": {
+        "read": 1,
+        "write": 2,
+        "changes": 1,
+        "size": 53248
+      }
+    },
+    {
+      "seedOriginal": {
+        "read": 39,
+        "write": 57,
+        "changes": 19,
+        "size": 2797568
+      }
+    },
+    {
+      "seedDelayed": {
+        "read": 63,
+        "write": 93,
+        "changes": 31,
+        "size": 2940928
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "label": "original last available row",
+      "lane": "original",
+      "kind": "ing",
+      "actual": {
+        "read": 5,
+        "write": 5
+      },
+      "reserved": {
+        "read": 96,
+        "write": 8
+      },
+      "ok": true,
+      "details": [
+        {
+          "step": "reserve",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        },
+        {
+          "step": "operation",
+          "read": 3,
+          "write": 3,
+          "changes": 1,
+          "size": 2940928,
+          "returned": 0
+        },
+        {
+          "step": "meter",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        }
+      ]
+    },
+    {
+      "label": "delayed last available row",
+      "lane": "delayed",
+      "kind": "ing",
+      "actual": {
+        "read": 5,
+        "write": 5
+      },
+      "reserved": {
+        "read": 96,
+        "write": 8
+      },
+      "ok": true,
+      "details": [
+        {
+          "step": "reserve",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        },
+        {
+          "step": "operation",
+          "read": 3,
+          "write": 3,
+          "changes": 1,
+          "size": 2940928,
+          "returned": 0
+        },
+        {
+          "step": "meter",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        }
+      ]
+    },
+    {
+      "label": "original duplicate full queue",
+      "lane": "original",
+      "kind": "ing",
+      "actual": {
+        "read": 6,
+        "write": 2
+      },
+      "reserved": {
+        "read": 96,
+        "write": 8
+      },
+      "ok": true,
+      "details": [
+        {
+          "step": "reserve",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        },
+        {
+          "step": "operation",
+          "read": 3,
+          "write": 0,
+          "changes": 0,
+          "size": 2940928,
+          "returned": 0
+        },
+        {
+          "step": "operation",
+          "read": 1,
+          "write": 0,
+          "changes": 0,
+          "size": 2940928,
+          "returned": 1
+        },
+        {
+          "step": "meter",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        }
+      ]
+    },
+    {
+      "label": "delayed duplicate full queue",
+      "lane": "delayed",
+      "kind": "ing",
+      "actual": {
+        "read": 6,
+        "write": 2
+      },
+      "reserved": {
+        "read": 96,
+        "write": 8
+      },
+      "ok": true,
+      "details": [
+        {
+          "step": "reserve",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        },
+        {
+          "step": "operation",
+          "read": 3,
+          "write": 0,
+          "changes": 0,
+          "size": 2940928,
+          "returned": 0
+        },
+        {
+          "step": "operation",
+          "read": 1,
+          "write": 0,
+          "changes": 0,
+          "size": 2940928,
+          "returned": 1
+        },
+        {
+          "step": "meter",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        }
+      ]
+    },
+    {
+      "label": "original FIFO 4 at capacity",
+      "lane": "original",
+      "kind": "pull",
+      "actual": {
+        "read": 6,
+        "write": 2
+      },
+      "reserved": {
+        "read": 48,
+        "write": 4
+      },
+      "ok": true,
+      "details": [
+        {
+          "step": "reserve",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        },
+        {
+          "step": "operation",
+          "read": 4,
+          "write": 0,
+          "changes": 0,
+          "size": 2940928,
+          "returned": 4
+        },
+        {
+          "step": "meter",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        }
+      ]
+    },
+    {
+      "label": "delayed FIFO 4 at capacity",
+      "lane": "delayed",
+      "kind": "pull",
+      "actual": {
+        "read": 6,
+        "write": 2
+      },
+      "reserved": {
+        "read": 48,
+        "write": 4
+      },
+      "ok": true,
+      "details": [
+        {
+          "step": "reserve",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        },
+        {
+          "step": "operation",
+          "read": 4,
+          "write": 0,
+          "changes": 0,
+          "size": 2940928,
+          "returned": 4
+        },
+        {
+          "step": "meter",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        }
+      ]
+    },
+    {
+      "label": "original ACK 4 at capacity",
+      "lane": "original",
+      "kind": "ack",
+      "actual": {
+        "read": 31,
+        "write": 10
+      },
+      "reserved": {
+        "read": 48,
+        "write": 16
+      },
+      "ok": true,
+      "details": [
+        {
+          "step": "reserve",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        },
+        {
+          "step": "operation",
+          "read": 29,
+          "write": 8,
+          "changes": 4,
+          "size": 2940928,
+          "returned": 0
+        },
+        {
+          "step": "meter",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        }
+      ]
+    },
+    {
+      "label": "delayed ACK 4 at capacity",
+      "lane": "delayed",
+      "kind": "ack",
+      "actual": {
+        "read": 43,
+        "write": 10
+      },
+      "reserved": {
+        "read": 48,
+        "write": 16
+      },
+      "ok": true,
+      "details": [
+        {
+          "step": "reserve",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        },
+        {
+          "step": "operation",
+          "read": 41,
+          "write": 8,
+          "changes": 4,
+          "size": 2940928,
+          "returned": 0
+        },
+        {
+          "step": "meter",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        }
+      ]
+    },
+    {
+      "label": "retry original ACK 4",
+      "lane": "original",
+      "kind": "ack",
+      "actual": {
+        "read": 21,
+        "write": 2
+      },
+      "reserved": {
+        "read": 48,
+        "write": 16
+      },
+      "ok": true,
+      "details": [
+        {
+          "step": "reserve",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        },
+        {
+          "step": "operation",
+          "read": 19,
+          "write": 0,
+          "changes": 0,
+          "size": 2940928,
+          "returned": 0
+        },
+        {
+          "step": "meter",
+          "read": 1,
+          "write": 1,
+          "changes": 1,
+          "size": 2940928
+        }
+      ]
+    }
+  ],
+  "budget": {
+    "slot": 1,
+    "lo": 1798106400000,
+    "hi": 1798110000000,
+    "original_ing": 2,
+    "delayed_ing": 2,
+    "original_pull": 1,
+    "delayed_pull": 1,
+    "original_ack": 2,
+    "delayed_ack": 1,
+    "reserve_read": 624,
+    "reserve_write": 88,
+    "observed_read": 120,
+    "observed_write": 31,
+    "finished": 9,
+    "halted": 0
+  },
+  "sizes": [
+    {
+      "records": 20,
+      "raw": 2736018,
+      "acknowledged": 4
+    },
+    {
+      "records": 32,
+      "raw": 126993,
+      "acknowledged": 4
+    }
+  ],
+  "size_after": 2940928,
+  "cleanup": {
+    "cleaned": 3,
+    "remaining": [
+      {
+        "name": "_cf_KV",
+        "type": "table"
+      },
+      {
+        "name": "packets",
+        "type": "table"
+      },
+      {
+        "name": "sqlite_autoindex_packets_1",
+        "type": "index"
+      }
+    ],
+    "size_after": 20480,
+    "scope": "only three synthetic R2-NEW.170 tables in LAB; original packets untouched"
+  }
+}
