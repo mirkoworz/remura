@@ -1,0 +1,81 @@
+{
+  "active_version": "256d647f-a672-4fac-adc0-947dda513cf4",
+  "main_module": "worker_integrated_172.mjs",
+  "metadata_sha256": "3a4d07d5d8d7db507a8a1a0618ee712f97d399fca0a62f107c692425ecb78e42",
+  "modules": {
+    "candidate_router_170.mjs": {
+      "bytes": 1293,
+      "module_sha256": "bd258e2b54d6a2abf92e75633743c1be5f17ba8daed2ae3ca700d7c2c49ee869",
+      "source": "stage-r2-new-170/candidate_router_170.mjs",
+      "source_sha256": "9195b2b1f97bdabc12f5c9b742be3744fa3b5de802ee85f81aabd80c225bd365"
+    },
+    "codec_edge_validator_159.mjs": {
+      "bytes": 7536,
+      "module_sha256": "6b31a02e7f273c30ba0e42e036f912e9a8858eb8f8842503366a5b71bb3be6ac",
+      "source": "stage-r2-new-159/codec_edge_validator_159.mjs",
+      "source_sha256": "6b31a02e7f273c30ba0e42e036f912e9a8858eb8f8842503366a5b71bb3be6ac"
+    },
+    "cohort_159.mjs": {
+      "bytes": 3382,
+      "module_sha256": "6e4b777dc3b67637416d4bbece5c853abef70247511a6581544b780c97eb5f41",
+      "source": "stage-r2-new-159/cohort_159.mjs",
+      "source_sha256": "6e4b777dc3b67637416d4bbece5c853abef70247511a6581544b780c97eb5f41"
+    },
+    "combined_meter_170.mjs": {
+      "bytes": 3592,
+      "module_sha256": "e75e5772d270a40daa7cf0ec82a51554e4ed811a8e3601fab20cbd60b6f615f5",
+      "source": "stage-r2-new-170/combined_meter_170.mjs",
+      "source_sha256": "919fb707145abbb367e29ee36f0986517efaa17def6cd1040093584525297709"
+    },
+    "delayed_edge_170.mjs": {
+      "bytes": 7630,
+      "module_sha256": "ad2f6c5ec904f05a070dda0dda47c314e91fd5b39f191289f1bc17819d0219fe",
+      "source": "stage-r2-new-170/delayed_edge_170.mjs",
+      "source_sha256": "68d68bc2571cb3d49961121ef5345808fa1b6a817dba080fc6b4d070305dc33c"
+    },
+    "delayed_validator_168.mjs": {
+      "bytes": 3283,
+      "module_sha256": "a7942ffb8cd236d124870dfee0758c1738713f64fd980de21b5c77cd87c8eab9",
+      "source": "stage-r2-new-168/delayed_validator_168.mjs",
+      "source_sha256": "5662fe81ad4307ee2b9e6427b7b6f3e8bec957cab82abcb97747a87efec99cb8"
+    },
+    "footprint_decoder_156.mjs": {
+      "bytes": 2451,
+      "module_sha256": "f3da9ab1ed53536715cf14bda688dd13da706cff5cf69def18ff1f5a5ea43df5",
+      "source": "stage-r2-new-159/footprint_decoder_156.mjs",
+      "source_sha256": "f3da9ab1ed53536715cf14bda688dd13da706cff5cf69def18ff1f5a5ea43df5"
+    },
+    "original_edge_170.mjs": {
+      "bytes": 7662,
+      "module_sha256": "ee45f3ce1e222dcdf1b428bf70bfce360f51bda93dff5f2db580d5b2551310e4",
+      "source": "stage-r2-new-170/original_edge_170.mjs",
+      "source_sha256": "304a64c8ac8067a23fe1af44993b0019c7c290cac11483c03fd2880ca4c14380"
+    },
+    "strict_json_159.mjs": {
+      "bytes": 2186,
+      "module_sha256": "bb654092df4de09e51a0dcdb10eb44252cea19a73721cc089ef4970aa8e2f921",
+      "source": "stage-r2-new-159/strict_json_159.mjs",
+      "source_sha256": "bb654092df4de09e51a0dcdb10eb44252cea19a73721cc089ef4970aa8e2f921"
+    },
+    "tradingview_science_v3_watchlist_131.mjs": {
+      "bytes": 10641,
+      "module_sha256": "5eadf6fd67c4c949285a7696f955b8338b05f8d63b1174ce5e8ec329b0362fbd",
+      "source": "tradingview_science_v3_watchlist_131.mjs",
+      "source_sha256": "5eadf6fd67c4c949285a7696f955b8338b05f8d63b1174ce5e8ec329b0362fbd"
+    },
+    "worker_integrated_172.mjs": {
+      "bytes": 2249,
+      "module_sha256": "216547e89c6f0ef5ab4c1a39834f1ff6e5a7b68afd3fd1dd6fc70529e38c8a66",
+      "source": "stage-r2-new-172/worker_integrated_172.mjs",
+      "source_sha256": "0ff5436fe22b617517b28e6945d65b751d350b4309b377e029c6983629d518d7"
+    }
+  },
+  "observed_latest_version": "99555eb8-3869-42a8-ae52-7a0f6466c6e",
+  "primary_d1_id": "4fd9b2bd-299b-4ce3-92aa-00b920100727",
+  "rollback_version": "256d647f-a672-4fac-adc0-947dda513cf4",
+  "schema": "remura.worker.stage.172",
+  "state": "DISARMED_STAGING_ONLY",
+  "upload_endpoint": "/accounts/{account_id}/workers/workers/f2d6bc6567484e1cbc46df6fe69fb839/versions",
+  "worker_id": "f2d6bc6567484e1cbc46df6fe69fb839",
+  "worker_name": "remura2-science-v3-production"
+}

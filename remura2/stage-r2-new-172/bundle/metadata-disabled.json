@@ -1,0 +1,41 @@
+{
+  "annotations": {
+    "workers/message": "R2-NEW.172 disarmed integration candidate"
+  },
+  "bindings": [
+    {
+      "name": "INGEST_TOKEN",
+      "type": "inherit",
+      "version_id": "256d647f-a672-4fac-adc0-947dda513cf4"
+    },
+    {
+      "name": "MODE",
+      "type": "inherit",
+      "version_id": "256d647f-a672-4fac-adc0-947dda513cf4"
+    },
+    {
+      "name": "PILOT_SYMBOL",
+      "type": "inherit",
+      "version_id": "256d647f-a672-4fac-adc0-947dda513cf4"
+    },
+    {
+      "name": "PULL_TOKEN",
+      "type": "inherit",
+      "version_id": "256d647f-a672-4fac-adc0-947dda513cf4"
+    },
+    {
+      "name": "SPOOL",
+      "type": "inherit",
+      "version_id": "256d647f-a672-4fac-adc0-947dda513cf4"
+    },
+    {
+      "name": "R2_COMBINED_CANARY_ENABLED",
+      "text": "0",
+      "type": "plain_text"
+    }
+  ],
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": [],
+  "main_module": "worker_integrated_172.mjs",
+  "usage_model": "standard"
+}

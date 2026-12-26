@@ -1,0 +1,13 @@
+{
+  "stage-r2-new-159/codec_edge_validator_159.mjs": "6b31a02e7f273c30ba0e42e036f912e9a8858eb8f8842503366a5b71bb3be6ac",
+  "stage-r2-new-159/cohort_159.mjs": "6e4b777dc3b67637416d4bbece5c853abef70247511a6581544b780c97eb5f41",
+  "stage-r2-new-159/footprint_decoder_156.mjs": "f3da9ab1ed53536715cf14bda688dd13da706cff5cf69def18ff1f5a5ea43df5",
+  "stage-r2-new-159/strict_json_159.mjs": "bb654092df4de09e51a0dcdb10eb44252cea19a73721cc089ef4970aa8e2f921",
+  "stage-r2-new-168/delayed_validator_168.mjs": "5662fe81ad4307ee2b9e6427b7b6f3e8bec957cab82abcb97747a87efec99cb8",
+  "stage-r2-new-170/candidate_router_170.mjs": "9195b2b1f97bdabc12f5c9b742be3744fa3b5de802ee85f81aabd80c225bd365",
+  "stage-r2-new-170/combined_meter_170.mjs": "919fb707145abbb367e29ee36f0986517efaa17def6cd1040093584525297709",
+  "stage-r2-new-170/delayed_edge_170.mjs": "68d68bc2571cb3d49961121ef5345808fa1b6a817dba080fc6b4d070305dc33c",
+  "stage-r2-new-170/original_edge_170.mjs": "304a64c8ac8067a23fe1af44993b0019c7c290cac11483c03fd2880ca4c14380",
+  "stage-r2-new-172/worker_integrated_172.mjs": "0ff5436fe22b617517b28e6945d65b751d350b4309b377e029c6983629d518d7",
+  "tradingview_science_v3_watchlist_131.mjs": "5eadf6fd67c4c949285a7696f955b8338b05f8d63b1174ce5e8ec329b0362fbd"
+}
