@@ -1,0 +1,369 @@
+//@version=6
+// REMURA 2.0 — FASE 008 — OMBRA VWAP v2 — 28/12/2026. Sostituisce la v1, che perdeva barre in silenzio.
+// Confronta, sullo storico gia' caricato, la dispersione di ta.vwap (come nella RC3.5) con la
+// dispersione robusta W+, per giorno e settimana. SOLO DIAGNOSTICA: nessun alert, webhook, ordine,
+// request. Separato dalla RC3.5, che non viene toccata. Risultati nei Pine Logs:
+//   R310|VWAP|RST|  prime tre barre di ogni periodo, per il ricalcolo esatto fuori da Pine
+//   R310|VWAP|EXC|  inizio di ogni serie di barre non confrontate (al massimo 40 per periodo)
+//   R310|VWAP|ANO|  scarti anomali oltre la prima barra (al massimo 20 per periodo)
+//   R310|VWAP|SUM|  riepilogo, una sola riga
+// Ogni barra del grafico appartiene a UNA sola classe, per giorno e per settimana:
+//   0 fuori perimetro   1 warm-up   2 periodo invalido   3 nessun volume positivo dall'azzeramento
+//   4 nativa mancante   5 centrata mancante   6 sigma negativa   7 confrontata
+// Criteri fissati prima dell'esecuzione: criteri_v2.json, impronta in CRITERIA. Lettura: analizza_ombra.py.
+indicator("REMURA OMBRA VWAP v2", shorttitle="RM OMBRA v2", overlay=false)
+
+string CRITERIA = "5cab547d0968d9872f490a3fef061755982ab45cb2e80354f89e94dd5481e5e0"
+string mode = input.string("AUTO", "Calendario VWAP (come RC3.5)", options=["AUTO","NY17 FX","Sessione simbolo"])
+float EPS = 2.220446049250313e-16
+// I confronti di Pine trattano come uguali i float distanti fino a 1e-10: le grandezze piccole
+// vengono moltiplicate per SC prima di essere confrontate.
+float SC = 1e12
+
+num(float x) =>
+    na(x) ? "null" : str.tostring(x, "0.################")
+
+// Massimo che ignora i valori assenti: le assenze sono contate a parte e non devono cancellare il massimo.
+peak(float a, float b) =>
+    na(b) ? a : math.max(a, b)
+
+whole(int x) =>
+    str.tostring(x, "0")
+
+// Zona della RC3.5 (L1067). 9 = N/D.
+zone(float z) =>
+    na(z) ? 9 : z >= 3 ? 3 : z >= 2 ? 2 : z >= 1 ? 1 : z <= -3 ? -3 : z <= -2 ? -2 : z <= -1 ? -1 : 0
+
+// === CALENDARIO: copia delle righe 964-990 della RC3.5, senza la parte futures ===
+major(string c) =>
+    c == "EUR" or c == "GBP" or c == "USD" or c == "JPY" or c == "CHF" or c == "CAD" or c == "AUD" or c == "NZD"
+bool majorFX = syminfo.type == "forex" and major(syminfo.basecurrency) and major(syminfo.currency)
+string NY = "America/New_York"
+nyDay(int t) =>
+    int noon = timestamp(NY, year(t,NY), month(t,NY), dayofmonth(t,NY), 12, 0)
+    int today17 = timestamp(NY, year(t,NY), month(t,NY), dayofmonth(t,NY), 17, 0)
+    int refNoon = t >= today17 ? noon : noon - 86400000
+    timestamp(NY, year(refNoon,NY), month(refNoon,NY), dayofmonth(refNoon,NY), 17, 0)
+nyWeek(int dayAnchor) =>
+    int noon = timestamp(NY, year(dayAnchor,NY), month(dayAnchor,NY), dayofmonth(dayAnchor,NY), 12, 0)
+    int sunNoon = noon - (dayofweek(dayAnchor,NY) - dayofweek.sunday) * 86400000
+    timestamp(NY, year(sunNoon,NY), month(sunNoon,NY), dayofmonth(sunNoon,NY), 17, 0)
+int nyD = nyDay(time)
+int nyW = nyWeek(nyD)
+int feedD = time("1D")
+int feedW = time("1W")
+bool useNY = mode == "NY17 FX" or (mode == "AUTO" and majorFX)
+int keyD = useNY ? nyD : feedD
+int keyW = useNY ? nyW : feedW
+int nyDow = dayofweek(nyD,NY)
+bool nySession = nyDow >= dayofweek.sunday and nyDow <= dayofweek.thursday
+bool supported = chart.is_standard and timeframe.isminutes and timeframe.multiplier == 5 and syminfo.type != "futures"
+bool scope = supported and (not useNY or nySession)
+bool resetD = scope and not barstate.isfirst and not na(keyD[1]) and keyD != keyD[1]
+bool resetW = scope and not barstate.isfirst and not na(keyW[1]) and keyW != keyW[1]
+bool noStraddle = not na(time_close) and time_close > time and (not useNY or nyDay(time_close - 1) == nyD)
+bool barValid = scope and noStraddle and not na(hlc3) and not na(volume) and volume >= 0
+
+// === UN PERIODO: nativa, W+, controllo centrato, conteggi ===
+// Stato di W+, indipendente dalla nativa: 0 N/D (periodo non iniziato, barra non valida o nessun volume), 1 una sola osservazione,
+// 2 prezzi tutti uguali, 3 dispersione utilizzabile, 4 non classificata (non deve mai capitare).
+shadow(string T, bool reset, bool inScope, bool valid) =>
+    [vN, uN, lN] = ta.vwap(hlc3, reset, 1.0)
+    float sN = uN - vN
+    var bool seen = false
+    var bool clean = false
+    var int k = 0
+    var int n = 0
+    var float ref = na
+    var float w = 0.0
+    var float w2 = 0.0
+    var float m = 0.0
+    var float s = 0.0
+    var float lo = na
+    var float hi = na
+    var string buf = ""
+    var int start = 0
+    if reset
+        seen := true
+        clean := true
+        k := 0
+        n := 0
+        ref := na
+        w := 0.0
+        w2 := 0.0
+        m := 0.0
+        s := 0.0
+        lo := na
+        hi := na
+        buf := ""
+        start := time
+    if seen
+        k += 1
+        clean := clean and valid
+    // W+: riferimento = primo hlc3 con volume positivo, poi aggiornamento pesato di West sugli scarti.
+    if seen and clean and volume > 0
+        if na(ref)
+            ref := hlc3
+        float y = hlc3 - ref
+        float d = y - m
+        w += volume
+        w2 += volume * volume
+        m += d * volume / w
+        s += volume * d * (y - m)
+        lo := na(lo) ? y : math.min(lo, y)
+        hi := na(hi) ? y : math.max(hi, y)
+        n += 1
+    // Controllo: la stessa funzione nativa, ma su numeri piccoli. Prima del primo volume vale zero.
+    [vC, uC, lC] = ta.vwap(na(ref) ? 0.0 : hlc3 - ref, reset, 1.0)
+
+    float sC = uC - vC
+
+    // === UNA CLASSE PER BARRA. Le otto condizioni sono valutate separatamente: se una barra ne
+    // soddisfa zero o piu' di una viene contata in cUnclassified e il log non e' utilizzabile. ===
+    bool usable = inScope and seen and clean and w > 0
+    bool hasN = not na(vN) and not na(sN)
+    bool hasC = not na(vC) and not na(sC)
+    // Riscalate: con la tolleranza di Pine una sigma di -1e-11 sembrerebbe zero.
+    bool negative = sN * SC < 0 or sC * SC < 0
+    bool k0 = not inScope
+    bool k1 = inScope and not seen
+    bool k2 = inScope and seen and not clean
+    bool k3 = inScope and seen and clean and not (w > 0)
+    bool k4 = usable and not hasN
+    bool k5 = usable and hasN and not hasC
+    bool k6 = usable and hasN and hasC and negative
+    bool k7 = usable and hasN and hasC and not negative
+    int matches = (k0 ? 1 : 0) + (k1 ? 1 : 0) + (k2 ? 1 : 0) + (k3 ? 1 : 0) + (k4 ? 1 : 0) + (k5 ? 1 : 0) + (k6 ? 1 : 0) + (k7 ? 1 : 0)
+    int cls = k0 ? 0 : k1 ? 1 : k2 ? 2 : k3 ? 3 : k4 ? 4 : k5 ? 5 : k6 ? 6 : 7
+    var int cObserved = 0
+    var int cScopeOut = 0
+    var int cWarmup = 0
+    var int cInvalid = 0
+    var int cNoVol = 0
+    var int cNatMiss = 0
+    var int cCenMiss = 0
+    var int cNegative = 0
+    var int cCompared = 0
+    var int cUnclassified = 0
+    var int cExcluded = 0
+    var int cEpisodes = 0
+    var int cExcLogged = 0
+    var int lastCls = -1
+    cObserved += 1
+    cScopeOut += k0 ? 1 : 0
+    cWarmup += k1 ? 1 : 0
+    cInvalid += k2 ? 1 : 0
+    cNoVol += k3 ? 1 : 0
+    cNatMiss += k4 ? 1 : 0
+    cCenMiss += k5 ? 1 : 0
+    cNegative += k6 ? 1 : 0
+    cCompared += k7 ? 1 : 0
+    cUnclassified += matches != 1 ? 1 : 0
+
+    var int cResets = 0
+    var int cZeroVol = 0
+    var int cZeroCmp = 0
+    var int cFirstZero = 0
+    var int cBars = 0
+    var int cOne = 0
+    var int cOneN = 0
+    var int cOneR = 0
+    var int cFlat = 0
+    var int cFlatN = 0
+    var int cFlatR = 0
+    var int cFlatNz = 0
+    var int cOk = 0
+    var int cMiss = 0
+    var int cRobMiss = 0
+    var int cLeak = 0
+    var int cLowEff = 0
+    var int cUnexplained = 0
+    var int cCentreBad = 0
+    var int cZoneAB = 0
+    var int cFalseZone = 0
+    var int cFlip = 0
+    var int cFlipBad = 0
+    var int cTwo = 0
+    var int cTwoZ3 = 0
+    var int cBelow = 0
+    var int cAno = 0
+    var int cSamples = 0
+    var float xRatio = 0.0
+    var float xDiff = 0.0
+    var float xCheck = 0.0
+    var float xCheckNorm = 0.0
+    var float xCentre = 0.0
+    var float xCentreRatio = 0.0
+    var float xCentreCheck = 0.0
+    var float xZab = 0.0
+    var float xZone = 0.0
+    var float maxOne = 0.0
+    cResets += reset ? 1 : 0
+    cZeroVol += seen and volume == 0 ? 1 : 0
+    cFirstZero += seen and k == 1 and volume == 0 ? 1 : 0
+
+    // Escluse: contate anche qui, per differenza, in modo indipendente dalle classi.
+    bool act = usable and hasN and hasC and not negative
+    cExcluded += inScope and seen and not act ? 1 : 0
+    if inScope and seen and not act and cls != lastCls
+        cEpisodes += 1
+        if cExcLogged < 40 and barstate.ishistory
+            cExcLogged += 1
+            log.info("{0}", "R310|VWAP|EXC|{\"T\":\"" + T + "\",\"t\":" + str.tostring(time, "0") + ",\"bar\":" + str.tostring(k, "0") + ",\"n\":" + str.tostring(n, "0") + ",\"class\":" + str.tostring(cls, "0") + ",\"volume\":" + num(volume) + ",\"native_vwap\":" + num(vN) + ",\"native_sigma\":" + num(sN) + ",\"centred_sigma\":" + num(sC) + "}")
+    lastCls := cls
+
+    // Sigma, centro e stato di W+ non dipendono dalla presenza della nativa.
+    float sR = usable ? math.sqrt(math.max(s, 0.0) / w) : na
+    float cR = usable ? ref + m : na
+    float spread = hi - lo
+    // Due hlc3 diversi distano almeno un terzo di passo. Sotto un quarto e' solo l'ultima cifra
+    // della divisione per 3: per il mercato sono lo stesso prezzo.
+    bool flat = usable and n >= 2 and spread / syminfo.mintick <= 0.25
+    bool ok = usable and n >= 2 and not flat and sR > 0
+    int state = not usable ? 0 : n == 1 ? 1 : flat ? 2 : ok ? 3 : 4
+    if act
+        cZeroCmp += volume == 0 ? 1 : 0
+        cRobMiss += na(sR) or na(cR) ? 1 : 0
+        // Limite dell'errore dei momenti grezzi: sulla varianza, poi riportato sulla sigma.
+        float p = math.abs(ref) + spread
+        float vb = 2 * EPS * (n + 4) * p * p
+        float allowed = vb / math.max(sN + sR, math.sqrt(vb)) + 4 * EPS * p
+        float diff = math.abs(sN - sR)
+        float ratio = diff / allowed
+        cUnexplained += ratio > 1 ? 1 : 0
+        // Media nativa contro centro robusto.
+        float cAllowed = 2 * EPS * (n + 4) * p
+        float cDiff = math.abs(vN - cR)
+        cCentreBad += cDiff / cAllowed > 1 ? 1 : 0
+        xCentre := peak(xCentre, cDiff)
+        xCentreRatio := peak(xCentreRatio, cDiff / cAllowed)
+        // Controllo centrato. Errore NORMALIZZATO, non relativo: il divisore e' il maggiore fra sigma e
+        // un passo di prezzo. Sotto un passo (cBelow) la tolleranza e' quindi assoluta.
+        xCheck := peak(xCheck, math.abs(sR - sC))
+        xCheckNorm := peak(xCheckNorm, math.abs(sR - sC) / math.max(sR, syminfo.mintick))
+        cBelow += sR < syminfo.mintick ? 1 : 0
+        xCentreCheck := peak(xCentreCheck, math.abs(m - vC))
+        // z della RC3.5; z con sola sigma corretta (A); z con sigma e centro corretti (B).
+        float zN = sN > 0 ? (close - vN) / sN : na
+        float zA = ok ? (close - vN) / sR : na
+        float zB = ok ? (close - cR) / sR : na
+        cLeak += state != 3 and not (na(zA) and na(zB)) ? 1 : 0
+        bool falseZone = not ok and zone(zN) != 9
+        bool flip = ok and zone(zN) != zone(zB)
+        cFalseZone += falseZone ? 1 : 0
+        cFlip += flip ? 1 : 0
+        if ok
+            cOk += 1
+            cZoneAB += zone(zA) != zone(zB) ? 1 : 0
+            xZab := peak(xZab, math.abs(zA - zB))
+            // zN - zB = zB * (sR - sN) / sN + (cR - vN) / sN: il divisore e' la sigma nativa.
+            float zLimit = na(zN) ? na : (math.abs(zB) * allowed + cAllowed) / sN + 1e-9 * (1 + math.abs(zB))
+            cFlipBad += flip and (na(zN) ? sR / allowed > 1 : math.abs(zN - zB) / zLimit > 1) ? 1 : 0
+            cLowEff += w * w / w2 < 1.5 ? 1 : 0
+        if n == 1
+            cOne += 1
+            cOneN += sN > 0 ? 1 : 0
+            cOneR += sR * SC > 0 ? 1 : 0
+            maxOne := peak(maxOne, sN)
+            xZone := peak(xZone, math.abs(zN))
+        else
+            xRatio := peak(xRatio, ratio)
+            xDiff := peak(xDiff, diff)
+            cFlat += flat ? 1 : 0
+            cFlatN += flat and sN > 0 ? 1 : 0
+            cFlatR += flat and sR > 0 ? 1 : 0
+            cFlatNz += flat and sR * SC > 0 ? 1 : 0
+            // Prezzi davvero diversi devono dare una dispersione utilizzabile.
+            cMiss += not flat and not ok ? 1 : 0
+        if n == 2 and ok
+            cTwo += 1
+            cTwoZ3 += math.abs(zB) >= 3 ? 1 : 0
+        if (ratio > 1 or (n >= 2 and falseZone)) and cAno < 20 and barstate.ishistory
+            cAno += 1
+            log.info("{0}", "R310|VWAP|ANO|{\"T\":\"" + T + "\",\"t\":" + str.tostring(time, "0") + ",\"n\":" + str.tostring(n, "0") + ",\"native\":" + num(sN) + ",\"robust\":" + num(sR) + ",\"check\":" + num(sC) + ",\"spread\":" + num(spread) + ",\"ratio\":" + num(ratio) + "}")
+        // Contata per ultima: deve coincidere con cCompared e con one + flat + ok + missed.
+        cBars += 1
+    // Campione per il ricalcolo esatto fuori da Pine: prime tre barre del periodo.
+    if seen and k <= 3 and barstate.ishistory
+        buf += (k == 1 ? "" : ",") + "[" + num(high) + "," + num(low) + "," + num(close) + "," + num(volume) + "," + num(vN) + "," + num(sN) + "," + num(cR) + "," + num(sR) + "," + str.tostring(n, "0") + "," + str.tostring(cls, "0") + "]"
+        if k == 3
+            cSamples += 1
+            log.info("{0}", "R310|VWAP|RST|{\"T\":\"" + T + "\",\"t\":" + str.tostring(start, "0") + ",\"bars\":[" + buf + "]}")
+    string out = ""
+    if barstate.islastconfirmedhistory
+        out := "{\"observed\":" + whole(cObserved)
+        out += ",\"out_of_scope\":" + whole(cScopeOut)
+        out += ",\"warmup\":" + whole(cWarmup)
+        out += ",\"invalid_period\":" + whole(cInvalid)
+        out += ",\"no_volume\":" + whole(cNoVol)
+        out += ",\"native_missing\":" + whole(cNatMiss)
+        out += ",\"centred_missing\":" + whole(cCenMiss)
+        out += ",\"negative_sigma\":" + whole(cNegative)
+        out += ",\"compared\":" + whole(cCompared)
+        out += ",\"unclassified\":" + whole(cUnclassified)
+        out += ",\"excluded\":" + whole(cExcluded)
+        out += ",\"exclusion_episodes\":" + whole(cEpisodes)
+        out += ",\"exclusions_logged\":" + whole(cExcLogged)
+        out += ",\"resets\":" + whole(cResets)
+        out += ",\"zero_volume_bars\":" + whole(cZeroVol)
+        out += ",\"zero_volume_compared\":" + whole(cZeroCmp)
+        out += ",\"first_bar_zero_volume\":" + whole(cFirstZero)
+        out += ",\"bars\":" + whole(cBars)
+        out += ",\"one\":" + whole(cOne)
+        out += ",\"one_native_positive\":" + whole(cOneN)
+        out += ",\"one_robust_positive\":" + whole(cOneR)
+        out += ",\"flat\":" + whole(cFlat)
+        out += ",\"flat_native_positive\":" + whole(cFlatN)
+        out += ",\"flat_robust_positive\":" + whole(cFlatR)
+        out += ",\"flat_robust_nonzero\":" + whole(cFlatNz)
+        out += ",\"ok\":" + whole(cOk)
+        out += ",\"missed\":" + whole(cMiss)
+        out += ",\"robust_missing\":" + whole(cRobMiss)
+        out += ",\"nd_with_z\":" + whole(cLeak)
+        out += ",\"low_n_eff\":" + whole(cLowEff)
+        out += ",\"unexplained\":" + whole(cUnexplained)
+        out += ",\"centre_unexplained\":" + whole(cCentreBad)
+        out += ",\"zone_a_b_different\":" + whole(cZoneAB)
+        out += ",\"false_zones\":" + whole(cFalseZone)
+        out += ",\"zone_flips\":" + whole(cFlip)
+        out += ",\"zone_flips_unexplained\":" + whole(cFlipBad)
+        out += ",\"second_bar\":" + whole(cTwo)
+        out += ",\"second_bar_z3\":" + whole(cTwoZ3)
+        out += ",\"check_below_tick\":" + whole(cBelow)
+        out += ",\"anomalies_logged\":" + whole(cAno)
+        out += ",\"samples\":" + whole(cSamples)
+        out += ",\"max_ratio\":" + num(xRatio)
+        out += ",\"max_native_minus_robust\":" + num(xDiff)
+        out += ",\"max_native_sigma_one\":" + num(maxOne)
+        out += ",\"max_abs_z_one\":" + num(xZone)
+        out += ",\"max_centre_ratio\":" + num(xCentreRatio)
+        out += ",\"max_check_norm\":" + num(xCheckNorm)
+        out += ",\"max_check_x1e12\":" + num(xCheck * SC)
+        out += ",\"max_centre_x1e12\":" + num(xCentre * SC)
+        out += ",\"max_centre_check_x1e12\":" + num(xCentreCheck * SC)
+        out += ",\"max_z_a_b_x1e12\":" + num(xZab * SC)
+        out += "}"
+    [out, sN, sR, state, cls]
+
+// Le due chiamate vengono eseguite a ogni barra: ciascuna conserva il proprio stato.
+[outD, natD, robD, stateD, clsD] = shadow("D", resetD, scope, barValid)
+[outW, natW, robW, stateW, clsW] = shadow("W", resetW, scope, barValid)
+var int firstTime = time
+flag(bool x) =>
+    x ? "true" : "false"
+if barstate.islastconfirmedhistory
+    // Virgolette eventuali nel nome (grafici con modificatori) sostituite: il JSON resta leggibile e il contesto viene rifiutato.
+    string head = "{\"schema\":\"remura.ombra.vwap.v2\",\"criteria\":\"" + CRITERIA + "\",\"symbol\":\"" + str.replace_all(syminfo.tickerid, "\"", "'") + "\",\"tf\":\"" + timeframe.period + "\",\"mintick\":" + num(syminfo.mintick)
+    head += ",\"calendar_input\":\"" + mode + "\",\"calendar\":\"" + (useNY ? "NY17" : "SESSIONE") + "\",\"standard\":" + flag(chart.is_standard) + ",\"supported\":" + flag(supported)
+    head += ",\"first_time\":" + str.tostring(firstTime, "0") + ",\"last_time\":" + str.tostring(time, "0") + ",\"chart_bars\":" + whole(bar_index + 1)
+    log.info("{0}", "R310|VWAP|SUM|" + head + ",\"D\":" + outD + ",\"W\":" + outW + "}")
+    if not supported or syminfo.tickerid != "OANDA:XAUUSD" or mode != "AUTO"
+        log.info("{0}", "CONTESTO NON AMMESSO: servono OANDA:XAUUSD, M5, candele standard, calendario AUTO. Questo log verra' rifiutato.")
+plot(natD, "Sigma nativa giorno", color=color.orange)
+plot(robD, "Sigma W+ giorno", color=color.teal)
+plot(natW, "Sigma nativa settimana", color=color.new(color.orange, 60), display=display.data_window)
+plot(robW, "Sigma W+ settimana", color=color.new(color.teal, 60), display=display.data_window)
+plot(stateD, "Stato W+ giorno", display=display.data_window)
+plot(stateW, "Stato W+ settimana", display=display.data_window)
+plot(clsD, "Classe barra giorno", display=display.data_window)
+plot(clsW, "Classe barra settimana", display=display.data_window)
