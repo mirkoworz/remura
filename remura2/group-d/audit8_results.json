@@ -1,0 +1,721 @@
+[
+  {
+    "id": "baseline",
+    "got": "ACCETTATA",
+    "want": "ACCETTATA",
+    "pass": true,
+    "extra": {
+      "D": {
+        "observed": 21528,
+        "resets": 77,
+        "warmup": 276,
+        "compared": 21252,
+        "excluded": 0,
+        "samples": 77
+      },
+      "W": {
+        "observed": 21528,
+        "resets": 15,
+        "warmup": 1380,
+        "compared": 20148,
+        "excluded": 0,
+        "samples": 15
+      }
+    }
+  },
+  {
+    "id": "context_calendar",
+    "got": "INSUFFICIENTE",
+    "want": "INSUFFICIENTE",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "context_calendar_input",
+    "got": "INSUFFICIENTE",
+    "want": "INSUFFICIENTE",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "context_supported",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "context_criteria",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "context_standard",
+    "got": "INSUFFICIENTE",
+    "want": "INSUFFICIENTE",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "context_symbol",
+    "got": "INSUFFICIENTE",
+    "want": "INSUFFICIENTE",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "numeric_precedence",
+    "got": "RESPINTA",
+    "want": "RESPINTA",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "alien_precedence",
+    "got": "INSUFFICIENTE",
+    "want": "INSUFFICIENTE",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_observed_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_observed_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_out_of_scope_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_out_of_scope_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_warmup_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_warmup_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_invalid_period_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_invalid_period_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_no_volume_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_no_volume_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_native_missing_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_native_missing_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_centred_missing_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_centred_missing_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_negative_sigma_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_negative_sigma_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_compared_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_compared_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_unclassified_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_unclassified_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_excluded_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_excluded_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_bars_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_bars_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_one_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_one_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_flat_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_flat_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_ok_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_ok_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_missed_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_missed_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_exclusion_episodes_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_exclusion_episodes_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_exclusions_logged_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_exclusions_logged_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_samples_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_samples_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_anomalies_logged_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_D_anomalies_logged_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_observed_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_observed_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_out_of_scope_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_out_of_scope_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_warmup_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_warmup_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_invalid_period_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_invalid_period_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_no_volume_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_no_volume_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_native_missing_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_native_missing_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_centred_missing_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_centred_missing_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_negative_sigma_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_negative_sigma_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_compared_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_compared_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_unclassified_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_unclassified_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_excluded_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_excluded_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_bars_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_bars_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_one_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_one_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_flat_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_flat_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_ok_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_ok_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_missed_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_missed_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_exclusion_episodes_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_exclusion_episodes_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_exclusions_logged_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_exclusions_logged_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_samples_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_samples_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_anomalies_logged_-1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "counter_W_anomalies_logged_1",
+    "got": "LOG_NON_VALIDO",
+    "want": "LOG_NON_VALIDO",
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "one_late_native_missing",
+    "got": [
+      "INSUFFICIENTE",
+      [
+        1,
+        1
+      ]
+    ],
+    "want": [
+      "INSUFFICIENTE",
+      [
+        1,
+        1
+      ]
+    ],
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "one_late_centred_missing",
+    "got": [
+      "INSUFFICIENTE",
+      [
+        1,
+        1
+      ]
+    ],
+    "want": [
+      "INSUFFICIENTE",
+      [
+        1,
+        1
+      ]
+    ],
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "one_late_negative_sigma",
+    "got": [
+      "INSUFFICIENTE",
+      [
+        1,
+        1
+      ]
+    ],
+    "want": [
+      "INSUFFICIENTE",
+      [
+        1,
+        1
+      ]
+    ],
+    "pass": true,
+    "extra": null
+  },
+  {
+    "id": "independent_daily_anchor_coverage",
+    "got": "ACCETTATA",
+    "want": "NOT_ACCETTATA",
+    "pass": false,
+    "extra": {
+      "anchor_count_baseline": 77,
+      "anchor_count_mutant": 76,
+      "mutation_index": 11040
+    }
+  },
+  {
+    "id": "independent_weekly_anchor_coverage",
+    "got": "ACCETTATA",
+    "want": "NOT_ACCETTATA",
+    "pass": false,
+    "extra": {
+      "anchor_count_baseline": 15,
+      "anchor_count_mutant": 14,
+      "mutation_index": 11040
+    }
+  }
+]
