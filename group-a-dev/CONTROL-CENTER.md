@@ -1,3 +1,10 @@
+# REMURA Control Center — Gruppo A — COT-001-ORCHESTRATION v1
+28 dicembre 2026, 19:16 CET — PASS integrazione sintetica 13/13, timer 4/4 abilitati; QA pianificata, confermativo HOLD.
+- Release 4c91bdeec3cbb821e8a529f5decfb1d892ac08aa, 18/18 pin esatti Git/Oracle; manifest SHA 8ecbf206e66b7d82ca69bafc077ad8a34cf4fcc706ed58d401f2a8d02962d9ec; manifest e 5 unit native commit 1c62dabe3d47d2b0778c730a6cff58dc2cc7dd9e, 6/6 esatti, servizio verify PASS.
+- CFTC calendario ufficiale acquisito in preflight (44243 byte, SHA 6d694223222cd5c9f49b92ef752483286537e80c316dbd388ca06edc991328dc, match calendario 2027, ricevuta tempestiva; non sostituisce osservazione settimanale di gennaio). Cattura/QA cieche, ricevute esclusive, gate con readback, nessun esito reale ispezionato. Ultima scadenza finale 30/12/2027 10:00:06 Rome anche se ultimi slot HOLD (controesempio test corretto).
+- Timer Rome, 2027 only, Persistent=false: lun 07:30 calendario, feriali 08:59:50 pre e 10:00:07 post, primo 04/01; gate 30/01 ore 09:00. Confermativo automatico solo se QA >=18/20 e >=6/7 con prove esatte entro 31/01, altrimenti HOLD. Nessuna nuova API COT, spesa o modifica EDGE/B/C/D.
+- CP /srv/remura2/CHECKPOINT-A-COT-001-ORCHESTRATION-v1.md. Prossimo Medio A monitorare prima finestra 04/01, primo slot pianificato 11/01, solo qualità/timing; B clock review già in handoff. Alto solo se guasto scientifico/operativo. Nessun recupero retroattivo.
+ 
 # REMURA Control Center — Gruppo A — COT-001-RUNTIME v1 candidate
 28 dicembre 2026, 19:00 CET — PASS 15/15 test sintetici nuovi; 5/5 file Oracle/Git esatti; HOLD runtime operativo e attivazione.
 - Kernel cattura cieca, ricevute esclusive fsync/deadline, snapshot SQLite RO stesso DB, QA e calendario, valutatore finale separato (census, bootstrap settimane 4/2/8, 20.000 repliche, stress). Nessuna direzione o economia reale ispezionata, nessun esito sconosciuto imputato, nessun EDGE-001 modificato.
