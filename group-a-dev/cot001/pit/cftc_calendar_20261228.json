@@ -1,0 +1,456 @@
+{
+  "schema": "remura-cot-calendar-snapshot-v1",
+  "observed_at": "2026-12-28T17:35:48.079985+00:00",
+  "scope_start": "2026-12-01",
+  "scope_end": "2027-12-31",
+  "tentative": true,
+  "timezone": "America/New_York",
+  "release_local": "15:30",
+  "sources": [
+    "https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm",
+    "https://www.cftc.gov/PressRoom/PressReleases/9336-26"
+  ],
+  "release_dates": [
+    {
+      "date": "2026-12-04",
+      "delayed": false
+    },
+    {
+      "date": "2026-12-11",
+      "delayed": false
+    },
+    {
+      "date": "2026-12-16",
+      "delayed": false
+    },
+    {
+      "date": "2026-12-18",
+      "delayed": false
+    },
+    {
+      "date": "2026-12-23",
+      "delayed": false
+    },
+    {
+      "date": "2026-12-30",
+      "delayed": false
+    },
+    {
+      "date": "2027-01-04",
+      "delayed": true
+    },
+    {
+      "date": "2027-01-06",
+      "delayed": false
+    },
+    {
+      "date": "2027-01-08",
+      "delayed": false
+    },
+    {
+      "date": "2027-01-13",
+      "delayed": false
+    },
+    {
+      "date": "2027-01-15",
+      "delayed": false
+    },
+    {
+      "date": "2027-01-20",
+      "delayed": false
+    },
+    {
+      "date": "2027-01-22",
+      "delayed": false
+    },
+    {
+      "date": "2027-01-27",
+      "delayed": false
+    },
+    {
+      "date": "2027-01-29",
+      "delayed": false
+    },
+    {
+      "date": "2027-02-03",
+      "delayed": false
+    },
+    {
+      "date": "2027-02-05",
+      "delayed": false
+    },
+    {
+      "date": "2027-02-10",
+      "delayed": false
+    },
+    {
+      "date": "2027-02-12",
+      "delayed": false
+    },
+    {
+      "date": "2027-02-17",
+      "delayed": false
+    },
+    {
+      "date": "2027-02-19",
+      "delayed": false
+    },
+    {
+      "date": "2027-02-24",
+      "delayed": false
+    },
+    {
+      "date": "2027-02-26",
+      "delayed": false
+    },
+    {
+      "date": "2027-03-03",
+      "delayed": false
+    },
+    {
+      "date": "2027-03-05",
+      "delayed": false
+    },
+    {
+      "date": "2027-03-10",
+      "delayed": false
+    },
+    {
+      "date": "2027-03-12",
+      "delayed": false
+    },
+    {
+      "date": "2027-03-17",
+      "delayed": false
+    },
+    {
+      "date": "2027-03-19",
+      "delayed": false
+    },
+    {
+      "date": "2027-03-24",
+      "delayed": false
+    },
+    {
+      "date": "2027-03-26",
+      "delayed": false
+    },
+    {
+      "date": "2027-03-31",
+      "delayed": false
+    },
+    {
+      "date": "2027-04-02",
+      "delayed": false
+    },
+    {
+      "date": "2027-04-07",
+      "delayed": false
+    },
+    {
+      "date": "2027-04-09",
+      "delayed": false
+    },
+    {
+      "date": "2027-04-14",
+      "delayed": false
+    },
+    {
+      "date": "2027-04-16",
+      "delayed": false
+    },
+    {
+      "date": "2027-04-21",
+      "delayed": false
+    },
+    {
+      "date": "2027-04-23",
+      "delayed": false
+    },
+    {
+      "date": "2027-04-28",
+      "delayed": false
+    },
+    {
+      "date": "2027-04-30",
+      "delayed": false
+    },
+    {
+      "date": "2027-05-05",
+      "delayed": false
+    },
+    {
+      "date": "2027-05-07",
+      "delayed": false
+    },
+    {
+      "date": "2027-05-12",
+      "delayed": false
+    },
+    {
+      "date": "2027-05-14",
+      "delayed": false
+    },
+    {
+      "date": "2027-05-19",
+      "delayed": false
+    },
+    {
+      "date": "2027-05-21",
+      "delayed": false
+    },
+    {
+      "date": "2027-05-26",
+      "delayed": false
+    },
+    {
+      "date": "2027-05-28",
+      "delayed": false
+    },
+    {
+      "date": "2027-06-02",
+      "delayed": false
+    },
+    {
+      "date": "2027-06-04",
+      "delayed": false
+    },
+    {
+      "date": "2027-06-09",
+      "delayed": false
+    },
+    {
+      "date": "2027-06-11",
+      "delayed": false
+    },
+    {
+      "date": "2027-06-16",
+      "delayed": false
+    },
+    {
+      "date": "2027-06-21",
+      "delayed": true
+    },
+    {
+      "date": "2027-06-23",
+      "delayed": false
+    },
+    {
+      "date": "2027-06-25",
+      "delayed": false
+    },
+    {
+      "date": "2027-06-30",
+      "delayed": false
+    },
+    {
+      "date": "2027-07-02",
+      "delayed": false
+    },
+    {
+      "date": "2027-07-07",
+      "delayed": false
+    },
+    {
+      "date": "2027-07-09",
+      "delayed": false
+    },
+    {
+      "date": "2027-07-14",
+      "delayed": false
+    },
+    {
+      "date": "2027-07-16",
+      "delayed": false
+    },
+    {
+      "date": "2027-07-21",
+      "delayed": false
+    },
+    {
+      "date": "2027-07-23",
+      "delayed": false
+    },
+    {
+      "date": "2027-07-28",
+      "delayed": false
+    },
+    {
+      "date": "2027-07-30",
+      "delayed": false
+    },
+    {
+      "date": "2027-08-04",
+      "delayed": false
+    },
+    {
+      "date": "2027-08-06",
+      "delayed": false
+    },
+    {
+      "date": "2027-08-11",
+      "delayed": false
+    },
+    {
+      "date": "2027-08-13",
+      "delayed": false
+    },
+    {
+      "date": "2027-08-18",
+      "delayed": false
+    },
+    {
+      "date": "2027-08-20",
+      "delayed": false
+    },
+    {
+      "date": "2027-08-25",
+      "delayed": false
+    },
+    {
+      "date": "2027-08-27",
+      "delayed": false
+    },
+    {
+      "date": "2027-09-01",
+      "delayed": false
+    },
+    {
+      "date": "2027-09-03",
+      "delayed": false
+    },
+    {
+      "date": "2027-09-08",
+      "delayed": false
+    },
+    {
+      "date": "2027-09-10",
+      "delayed": false
+    },
+    {
+      "date": "2027-09-15",
+      "delayed": false
+    },
+    {
+      "date": "2027-09-17",
+      "delayed": false
+    },
+    {
+      "date": "2027-09-22",
+      "delayed": false
+    },
+    {
+      "date": "2027-09-24",
+      "delayed": false
+    },
+    {
+      "date": "2027-09-29",
+      "delayed": false
+    },
+    {
+      "date": "2027-10-01",
+      "delayed": false
+    },
+    {
+      "date": "2027-10-06",
+      "delayed": false
+    },
+    {
+      "date": "2027-10-08",
+      "delayed": false
+    },
+    {
+      "date": "2027-10-13",
+      "delayed": false
+    },
+    {
+      "date": "2027-10-15",
+      "delayed": false
+    },
+    {
+      "date": "2027-10-20",
+      "delayed": false
+    },
+    {
+      "date": "2027-10-22",
+      "delayed": false
+    },
+    {
+      "date": "2027-10-27",
+      "delayed": false
+    },
+    {
+      "date": "2027-10-29",
+      "delayed": false
+    },
+    {
+      "date": "2027-11-03",
+      "delayed": false
+    },
+    {
+      "date": "2027-11-05",
+      "delayed": false
+    },
+    {
+      "date": "2027-11-10",
+      "delayed": false
+    },
+    {
+      "date": "2027-11-15",
+      "delayed": true
+    },
+    {
+      "date": "2027-11-17",
+      "delayed": false
+    },
+    {
+      "date": "2027-11-19",
+      "delayed": false
+    },
+    {
+      "date": "2027-11-24",
+      "delayed": false
+    },
+    {
+      "date": "2027-11-29",
+      "delayed": true
+    },
+    {
+      "date": "2027-12-01",
+      "delayed": false
+    },
+    {
+      "date": "2027-12-03",
+      "delayed": false
+    },
+    {
+      "date": "2027-12-08",
+      "delayed": false
+    },
+    {
+      "date": "2027-12-10",
+      "delayed": false
+    },
+    {
+      "date": "2027-12-15",
+      "delayed": false
+    },
+    {
+      "date": "2027-12-17",
+      "delayed": false
+    },
+    {
+      "date": "2027-12-22",
+      "delayed": false
+    },
+    {
+      "date": "2027-12-27",
+      "delayed": true
+    },
+    {
+      "date": "2027-12-29",
+      "delayed": false
+    }
+  ],
+  "notes": "Transcribed dates from official tentative calendar, checked 28 Dec 2026. Asterisk dates have no certified report-date mapping; not actual publication timestamps. Pre-transition Dec 4/11 are nominal only."
+}
