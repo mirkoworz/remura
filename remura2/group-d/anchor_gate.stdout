@@ -1,0 +1,13 @@
+baseline SUPERATO_LIMITATO expected SUPERATO_LIMITATO
+without_additional_gate_D ACCETTATA expected ACCETTATA
+with_additional_gate_D NON_SUPERATO_ANCORAGGIO expected NON_SUPERATO_ANCORAGGIO
+DETAIL {"reset_ombra": 76, "reset_riferimento": 77, "campioni_attesi": 77, "campioni_ombra": 76, "campioni_mancanti_ms": [1772406000000], "campioni_estranei_ms": []}
+without_additional_gate_W ACCETTATA expected ACCETTATA
+with_additional_gate_W NON_SUPERATO_ANCORAGGIO expected NON_SUPERATO_ANCORAGGIO
+DETAIL {"reset_ombra": 14, "reset_riferimento": 15, "campioni_attesi": 15, "campioni_ombra": 14, "campioni_mancanti_ms": [1772406000000], "campioni_estranei_ms": []}
+different_historical_window INSUFFICIENTE expected INSUFFICIENTE
+csv_reordered SUPERATO_LIMITATO expected SUPERATO_LIMITATO
+truncated LOG_NON_VALIDO expected LOG_NON_VALIDO
+duplicate LOG_NON_VALIDO expected LOG_NON_VALIDO
+two_runs LOG_NON_VALIDO expected LOG_NON_VALIDO
+PASS 10 checks
