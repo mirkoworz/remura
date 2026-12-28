@@ -1,0 +1,72 @@
+{
+  "schema": "COT-001-protocol-v1",
+  "status": "HOLD_ACTIVATION",
+  "market": {
+    "cftc_code": "099741",
+    "series": "cot_categories_tff_v1",
+    "category": "leveraged_money",
+    "price_source": "ctrader_fp_live",
+    "instrument": "EURUSD"
+  },
+  "calendar_sha256": "4dc71e1db2a9ddcdd1f090aae4fb8f22176d6a1c2500be213f93220a90c59089",
+  "roster_sha256": "628fb18a4b7cd14cf2e69cb30d41d5da3508846be1c4a73bbd329fbfb9541b1e",
+  "qa": {
+    "start": "2027-01-04",
+    "end_inclusive": "2027-01-29",
+    "min_windows": 18,
+    "total_windows": 20,
+    "min_cot_slots": 6,
+    "total_cot_slots": 7,
+    "deadline_rome": "2027-01-31T23:59:00",
+    "outcomes_allowed": false
+  },
+  "confirmatory": {
+    "first_release": "2027-02-03",
+    "last_release": "2027-12-29",
+    "planned": 87,
+    "min_common_supported": 80,
+    "min_supported_weeks": 40,
+    "min_m1_fills": 20,
+    "min_m0_only_fills": 20,
+    "unknown_allowed": 0,
+    "calendar_max_age_days": 7
+  },
+  "timing": {
+    "zone": "Europe/Rome",
+    "baseline_time": "08:00",
+    "decision_time": "09:00",
+    "capture_deadline_us": 1000000,
+    "entry_after_seconds": 1,
+    "entry_through_seconds": 6,
+    "exit_after_seconds": 3601,
+    "exit_through_seconds": 3606,
+    "ttl_seconds_strict": 5,
+    "source_ahead_tolerance_us": 0,
+    "coverage_min": 0.8
+  },
+  "rules": {
+    "M0": "sign_mid_change",
+    "M1": "M0_if_agrees_sign_delta_leveraged_net_oi_per_day_else_zero",
+    "primary_extra_cost_pips": 1,
+    "stress_extra_cost_pips": [
+      2,
+      3
+    ],
+    "threshold_absolute_pips": 0,
+    "threshold_incremental_pips": 0.25,
+    "bootstrap": {
+      "unit": "consecutive_iso_week_circular",
+      "primary_block_weeks": 4,
+      "sensitivity_block_weeks": [
+        2,
+        8
+      ],
+      "replicates": 20000,
+      "seed": 20261228,
+      "lower_tail": 0.025
+    }
+  },
+  "capture_implemented": false,
+  "evaluator_implemented": false,
+  "edge_validated": false
+}
