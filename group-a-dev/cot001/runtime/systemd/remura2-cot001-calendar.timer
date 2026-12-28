@@ -1,0 +1,12 @@
+[Unit]
+Description=REMURA COT-001 calendar schedule 2027 (Rome, no catch-up)
+
+[Timer]
+OnCalendar=Mon 2027-01..12-* 07:30:00 Europe/Rome
+AccuracySec=100ms
+RandomizedDelaySec=0
+Persistent=false
+Unit=remura2-cot001@calendar.service
+
+[Install]
+WantedBy=timers.target
