@@ -180,10 +180,13 @@ class GitPublisher:
                 found=self.verify_remote(env,data,limit)
                 if found is None:raise Pending("branch race")
                 return found
+            if not path.resolve().is_relative_to(repo.resolve()):raise Conflict("manifest path escapes checkout")
             path.parent.mkdir(parents=True,exist_ok=True)
             if not path.resolve().is_relative_to(repo.resolve()):raise Conflict("manifest path escapes checkout")
             with path.open("xb") as f:f.write(data)
             self._git(["add","--",GIT_PATH],repo,limit)
+            staged=self._git(["rev-parse",":"+GIT_PATH],repo,limit).decode().strip()
+            if staged!=git_blob(data):raise Conflict("staged Git blob differs")
             self._git(["-c","user.name=REMURA Science","-c","user.email=remura-science@local.invalid",
                        "commit","-m","EDGE-001: preregister development calendar (blind freeze)"],repo,limit)
             self._git(["push","git@github.com:"+REPO+".git","HEAD:refs/heads/"+BRANCH],repo,limit)
