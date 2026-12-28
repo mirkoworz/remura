@@ -1,0 +1,16 @@
+[Unit]
+Description=REMURA COT-001 independent prospective research (%i)
+After=network-online.target time-sync.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+WorkingDirectory=/srv/remura2/group-a-dev/cot001/runtime
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -B /srv/remura2/group-a-dev/cot001/runtime/cot001_launcher.py %i --manifest-sha 8ecbf206e66b7d82ca69bafc077ad8a34cf4fcc706ed58d401f2a8d02962d9ec
+TimeoutStartSec=600
