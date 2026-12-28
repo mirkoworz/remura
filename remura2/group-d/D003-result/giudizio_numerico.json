@@ -1,0 +1,161 @@
+{
+  "esito": "ACCETTATA",
+  "motivi": [],
+  "natura_del_rifiuto": null,
+  "contesto_ammesso": true,
+  "osservazioni_senza_valore_di_giudizio": [],
+  "copertura": {
+    "giorno": {
+      "osservate": 20555,
+      "out_of_scope": 0,
+      "warmup": 276,
+      "ammissibili": 20279,
+      "invalid_period": 0,
+      "no_volume": 0,
+      "native_missing": 0,
+      "centred_missing": 0,
+      "negative_sigma": 0,
+      "escluse": 0,
+      "confrontate": 20279,
+      "quota_escluse": 0.0
+    },
+    "settimana": {
+      "osservate": 20555,
+      "out_of_scope": 0,
+      "warmup": 1380,
+      "ammissibili": 19175,
+      "invalid_period": 0,
+      "no_volume": 0,
+      "native_missing": 0,
+      "centred_missing": 0,
+      "negative_sigma": 0,
+      "escluse": 0,
+      "confrontate": 19175,
+      "quota_escluse": 0.0
+    }
+  },
+  "contesto": {
+    "schema": "remura.ombra.vwap.v2",
+    "criteria": "5cab547d0968d9872f490a3fef061755982ab45cb2e80354f89e94dd5481e5e0",
+    "symbol": "OANDA:XAUUSD",
+    "tf": "5",
+    "mintick": 0.001,
+    "calendar_input": "AUTO",
+    "calendar": "SESSIONE",
+    "standard": true,
+    "supported": true,
+    "first_time": 1789336800000,
+    "last_time": 1798480200000,
+    "chart_bars": 20555
+  },
+  "criteri_sha256": "5cab547d0968d9872f490a3fef061755982ab45cb2e80354f89e94dd5481e5e0",
+  "comportamento_nativo": {
+    "giorno": {
+      "anomalia_nativa": "OSSERVATA",
+      "one_native_positive": 5,
+      "flat_native_positive": 0,
+      "false_zones": 5,
+      "zone_flips": 0,
+      "second_bar_z3": 46,
+      "low_n_eff": 74,
+      "zero_volume_bars": 0,
+      "zero_volume_compared": 0,
+      "first_bar_zero_volume": 0,
+      "check_below_tick": 74,
+      "flat_robust_nonzero": 0,
+      "max_native_sigma_one": 7.47524945837e-05,
+      "max_abs_z_one": 3514.1886953175463,
+      "su_prime_barre": 74,
+      "su_seconde_barre": 74
+    },
+    "settimana": {
+      "anomalia_nativa": "OSSERVATA",
+      "one_native_positive": 1,
+      "flat_native_positive": 0,
+      "false_zones": 1,
+      "zone_flips": 0,
+      "second_bar_z3": 7,
+      "low_n_eff": 15,
+      "zero_volume_bars": 0,
+      "zero_volume_compared": 0,
+      "first_bar_zero_volume": 0,
+      "check_below_tick": 15,
+      "flat_robust_nonzero": 0,
+      "max_native_sigma_one": 6.103515625e-05,
+      "max_abs_z_one": 1283.4133333265781,
+      "su_prime_barre": 15,
+      "su_seconde_barre": 15
+    }
+  },
+  "ricalcolo_esatto": {
+    "giorno": {
+      "barre": 222,
+      "barre_non_valide": 0,
+      "native_assenti_o_negative": 0,
+      "W_assenti": 0,
+      "sigma_W_errate": 0,
+      "centri_W_errati": 0,
+      "conteggi_errati": 0,
+      "native_oltre_il_limite": 0,
+      "errore_massimo_sigma_W": 5.440092820663267e-15,
+      "errore_massimo_sigma_nativa": 7.47524945837e-05,
+      "medie_native_identiche": 222,
+      "nativa_positiva_con_dispersione_nulla": 5,
+      "forma_nativa": {
+        "(v*p)*p": 0,
+        "v*(p*p)": 53,
+        "distinguibili": 53
+      },
+      "primo_errore": null
+    },
+    "settimana": {
+      "barre": 45,
+      "barre_non_valide": 0,
+      "native_assenti_o_negative": 0,
+      "W_assenti": 0,
+      "sigma_W_errate": 0,
+      "centri_W_errati": 0,
+      "conteggi_errati": 0,
+      "native_oltre_il_limite": 0,
+      "errore_massimo_sigma_W": 5.440092820663267e-15,
+      "errore_massimo_sigma_nativa": 6.103515625e-05,
+      "medie_native_identiche": 45,
+      "nativa_positiva_con_dispersione_nulla": 1,
+      "forma_nativa": {
+        "(v*p)*p": 0,
+        "v*(p*p)": 11,
+        "distinguibili": 11
+      },
+      "primo_errore": null
+    }
+  },
+  "scarti": {
+    "giorno": {
+      "max_ratio": 0.2327021823256826,
+      "max_native_minus_robust": 3.020901843e-07,
+      "max_native_sigma_one": 7.47524945837e-05,
+      "max_abs_z_one": 3514.1886953175463,
+      "max_centre_ratio": 0.0923108821368527,
+      "max_check_norm": 3.93e-14,
+      "max_check_x1e12": 0.156319401867222,
+      "max_centre_x1e12": 6.366462912410498,
+      "max_centre_check_x1e12": 0.085265128291212,
+      "max_z_a_b_x1e12": 66.03784186154371
+    },
+    "settimana": {
+      "max_ratio": 0.1398029294055518,
+      "max_native_minus_robust": 2.13923788e-08,
+      "max_native_sigma_one": 6.103515625e-05,
+      "max_abs_z_one": 1283.4133333265781,
+      "max_centre_ratio": 0.0814474743329102,
+      "max_check_norm": 4.72e-14,
+      "max_check_x1e12": 1.2292389328649733,
+      "max_centre_x1e12": 8.185452315956354,
+      "max_centre_check_x1e12": 0.3126388037344441,
+      "max_z_a_b_x1e12": 3.6988190288411715
+    }
+  },
+  "anomalie": [],
+  "esclusioni": [],
+  "avvertenza": "Correttezza numerica di W+ su questo storico. Non autorizza modifiche alla RC3.5."
+}
