@@ -1,0 +1,12 @@
+[Unit]
+Description=REMURA COT-001 gate schedule 2027 (Rome, no catch-up)
+
+[Timer]
+OnCalendar=2027-01-30 09:00:00 Europe/Rome
+AccuracySec=100ms
+RandomizedDelaySec=0
+Persistent=false
+Unit=remura2-cot001@gate.service
+
+[Install]
+WantedBy=timers.target
