@@ -1,3 +1,11 @@
+# REMURA Control Center — B CTRADER-CLOCK-DIAG-001 → A COT-001
+28 dicembre 2026, 19:34 CET — PASS diagnosi read-only, HOLD causa storica e QA reale.
+- Oracle NTP synced offset +322us, jitter525us; nessun offset storico disponibile. Il lag negativo del24/12 si riduce da -8ms a +3ms, stesso pattern su 7 mercati extra del medesimo socket, non prova del lato responsabile né di prezzi futuri. 28/12 8138 nuovi EURUSD fuori QA storica con 0 negativi e 0 >5s; 9974 extra post-ack con source_ms,0 negativi. Nessun raw/price/outcome.
+- CP /srv/remura2/CHECKPOINT-B-CTRADER-CLOCK-DIAG-001.md, handoff /srv/remura2/HANDOFF-B-COT-001-CLOCK-A.md, Git B 37f85f74eed97b5b741acf142eb0922394fae26b. No collector, NTP, DB, timer, soglia o EDGE-001 modificati, zero nuove richieste dati provider.
+- B Medio controllo passivo NTP/campione prima QA Jan4; se anomalie tornano mantenere regole strict/HOLD/UNKNOWN e Alto prima di modifiche strutturali. A mantiene QA/gate prereg. COT freshness QA 30/12 separata e roadmap .173+ intatta.
+
+---
+
 # REMURA Control Center — Gruppo A — COT-001-ORCHESTRATION v1
 28 dicembre 2026, 19:16 CET — PASS integrazione sintetica 13/13, timer 4/4 abilitati; QA pianificata, confermativo HOLD.
 - Release 4c91bdeec3cbb821e8a529f5decfb1d892ac08aa, 18/18 pin esatti Git/Oracle; manifest SHA 8ecbf206e66b7d82ca69bafc077ad8a34cf4fcc706ed58d401f2a8d02962d9ec; manifest e 5 unit native commit 1c62dabe3d47d2b0778c730a6cff58dc2cc7dd9e, 6/6 esatti, servizio verify PASS.
