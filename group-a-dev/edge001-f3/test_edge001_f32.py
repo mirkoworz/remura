@@ -163,4 +163,39 @@ class TestRemote(unittest.TestCase):
         g=FakeGit(Path("/tmp"),clock,bytes_json(e))
         with self.assertRaises(Late):g.verify_remote(e,bytes_json(e),clock())
 
+class TestTransport(unittest.TestCase):
+    def test_staged_blob_mismatch_no_push(self):
+        class T(GitPublisher):
+            def __init__(self,root,clock):
+                super().__init__(root,clock);self.calls=[]
+                self.key.write_text("synthetic-not-a-key");self.key.chmod(0o600)
+                self.hostfile.write_text("synthetic")
+            def verify_remote(self,env,data,limit):return None
+            def _git(self,args,cwd=None,limit=None):
+                self.calls.append(args[0])
+                if args[0]=="clone":Path(args[-1]).mkdir()
+                if args[0]=="rev-parse":return b"0"*40+b"\\n"
+                return b""
+        with tempfile.TemporaryDirectory() as td:
+            clock=Clock();p=T(Path(td),clock)
+            with self.assertRaisesRegex(Conflict,"staged Git blob"):p.publish({"sha256":"d"*64,"payload":{}},clock()+60*m.SEC)
+            self.assertNotIn("push",p.calls)
+            self.assertNotIn("-c",p.calls)
+    def test_checkout_path_escape_no_write(self):
+        class T(GitPublisher):
+            def __init__(self,root,clock,outside):
+                super().__init__(root,clock);self.outside=outside
+                self.key.write_text("synthetic");self.key.chmod(0o600);self.hostfile.write_text("synthetic")
+            def verify_remote(self,env,data,limit):return None
+            def _git(self,args,cwd=None,limit=None):
+                if args[0]=="clone":
+                    p=Path(args[-1]);p.mkdir()
+                    (p/"group-a-dev").symlink_to(self.outside,target_is_directory=True)
+                return b""
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);outside=root/"outside";outside.mkdir()
+            clock=Clock();p=T(root,clock,outside)
+            with self.assertRaisesRegex(Conflict,"escapes checkout"):p.publish({"sha256":"d"*64,"payload":{}},clock()+60*m.SEC)
+            self.assertFalse((outside/"edge001-f3").exists())
+
 if __name__=="__main__":unittest.main()
