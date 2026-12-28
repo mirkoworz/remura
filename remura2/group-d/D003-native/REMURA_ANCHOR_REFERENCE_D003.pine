@@ -1,0 +1,26 @@
+//@version=6
+// REMURA Gruppo D — D.003 — 28/12/2026 — controllo ancore indipendente, solo diagnostica.
+// Usa timeframe.change() del feed, non il reset né la funzione W+ dello script ombra.
+// Applicare sul medesimo storico di OANDA:XAUUSD M5 standard; nessun alert, ordine, webhook, request.
+indicator("REMURA D.003 Anchor Reference", shorttitle="RM Anchor D003", overlay=false)
+string schema = "remura.anchor.reference.d003.v1"
+bool dayChange = timeframe.change("1D")
+bool weekChange = timeframe.change("1W")
+bool d = not barstate.isfirst and dayChange
+bool w = not barstate.isfirst and weekChange
+var int firstTime = time
+var int countD = 0
+var int countW = 0
+if barstate.ishistory
+    if d
+        countD += 1
+        log.info("{0}", "R311|ANCHOR|RST|{\"T\":\"D\",\"t\":" + str.tostring(time,"0") + ",\"i\":" + str.tostring(bar_index,"0") + "}")
+    if w
+        countW += 1
+        log.info("{0}", "R311|ANCHOR|RST|{\"T\":\"W\",\"t\":" + str.tostring(time,"0") + ",\"i\":" + str.tostring(bar_index,"0") + "}")
+if barstate.islastconfirmedhistory
+    string symbol = str.replace_all(syminfo.tickerid, "\"", "'")
+    string head = "{\"schema\":\"" + schema + "\",\"symbol\":\"" + symbol + "\",\"tf\":\"" + timeframe.period + "\",\"standard\":" + (chart.is_standard ? "true" : "false")
+    head += ",\"first_time\":" + str.tostring(firstTime,"0") + ",\"last_time\":" + str.tostring(time,"0") + ",\"chart_bars\":" + str.tostring(bar_index+1,"0") + ",\"D\":" + str.tostring(countD,"0") + ",\"W\":" + str.tostring(countW,"0") + "}"
+    log.info("{0}", "R311|ANCHOR|SUM|" + head)
+plot(0, title="Anchor Reference", display=display.none)
