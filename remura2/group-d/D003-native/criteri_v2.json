@@ -1,0 +1,72 @@
+{
+ "formato": "remura.ombra.vwap.criteri.v2",
+ "fissati_il": "2026-12-28, prima di qualsiasi log nativo dell'ombra (v1 mai eseguita in TradingView)",
+ "sostituisce": {"formato": "remura.ombra.vwap.criteri.v1", "sha256": "679a9be0913facc231d2376199b989908dfade97c337c692e69fd1d6bd451cc9"},
+ "contesto_richiesto": {
+  "symbol": "OANDA:XAUUSD",
+  "tf": "5",
+  "calendar_input": "AUTO",
+  "calendar": "SESSIONE",
+  "standard": true,
+  "supported": true
+ },
+ "popolazione": {
+  "fuori_denominatore": {
+   "out_of_scope": "barra fuori dal calendario o dal contesto supportato",
+   "warmup": "barra prima del primo azzeramento del periodo"
+  },
+  "escluse": {
+   "invalid_period": "barra non valida, o successiva a una non valida nello stesso periodo (come RC3.5)",
+   "no_volume": "periodo valido ma nessun volume positivo dall'azzeramento",
+   "native_missing": "peso positivo, media o sigma nativa assente",
+   "centred_missing": "nativa presente, controllo centrato assente",
+   "negative_sigma": "sigma nativa o centrata minore di zero"
+  },
+  "confrontate": "compared",
+  "ammissibili": "observed - out_of_scope - warmup",
+  "quota_escluse": "somma delle cinque classi escluse / ammissibili"
+ },
+ "copertura": {
+  "azzeramenti_minimi": {"D": 60, "W": 14},
+  "barre_minime": {"D": 15000, "W": 15000},
+  "quota_massima_barre_escluse": 0.01,
+  "warm_up_massimo": {"D": 288, "W": 2016}
+ },
+ "anomalie_di_copertura_ammesse_zero": {
+  "out_of_scope": "nel contesto richiesto nessuna barra e' fuori perimetro",
+  "native_missing": "valore nativo assente senza spiegazione",
+  "centred_missing": "controllo centrato non eseguito",
+  "negative_sigma": "sigma negativa, incompatibile con la validita' RC3.5"
+ },
+ "devono_essere_zero": {
+  "one_robust_positive": "sigma W+ positiva con una sola osservazione",
+  "flat_robust_positive": "sigma W+ positiva con prezzi tutti uguali",
+  "missed": "prezzi diversi ma nessuna dispersione utilizzabile",
+  "robust_missing": "centro o sigma W+ assente su una barra confrontata",
+  "nd_with_z": "stato N/D ma z di W+ definito",
+  "unexplained": "scarto fra sigma nativa e W+ oltre il limite di arrotondamento dei momenti grezzi",
+  "centre_unexplained": "scarto fra media nativa e centro robusto oltre il limite di arrotondamento",
+  "zone_a_b_different": "zona diversa usando la media nativa oppure il centro robusto",
+  "zone_flips_unexplained": "zona diversa dalla nativa non spiegata dall'arrotondamento"
+ },
+ "limiti": {
+  "max_check_norm": 1e-09,
+  "max_centre_check_x1e12": 1000
+ },
+ "ricalcolo_esatto": {
+  "sigma_relativo": 1e-09,
+  "sigma_assoluto": 1e-12,
+  "centro_assoluto_in_passi_del_prezzo": 8
+ },
+ "confronto_con_la_nativa": ["unexplained", "centre_unexplained", "zone_a_b_different", "zone_flips_unexplained", "native_oltre_il_limite"],
+ "esiti": {
+  "ordine": ["LOG_NON_VALIDO", "INSUFFICIENTE per contesto", "RESPINTA", "INSUFFICIENTE per copertura", "ACCETTATA"],
+  "LOG_NON_VALIDO": "nessun giudizio: log incompleto, misto, di altra versione, criteri diversi da quelli dichiarati, contatori che non si riconciliano",
+  "RESPINTA": "contesto corretto e almeno uno fra: voce di devono_essere_zero maggiore di zero, limite superato, errore nel ricalcolo esatto. Prevale sulla copertura. Non prova da sola un errore matematico di W+",
+  "INSUFFICIENTE": "contesto estraneo (qualunque sia il resto), oppure nessun motivo di RESPINTA ma azzeramenti, barre, campioni o quota di escluse fuori soglia, o anche una sola anomalia di copertura",
+  "ACCETTATA": "contesto corretto, contatori riconciliati, nessun motivo di RESPINTA o di INSUFFICIENTE, per giorno e settimana"
+ },
+ "solo_informazione": ["one_native_positive", "flat_native_positive", "false_zones", "zone_flips", "second_bar_z3",
+                       "low_n_eff", "zero_volume_bars", "zero_volume_compared", "first_bar_zero_volume", "check_below_tick",
+                       "flat_robust_nonzero", "max_native_sigma_one", "max_abs_z_one"]
+}
