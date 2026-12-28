@@ -1,3 +1,12 @@
+# REMURA Control Center — Gruppo A — EDGE-001 F3 v1
+28 dicembre 2026, 13:49 CET — preregistrazione scientifica.
+- PASS preregistrazione + STAGE statistico: protocollo, motore puro e test byte-identici Oracle/Git, commit 57597f3b7558719e35dd10f616263c6f893f2a53; 23/23 test sintetici Oracle, nessun rendimento reale letto/calcolato. Coorte F2 immutata, 1655 barre al preflight, 0 armed / 0 windows. Paper continua; F2.4 PASS latenza sul campione resta valida, non ricollaudata.
+- Fatto il disegno: M1 netta assoluta >0 e incremento appaiato M1-M0 >0,25 pip/opportunità comune; M0 assoluta descrittiva. 20 giornate sviluppo dopo readiness, 60–120 holdout fissate ex ante, planning su varianza a cluster e rate prudente, minimo 200 eventi e 30 high/low, target effettivo non ancora noto; progetto 90% per primaria, circa >=80% congiunta sotto ipotesi, non potenza certificata. Holdout non prima del 04/02/2027, nessuna data garantita. Bootstrap 10.000 blocchi 5/10 giorni, Bonferroni, stress e concentrazione, no unknown promossi. PASS prereg NON PASS economico.
+- Scelte ex ante aggiuntive: coverage capture 90%, sviluppo unknown <=5% e sufficienza, HOLD finale per unknown/pending non risolti; sensibilità ipotetica separata. Nessun ritocco soglie F1, costi, target, Pine, Worker, timer, collector, DB, servizi, capitale o nuove spese. Nessun nuovo sito/ramo B/C; solo handoff A. Tutta la roadmap e i checkpoint storici preservati.
+- STEP F3.1 Alto: adapter F2 read-only con prove synthetic digest/selected quote, manifest calendario e split, readiness causale indipendente dal segnale, census blind e gate date; nessun PnL holdout né outcome prima delle 20 giornate. Monitorare soltanto qualità operativa/readiness; potenza effettiva non stimabile ora.
+
+---
+
 # REMURA Control Center — Gruppo A — A-R2-NEW.007
 17 dicembre 2026, 20:47:03 CET — Outcome & Execution Engine.
 - Nuovi outcome_science.py, test_outcome_science.py, OUTCOME-PROTOCOL-v2.md; 19 test nuovi, suite124/124. Installato, eseguito manualmente in sola lettura. Protocollo v2 versionato prima della diagnostica reale; A.006 conservato. Nessun rendimento reale simulato, modello, probabilità o edge.
