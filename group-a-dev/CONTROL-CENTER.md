@@ -1,3 +1,11 @@
+# REMURA Control Center — B COT-FRESHNESS-001 → Gruppo A
+28 dicembre 2026, 17:06 CET — PASS freschezza relativa ripristinata; HOLD prima esecuzione pianificata.
+- 56 nuove righe CFTC: TFF22, Disagg6, Legacy28; 30038 categorie, 9492 base intatti, tutte28 viste aggiornate al21/12/26, zero flag e identità base mancanti in finestra. First-observed 28/12 17:04:25–27 CET, nessuna retrodatazione. Le tre date 2006 di 112741 risultano assenti nelle due API attuali, non imputare.
+- Collector categorie esistente collegato al timer COT base invariato tramite drop-in, 6/6 test nuovi PASS, 5/8 quota CFTC oggi, prossimo 30/12 22:10 CET da verificare. B CP /srv/remura2/CHECKPOINT-B-COT-FRESHNESS-001.md, handoff /srv/remura2/HANDOFF-B-COT-001-A.md, Git B 0fe27694bcc6d1fba1f3173594aed375087ae152.
+- A Alto: calendario point-in-time, audit prezzi indipendente e preregistrazione, senza promozione o backtest retrodatato. B Medio: prima esecuzione schedulata. EDGE-001 invariato, roadmap storica sotto preservata.
+
+---
+
 # REMURA Control Center — Gruppo A — COT-001 v1
 28 dicembre 2026, 15:30 CET — PASS descrittivo, HOLD freschezza/calendario/edge.
 - Modulo COT-001 installato e verificato Oracle/Git 3/3, commit 8a74b7384f854aa87548b337c17f1e3be3366f7a; 19/19 test sintetici finali. CFTC solo read-only as-of strict, nessun outcome, prezzo o trade. Tassonomie TFF/Disagg/Legacy preservate, no retrodatazione o doppio conteggio.
