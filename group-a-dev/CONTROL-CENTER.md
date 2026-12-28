@@ -1,3 +1,9 @@
+# REMURA Control Center — Gruppo A — COT-001-RUNTIME v1 candidate
+28 dicembre 2026, 19:00 CET — PASS 15/15 test sintetici nuovi; 5/5 file Oracle/Git esatti; HOLD runtime operativo e attivazione.
+- Kernel cattura cieca, ricevute esclusive fsync/deadline, snapshot SQLite RO stesso DB, QA e calendario, valutatore finale separato (census, bootstrap settimane 4/2/8, 20.000 repliche, stress). Nessuna direzione o economia reale ispezionata, nessun esito sconosciuto imputato, nessun EDGE-001 modificato.
+- Codice installato ma inattivo in /srv/remura2/group-a-dev/cot001/runtime; commit 5e4c8b8382a2e86327dde54a8c2f67cd5b129cd4 verificato byte per byte 17:59:46 UTC. Prereg e soglie invariate. Nessun timer, nessuna nuova spesa o API COT.
+- CP /srv/remura2/CHECKPOINT-A-COT-001-RUNTIME-v1.md. Prossimo Alto A: orchestrazione con ricezione calendario ufficiale reale e deposito hash/tempo, post receipt, wrapper QA e maturità, timer nativo progettato (non attivo), QA prima del 04/01; B Medio clock review. Nessun recupero retroattivo; HOLD se non soddisfatto entro deadline.
+ 
 # REMURA Control Center — Gruppo A — COT-001-PIT v1
 28 dicembre 2026, 18:44 CET — PASS calendario, audit e prereg; HOLD attivazione/fattibilità/economia.
 - COT B fresco relativo al 21/12 (56 nuove), non retrodatato. Snapshot calendario CFTC ufficiale 110 date, 103 slot 2027, 9 calendar HOLD, 7 gennaio QA +87 Feb–Dec confermativi. 13/13 nuovi test; 7/7 byte-identici Oracle/Git commit prereg 60c4c9abb3856be8e4f86f4a6a9f4f3e916557a8 verificato via GitHub HTTP Date 17:43:59 UTC 28/12. Nessun backtest storico o risultato economico.
