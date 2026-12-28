@@ -1,3 +1,10 @@
+# REMURA Control Center — Gruppo A — COT-001-PIT v1
+28 dicembre 2026, 18:44 CET — PASS calendario, audit e prereg; HOLD attivazione/fattibilità/economia.
+- COT B fresco relativo al 21/12 (56 nuove), non retrodatato. Snapshot calendario CFTC ufficiale 110 date, 103 slot 2027, 9 calendar HOLD, 7 gennaio QA +87 Feb–Dec confermativi. 13/13 nuovi test; 7/7 byte-identici Oracle/Git commit prereg 60c4c9abb3856be8e4f86f4a6a9f4f3e916557a8 verificato via GitHub HTTP Date 17:43:59 UTC 28/12. Nessun backtest storico o risultato economico.
+- Audit indipendente CFTC vs EURUSD cTrader hot, 33.300 eventi, 2/6 finestre pienamente supportate; 2.859 eventi source clock ahead il24/12 (max9.466ms), non prova futura, nessuna soglia rilassata. Nessun prezzo raw pubblicato. B handoff clock; nessuna modifica EDGE.
+- Design frozen: Jan QA >=18/20 finestre e >=6/7 slot, no esiti; poi 87 opportunità fisse, M0 price-only vs COT-filter M1, co-primary assoluto e incrementale, no outcome fino a fine. Capture/evaluator non implementati, prereg pubblica, attivazione HOLD. CP /srv/remura2/CHECKPOINT-A-COT-001-PIT-v1.md. Handoff /srv/remura2/HANDOFF-A-COT-001-PIT-B.md.
+- Prossimo Alto A: capture/census indipendente e evaluator synthetic, poi QA Medio; B Medio clock triage. Roadmap storica preservata sotto.
+ 
 # REMURA Control Center — B COT-FRESHNESS-001 → Gruppo A
 28 dicembre 2026, 17:06 CET — PASS freschezza relativa ripristinata; HOLD prima esecuzione pianificata.
 - 56 nuove righe CFTC: TFF22, Disagg6, Legacy28; 30038 categorie, 9492 base intatti, tutte28 viste aggiornate al21/12/26, zero flag e identità base mancanti in finestra. First-observed 28/12 17:04:25–27 CET, nessuna retrodatazione. Le tre date 2006 di 112741 risultano assenti nelle due API attuali, non imputare.
