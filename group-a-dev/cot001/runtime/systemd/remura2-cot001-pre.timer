@@ -1,0 +1,13 @@
+[Unit]
+Description=REMURA COT-001 pre schedule 2027 (Rome, no catch-up)
+
+[Timer]
+OnCalendar=Mon..Fri 2027-01-04..29 08:59:50 Europe/Rome
+OnCalendar=Mon..Fri 2027-02..12-* 08:59:50 Europe/Rome
+AccuracySec=100ms
+RandomizedDelaySec=0
+Persistent=false
+Unit=remura2-cot001@pre.service
+
+[Install]
+WantedBy=timers.target
