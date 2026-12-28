@@ -1,0 +1,2 @@
+late_delivery_series [4] [2, 2] cards_same True
+multiple_future_conflicts {'versioni_successive': 10} cards_same True

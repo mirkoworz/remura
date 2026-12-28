@@ -1,0 +1,108 @@
+{
+  "scope": "three archived RC3.5 campaigns; wire UTF-8 bytes from exact payload; chars and row counters from META, provider-reported diagnostic only; not webhook latency, CPU, quota, or independent ground truth",
+  "campaigns": [
+    {
+      "file_sha256": "6fb346ef97a04b29a70d62d126a9a0a6266ddba8246e3d7c1fa933ce10e2a297",
+      "wire_bytes": {
+        "n": 9,
+        "min": 13495,
+        "median": 16889,
+        "max": 28530,
+        "total": 161523
+      },
+      "wire_encoding": {
+        "stream-dict-prefix-v1": 9
+      },
+      "status": {
+        "COMPLETE_ARRAY": 9
+      },
+      "core_chars": {
+        "n": 9,
+        "min": 7413,
+        "median": 7471,
+        "max": 7566,
+        "total": 67210
+      },
+      "wire_chars": {
+        "n": 9,
+        "min": 13495,
+        "median": 16889,
+        "max": 28530,
+        "total": 161523
+      },
+      "rows_legacy": 1982,
+      "rows_stream": 2115,
+      "rows_actual": 2115,
+      "rows_total": 2115
+    },
+    {
+      "file_sha256": "df53f5fadcf23cb769ab1c8dd3c8ff27867a90e43583be07860aa95ca515c3e8",
+      "wire_bytes": {
+        "n": 11,
+        "min": 16582,
+        "median": 21490,
+        "max": 35655,
+        "total": 265878
+      },
+      "wire_encoding": {
+        "stream-dict-prefix-v1": 11
+      },
+      "status": {
+        "COMPLETE_ARRAY": 10,
+        "PARTIAL_SIZE_LIMIT": 1
+      },
+      "core_chars": {
+        "n": 11,
+        "min": 7430,
+        "median": 7466,
+        "max": 7491,
+        "total": 82097
+      },
+      "wire_chars": {
+        "n": 11,
+        "min": 16582,
+        "median": 21490,
+        "max": 35655,
+        "total": 265878
+      },
+      "rows_legacy": 4220,
+      "rows_stream": 5251,
+      "rows_actual": 5251,
+      "rows_total": 5361
+    },
+    {
+      "file_sha256": "4d7be6448d73b81286c277f0760b445e51505135ff55da69a93e42960f192ae3",
+      "wire_bytes": {
+        "n": 6,
+        "min": 21314,
+        "median": 25887.5,
+        "max": 31961,
+        "total": 160059
+      },
+      "wire_encoding": {
+        "stream-dict-prefix-v1": 6
+      },
+      "status": {
+        "COMPLETE_ARRAY": 6
+      },
+      "core_chars": {
+        "n": 6,
+        "min": 7410,
+        "median": 7470.5,
+        "max": 7487,
+        "total": 44782
+      },
+      "wire_chars": {
+        "n": 6,
+        "min": 21314,
+        "median": 25887.5,
+        "max": 31961,
+        "total": 160059
+      },
+      "rows_legacy": 2375,
+      "rows_stream": 3237,
+      "rows_actual": 3237,
+      "rows_total": 3237
+    }
+  ]
+}
