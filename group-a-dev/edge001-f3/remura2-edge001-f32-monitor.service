@@ -1,0 +1,20 @@
+[Unit]
+Description=REMURA EDGE-001 F3.2 blind readiness monitor and manifest freeze
+After=remura2-edge001-paper.service network-online.target
+
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/srv/remura2/group-a-dev/edge001-f3
+ExecStart=/usr/bin/python3 -B /srv/remura2/group-a-dev/edge001-f3/edge001_f32_monitor.py
+UMask=0077
+TimeoutStartSec=180
+Nice=15
+CPUWeight=10
+MemoryMax=192M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/remura2/private/edge001-f32
