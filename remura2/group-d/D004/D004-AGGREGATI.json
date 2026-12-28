@@ -1,0 +1,151 @@
+{
+  "scope": "26 original RC3.5 Pine Logs WIRE envelopes, .161/.162/.163; read-only Oracle aggregate; flags provider-reported, no new parity test; no raw quotes, timestamps or event IDs",
+  "comparison": "absolute equality tolerance max(1e-6, max(abs(a),abs(b))*1e-6); sign strict; pairs conditional on science_eligible and presence; not independent observations or ground truth",
+  "campaigns": [
+    {
+      "campaign": "161",
+      "cohort": {
+        "OANDA:XAGUSD": 6
+      },
+      "counts": {
+        "cvd_complete": 1,
+        "cvd_continuous": 0,
+        "cvd_day_valid": 0,
+        "cvd_eligible": 0,
+        "cvd_trusted_present": 0,
+        "delta_fp_equal": 0,
+        "delta_fp_pairs": 1,
+        "delta_fp_sign_equal": 1,
+        "delta_valid": 1,
+        "footprint_available": 6,
+        "footprint_rows_consistent": 6,
+        "footprint_totals_consistent": 6,
+        "fp_chart_volume_equal": 2,
+        "fp_chart_volume_pairs": 6,
+        "fp_rows_sent": 3237,
+        "fp_rows_total": 3237,
+        "lookback_ready": 0,
+        "m1_ok": 6,
+        "ohlc_match": 1,
+        "packets": 6,
+        "science_eligible": 1,
+        "volume_match": 1
+      },
+      "footprint_status": {
+        "COMPLETE_ARRAY": 6
+      },
+      "sha256": "4d7be6448d73b81286c277f0760b445e51505135ff55da69a93e42960f192ae3",
+      "volume_type": {
+        "tick": 6
+      }
+    },
+    {
+      "campaign": "162",
+      "cohort": {
+        "OANDA:XAUUSD": 9
+      },
+      "counts": {
+        "cvd_complete": 8,
+        "cvd_continuous": 7,
+        "cvd_day_valid": 0,
+        "cvd_eligible": 4,
+        "cvd_trusted_present": 7,
+        "delta_cvd_equal": 7,
+        "delta_cvd_pairs": 7,
+        "delta_cvd_sign_equal": 7,
+        "delta_fp_equal": 0,
+        "delta_fp_pairs": 8,
+        "delta_fp_sign_equal": 6,
+        "delta_valid": 9,
+        "footprint_available": 9,
+        "footprint_rows_consistent": 9,
+        "footprint_totals_consistent": 9,
+        "fp_chart_volume_equal": 7,
+        "fp_chart_volume_pairs": 9,
+        "fp_rows_sent": 2115,
+        "fp_rows_total": 2115,
+        "lookback_ready": 4,
+        "m1_ok": 9,
+        "ohlc_match": 9,
+        "packets": 9,
+        "science_eligible": 8,
+        "volume_match": 8
+      },
+      "footprint_status": {
+        "COMPLETE_ARRAY": 9
+      },
+      "sha256": "6fb346ef97a04b29a70d62d126a9a0a6266ddba8246e3d7c1fa933ce10e2a297",
+      "volume_type": {
+        "tick": 9
+      }
+    },
+    {
+      "campaign": "163",
+      "cohort": {
+        "OANDA:XAGUSD": 11
+      },
+      "counts": {
+        "cvd_complete": 6,
+        "cvd_continuous": 3,
+        "cvd_day_valid": 0,
+        "cvd_eligible": 1,
+        "cvd_trusted_present": 3,
+        "delta_cvd_equal": 3,
+        "delta_cvd_pairs": 3,
+        "delta_cvd_sign_equal": 3,
+        "delta_fp_equal": 0,
+        "delta_fp_pairs": 6,
+        "delta_fp_sign_equal": 4,
+        "delta_valid": 6,
+        "footprint_available": 11,
+        "footprint_rows_consistent": 11,
+        "footprint_totals_consistent": 11,
+        "fp_chart_volume_equal": 7,
+        "fp_chart_volume_pairs": 11,
+        "fp_rows_sent": 5251,
+        "fp_rows_total": 5361,
+        "lookback_ready": 1,
+        "m1_ok": 11,
+        "ohlc_match": 6,
+        "packets": 11,
+        "science_eligible": 6,
+        "volume_match": 6
+      },
+      "footprint_status": {
+        "COMPLETE_ARRAY": 10,
+        "PARTIAL_SIZE_LIMIT": 1
+      },
+      "sha256": "df53f5fadcf23cb769ab1c8dd3c8ff27867a90e43583be07860aa95ca515c3e8",
+      "volume_type": {
+        "tick": 11
+      }
+    }
+  ],
+  "totals": {
+    "cvd_complete": 15,
+    "cvd_continuous": 10,
+    "cvd_day_valid": 0,
+    "cvd_eligible": 5,
+    "cvd_trusted_present": 10,
+    "delta_fp_equal": 0,
+    "delta_fp_pairs": 15,
+    "delta_fp_sign_equal": 11,
+    "delta_valid": 16,
+    "footprint_available": 26,
+    "footprint_rows_consistent": 26,
+    "footprint_totals_consistent": 26,
+    "fp_chart_volume_equal": 16,
+    "fp_chart_volume_pairs": 26,
+    "fp_rows_sent": 10603,
+    "fp_rows_total": 10713,
+    "lookback_ready": 5,
+    "m1_ok": 26,
+    "ohlc_match": 16,
+    "packets": 26,
+    "science_eligible": 15,
+    "volume_match": 15,
+    "delta_cvd_equal": 10,
+    "delta_cvd_pairs": 10,
+    "delta_cvd_sign_equal": 10
+  }
+}
