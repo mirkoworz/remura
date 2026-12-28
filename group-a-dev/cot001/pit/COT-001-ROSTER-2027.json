@@ -1,0 +1,1067 @@
+{
+  "calendar_observed_at": "2026-12-28T17:35:48.079985+00:00",
+  "calendar_sha256": "4dc71e1db2a9ddcdd1f090aae4fb8f22176d6a1c2500be213f93220a90c59089",
+  "schema": "COT-001-frozen-roster-v1",
+  "slots": [
+    {
+      "decision_utc": "2027-01-07T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "feasibility",
+      "previous_report_date": null,
+      "release_date": "2027-01-06",
+      "report_date": "2027-01-04",
+      "scheduled_utc": "2027-01-06T20:30:00+00:00",
+      "status": "calendar_hold_previous_or_gap"
+    },
+    {
+      "decision_utc": "2027-01-11T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "feasibility",
+      "previous_report_date": "2027-01-04",
+      "release_date": "2027-01-08",
+      "report_date": "2027-01-06",
+      "scheduled_utc": "2027-01-08T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-01-14T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "feasibility",
+      "previous_report_date": "2027-01-06",
+      "release_date": "2027-01-13",
+      "report_date": "2027-01-11",
+      "scheduled_utc": "2027-01-13T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-01-18T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "feasibility",
+      "previous_report_date": "2027-01-11",
+      "release_date": "2027-01-15",
+      "report_date": "2027-01-13",
+      "scheduled_utc": "2027-01-15T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-01-21T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "feasibility",
+      "previous_report_date": "2027-01-13",
+      "release_date": "2027-01-20",
+      "report_date": "2027-01-18",
+      "scheduled_utc": "2027-01-20T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-01-25T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "feasibility",
+      "previous_report_date": "2027-01-18",
+      "release_date": "2027-01-22",
+      "report_date": "2027-01-20",
+      "scheduled_utc": "2027-01-22T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-01-28T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "feasibility",
+      "previous_report_date": "2027-01-20",
+      "release_date": "2027-01-27",
+      "report_date": "2027-01-25",
+      "scheduled_utc": "2027-01-27T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-02-01T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "feasibility",
+      "previous_report_date": "2027-01-25",
+      "release_date": "2027-01-29",
+      "report_date": "2027-01-27",
+      "scheduled_utc": "2027-01-29T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-02-04T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-01-27",
+      "release_date": "2027-02-03",
+      "report_date": "2027-02-01",
+      "scheduled_utc": "2027-02-03T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-02-08T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-02-01",
+      "release_date": "2027-02-05",
+      "report_date": "2027-02-03",
+      "scheduled_utc": "2027-02-05T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-02-11T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-02-03",
+      "release_date": "2027-02-10",
+      "report_date": "2027-02-08",
+      "scheduled_utc": "2027-02-10T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-02-15T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-02-08",
+      "release_date": "2027-02-12",
+      "report_date": "2027-02-10",
+      "scheduled_utc": "2027-02-12T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-02-18T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-02-10",
+      "release_date": "2027-02-17",
+      "report_date": "2027-02-15",
+      "scheduled_utc": "2027-02-17T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-02-22T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-02-15",
+      "release_date": "2027-02-19",
+      "report_date": "2027-02-17",
+      "scheduled_utc": "2027-02-19T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-02-25T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-02-17",
+      "release_date": "2027-02-24",
+      "report_date": "2027-02-22",
+      "scheduled_utc": "2027-02-24T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-03-01T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-02-22",
+      "release_date": "2027-02-26",
+      "report_date": "2027-02-24",
+      "scheduled_utc": "2027-02-26T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-03-04T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-02-24",
+      "release_date": "2027-03-03",
+      "report_date": "2027-03-01",
+      "scheduled_utc": "2027-03-03T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-03-08T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-03-01",
+      "release_date": "2027-03-05",
+      "report_date": "2027-03-03",
+      "scheduled_utc": "2027-03-05T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-03-11T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-03-03",
+      "release_date": "2027-03-10",
+      "report_date": "2027-03-08",
+      "scheduled_utc": "2027-03-10T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-03-15T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-03-08",
+      "release_date": "2027-03-12",
+      "report_date": "2027-03-10",
+      "scheduled_utc": "2027-03-12T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-03-18T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-03-10",
+      "release_date": "2027-03-17",
+      "report_date": "2027-03-15",
+      "scheduled_utc": "2027-03-17T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-03-22T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-03-15",
+      "release_date": "2027-03-19",
+      "report_date": "2027-03-17",
+      "scheduled_utc": "2027-03-19T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-03-25T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-03-17",
+      "release_date": "2027-03-24",
+      "report_date": "2027-03-22",
+      "scheduled_utc": "2027-03-24T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-03-29T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-03-22",
+      "release_date": "2027-03-26",
+      "report_date": "2027-03-24",
+      "scheduled_utc": "2027-03-26T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-04-01T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-03-24",
+      "release_date": "2027-03-31",
+      "report_date": "2027-03-29",
+      "scheduled_utc": "2027-03-31T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-04-05T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-03-29",
+      "release_date": "2027-04-02",
+      "report_date": "2027-03-31",
+      "scheduled_utc": "2027-04-02T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-04-08T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-03-31",
+      "release_date": "2027-04-07",
+      "report_date": "2027-04-05",
+      "scheduled_utc": "2027-04-07T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-04-12T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-04-05",
+      "release_date": "2027-04-09",
+      "report_date": "2027-04-07",
+      "scheduled_utc": "2027-04-09T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-04-15T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-04-07",
+      "release_date": "2027-04-14",
+      "report_date": "2027-04-12",
+      "scheduled_utc": "2027-04-14T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-04-19T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-04-12",
+      "release_date": "2027-04-16",
+      "report_date": "2027-04-14",
+      "scheduled_utc": "2027-04-16T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-04-22T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-04-14",
+      "release_date": "2027-04-21",
+      "report_date": "2027-04-19",
+      "scheduled_utc": "2027-04-21T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-04-26T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-04-19",
+      "release_date": "2027-04-23",
+      "report_date": "2027-04-21",
+      "scheduled_utc": "2027-04-23T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-04-29T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-04-21",
+      "release_date": "2027-04-28",
+      "report_date": "2027-04-26",
+      "scheduled_utc": "2027-04-28T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-05-03T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-04-26",
+      "release_date": "2027-04-30",
+      "report_date": "2027-04-28",
+      "scheduled_utc": "2027-04-30T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-05-06T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-04-28",
+      "release_date": "2027-05-05",
+      "report_date": "2027-05-03",
+      "scheduled_utc": "2027-05-05T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-05-10T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-05-03",
+      "release_date": "2027-05-07",
+      "report_date": "2027-05-05",
+      "scheduled_utc": "2027-05-07T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-05-13T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-05-05",
+      "release_date": "2027-05-12",
+      "report_date": "2027-05-10",
+      "scheduled_utc": "2027-05-12T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-05-17T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-05-10",
+      "release_date": "2027-05-14",
+      "report_date": "2027-05-12",
+      "scheduled_utc": "2027-05-14T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-05-20T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-05-12",
+      "release_date": "2027-05-19",
+      "report_date": "2027-05-17",
+      "scheduled_utc": "2027-05-19T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-05-24T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-05-17",
+      "release_date": "2027-05-21",
+      "report_date": "2027-05-19",
+      "scheduled_utc": "2027-05-21T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-05-27T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-05-19",
+      "release_date": "2027-05-26",
+      "report_date": "2027-05-24",
+      "scheduled_utc": "2027-05-26T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-05-31T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-05-24",
+      "release_date": "2027-05-28",
+      "report_date": "2027-05-26",
+      "scheduled_utc": "2027-05-28T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-06-03T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-05-26",
+      "release_date": "2027-06-02",
+      "report_date": "2027-05-31",
+      "scheduled_utc": "2027-06-02T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-06-07T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-05-31",
+      "release_date": "2027-06-04",
+      "report_date": "2027-06-02",
+      "scheduled_utc": "2027-06-04T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-06-10T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-06-02",
+      "release_date": "2027-06-09",
+      "report_date": "2027-06-07",
+      "scheduled_utc": "2027-06-09T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-06-14T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-06-07",
+      "release_date": "2027-06-11",
+      "report_date": "2027-06-09",
+      "scheduled_utc": "2027-06-11T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-06-17T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-06-09",
+      "release_date": "2027-06-16",
+      "report_date": "2027-06-14",
+      "scheduled_utc": "2027-06-16T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-06-22T07:00:00+00:00",
+      "mapping_basis": "unmapped_holiday",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-06-14",
+      "release_date": "2027-06-21",
+      "report_date": null,
+      "scheduled_utc": "2027-06-21T19:30:00+00:00",
+      "status": "calendar_hold_mapping"
+    },
+    {
+      "decision_utc": "2027-06-24T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": null,
+      "release_date": "2027-06-23",
+      "report_date": "2027-06-21",
+      "scheduled_utc": "2027-06-23T19:30:00+00:00",
+      "status": "calendar_hold_previous_or_gap"
+    },
+    {
+      "decision_utc": "2027-06-28T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-06-21",
+      "release_date": "2027-06-25",
+      "report_date": "2027-06-23",
+      "scheduled_utc": "2027-06-25T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-07-01T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-06-23",
+      "release_date": "2027-06-30",
+      "report_date": "2027-06-28",
+      "scheduled_utc": "2027-06-30T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-07-05T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-06-28",
+      "release_date": "2027-07-02",
+      "report_date": "2027-06-30",
+      "scheduled_utc": "2027-07-02T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-07-08T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-06-30",
+      "release_date": "2027-07-07",
+      "report_date": "2027-07-05",
+      "scheduled_utc": "2027-07-07T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-07-12T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-07-05",
+      "release_date": "2027-07-09",
+      "report_date": "2027-07-07",
+      "scheduled_utc": "2027-07-09T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-07-15T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-07-07",
+      "release_date": "2027-07-14",
+      "report_date": "2027-07-12",
+      "scheduled_utc": "2027-07-14T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-07-19T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-07-12",
+      "release_date": "2027-07-16",
+      "report_date": "2027-07-14",
+      "scheduled_utc": "2027-07-16T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-07-22T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-07-14",
+      "release_date": "2027-07-21",
+      "report_date": "2027-07-19",
+      "scheduled_utc": "2027-07-21T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-07-26T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-07-19",
+      "release_date": "2027-07-23",
+      "report_date": "2027-07-21",
+      "scheduled_utc": "2027-07-23T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-07-29T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-07-21",
+      "release_date": "2027-07-28",
+      "report_date": "2027-07-26",
+      "scheduled_utc": "2027-07-28T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-08-02T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-07-26",
+      "release_date": "2027-07-30",
+      "report_date": "2027-07-28",
+      "scheduled_utc": "2027-07-30T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-08-05T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-07-28",
+      "release_date": "2027-08-04",
+      "report_date": "2027-08-02",
+      "scheduled_utc": "2027-08-04T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-08-09T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-08-02",
+      "release_date": "2027-08-06",
+      "report_date": "2027-08-04",
+      "scheduled_utc": "2027-08-06T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-08-12T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-08-04",
+      "release_date": "2027-08-11",
+      "report_date": "2027-08-09",
+      "scheduled_utc": "2027-08-11T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-08-16T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-08-09",
+      "release_date": "2027-08-13",
+      "report_date": "2027-08-11",
+      "scheduled_utc": "2027-08-13T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-08-19T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-08-11",
+      "release_date": "2027-08-18",
+      "report_date": "2027-08-16",
+      "scheduled_utc": "2027-08-18T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-08-23T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-08-16",
+      "release_date": "2027-08-20",
+      "report_date": "2027-08-18",
+      "scheduled_utc": "2027-08-20T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-08-26T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-08-18",
+      "release_date": "2027-08-25",
+      "report_date": "2027-08-23",
+      "scheduled_utc": "2027-08-25T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-08-30T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-08-23",
+      "release_date": "2027-08-27",
+      "report_date": "2027-08-25",
+      "scheduled_utc": "2027-08-27T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-09-02T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-08-25",
+      "release_date": "2027-09-01",
+      "report_date": "2027-08-30",
+      "scheduled_utc": "2027-09-01T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-09-06T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-08-30",
+      "release_date": "2027-09-03",
+      "report_date": "2027-09-01",
+      "scheduled_utc": "2027-09-03T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-09-09T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-09-01",
+      "release_date": "2027-09-08",
+      "report_date": "2027-09-06",
+      "scheduled_utc": "2027-09-08T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-09-13T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-09-06",
+      "release_date": "2027-09-10",
+      "report_date": "2027-09-08",
+      "scheduled_utc": "2027-09-10T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-09-16T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-09-08",
+      "release_date": "2027-09-15",
+      "report_date": "2027-09-13",
+      "scheduled_utc": "2027-09-15T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-09-20T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-09-13",
+      "release_date": "2027-09-17",
+      "report_date": "2027-09-15",
+      "scheduled_utc": "2027-09-17T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-09-23T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-09-15",
+      "release_date": "2027-09-22",
+      "report_date": "2027-09-20",
+      "scheduled_utc": "2027-09-22T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-09-27T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-09-20",
+      "release_date": "2027-09-24",
+      "report_date": "2027-09-22",
+      "scheduled_utc": "2027-09-24T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-09-30T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-09-22",
+      "release_date": "2027-09-29",
+      "report_date": "2027-09-27",
+      "scheduled_utc": "2027-09-29T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-10-04T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-09-27",
+      "release_date": "2027-10-01",
+      "report_date": "2027-09-29",
+      "scheduled_utc": "2027-10-01T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-10-07T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-09-29",
+      "release_date": "2027-10-06",
+      "report_date": "2027-10-04",
+      "scheduled_utc": "2027-10-06T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-10-11T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-10-04",
+      "release_date": "2027-10-08",
+      "report_date": "2027-10-06",
+      "scheduled_utc": "2027-10-08T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-10-14T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-10-06",
+      "release_date": "2027-10-13",
+      "report_date": "2027-10-11",
+      "scheduled_utc": "2027-10-13T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-10-18T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-10-11",
+      "release_date": "2027-10-15",
+      "report_date": "2027-10-13",
+      "scheduled_utc": "2027-10-15T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-10-21T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-10-13",
+      "release_date": "2027-10-20",
+      "report_date": "2027-10-18",
+      "scheduled_utc": "2027-10-20T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-10-25T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-10-18",
+      "release_date": "2027-10-22",
+      "report_date": "2027-10-20",
+      "scheduled_utc": "2027-10-22T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-10-28T07:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-10-20",
+      "release_date": "2027-10-27",
+      "report_date": "2027-10-25",
+      "scheduled_utc": "2027-10-27T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-11-01T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-10-25",
+      "release_date": "2027-10-29",
+      "report_date": "2027-10-27",
+      "scheduled_utc": "2027-10-29T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-11-04T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-10-27",
+      "release_date": "2027-11-03",
+      "report_date": "2027-11-01",
+      "scheduled_utc": "2027-11-03T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-11-08T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-11-01",
+      "release_date": "2027-11-05",
+      "report_date": "2027-11-03",
+      "scheduled_utc": "2027-11-05T19:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-11-11T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-11-03",
+      "release_date": "2027-11-10",
+      "report_date": "2027-11-08",
+      "scheduled_utc": "2027-11-10T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-11-16T08:00:00+00:00",
+      "mapping_basis": "unmapped_holiday",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-11-08",
+      "release_date": "2027-11-15",
+      "report_date": null,
+      "scheduled_utc": "2027-11-15T20:30:00+00:00",
+      "status": "calendar_hold_mapping"
+    },
+    {
+      "decision_utc": "2027-11-18T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": null,
+      "release_date": "2027-11-17",
+      "report_date": "2027-11-15",
+      "scheduled_utc": "2027-11-17T20:30:00+00:00",
+      "status": "calendar_hold_previous_or_gap"
+    },
+    {
+      "decision_utc": "2027-11-22T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-11-15",
+      "release_date": "2027-11-19",
+      "report_date": "2027-11-17",
+      "scheduled_utc": "2027-11-19T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-11-25T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-11-17",
+      "release_date": "2027-11-24",
+      "report_date": "2027-11-22",
+      "scheduled_utc": "2027-11-24T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-11-30T08:00:00+00:00",
+      "mapping_basis": "unmapped_holiday",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-11-22",
+      "release_date": "2027-11-29",
+      "report_date": null,
+      "scheduled_utc": "2027-11-29T20:30:00+00:00",
+      "status": "calendar_hold_mapping"
+    },
+    {
+      "decision_utc": "2027-12-02T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": null,
+      "release_date": "2027-12-01",
+      "report_date": "2027-11-29",
+      "scheduled_utc": "2027-12-01T20:30:00+00:00",
+      "status": "calendar_hold_previous_or_gap"
+    },
+    {
+      "decision_utc": "2027-12-06T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-11-29",
+      "release_date": "2027-12-03",
+      "report_date": "2027-12-01",
+      "scheduled_utc": "2027-12-03T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-12-09T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-12-01",
+      "release_date": "2027-12-08",
+      "report_date": "2027-12-06",
+      "scheduled_utc": "2027-12-08T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-12-13T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-12-06",
+      "release_date": "2027-12-10",
+      "report_date": "2027-12-08",
+      "scheduled_utc": "2027-12-10T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-12-16T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-12-08",
+      "release_date": "2027-12-15",
+      "report_date": "2027-12-13",
+      "scheduled_utc": "2027-12-15T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-12-20T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-12-13",
+      "release_date": "2027-12-17",
+      "report_date": "2027-12-15",
+      "scheduled_utc": "2027-12-17T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-12-23T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-12-15",
+      "release_date": "2027-12-22",
+      "report_date": "2027-12-20",
+      "scheduled_utc": "2027-12-22T20:30:00+00:00",
+      "status": "planned"
+    },
+    {
+      "decision_utc": "2027-12-28T08:00:00+00:00",
+      "mapping_basis": "unmapped_holiday",
+      "phase": "confirmatory",
+      "previous_report_date": "2027-12-20",
+      "release_date": "2027-12-27",
+      "report_date": null,
+      "scheduled_utc": "2027-12-27T20:30:00+00:00",
+      "status": "calendar_hold_mapping"
+    },
+    {
+      "decision_utc": "2027-12-30T08:00:00+00:00",
+      "mapping_basis": "ordinary_nominal",
+      "phase": "confirmatory",
+      "previous_report_date": null,
+      "release_date": "2027-12-29",
+      "report_date": "2027-12-27",
+      "scheduled_utc": "2027-12-29T20:30:00+00:00",
+      "status": "calendar_hold_previous_or_gap"
+    }
+  ],
+  "summary": {
+    "actual_publication_attested": false,
+    "calendar_sha256": "4dc71e1db2a9ddcdd1f090aae4fb8f22176d6a1c2500be213f93220a90c59089",
+    "confirmatory_planned": 87,
+    "feasibility_planned": 7,
+    "historical_availability_reconstructed": false,
+    "observed_at": "2026-12-28T17:35:48.079985+00:00",
+    "planned_by_month": {
+      "2027-01": 7,
+      "2027-02": 8,
+      "2027-03": 9,
+      "2027-04": 9,
+      "2027-05": 8,
+      "2027-06": 7,
+      "2027-07": 9,
+      "2027-08": 8,
+      "2027-09": 9,
+      "2027-10": 9,
+      "2027-11": 5,
+      "2027-12": 6
+    },
+    "roster_slots": 103,
+    "roster_status": {
+      "calendar_hold_mapping": 4,
+      "calendar_hold_previous_or_gap": 5,
+      "planned": 94
+    },
+    "scheduled_dates": 110,
+    "scope_end": "2027-12-31"
+  }
+}
