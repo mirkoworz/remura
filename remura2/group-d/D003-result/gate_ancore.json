@@ -1,0 +1,25 @@
+{
+  "gate": "SUPERATO_LIMITATO",
+  "ancore": "CONCORDE",
+  "numerico": "ACCETTATA",
+  "dettaglio_ancore": {
+    "D": {
+      "reset_ombra": 74,
+      "reset_riferimento": 74,
+      "campioni_attesi": 74,
+      "campioni_ombra": 74,
+      "campioni_mancanti_ms": [],
+      "campioni_estranei_ms": []
+    },
+    "W": {
+      "reset_ombra": 15,
+      "reset_riferimento": 15,
+      "campioni_attesi": 15,
+      "campioni_ombra": 15,
+      "campioni_mancanti_ms": [],
+      "campioni_estranei_ms": []
+    }
+  },
+  "motivi_numerici": [],
+  "limite": "Test di ancore e calcolo sullo storico osservato, stesso feed; non certifica continuita del feed, redditivita o RC3.6."
+}
