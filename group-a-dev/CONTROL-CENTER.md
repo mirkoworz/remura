@@ -1,3 +1,9 @@
+# REMURA Control Center — Gruppo A → D — D.006E review A.2
+29 dicembre 2026, 16:03 CET — PASS condizionato R1–R4 synthetic; GO D.006F solo laboratorio offline; HOLD reale/shadow reale/freeze/esiti/produzione.
+- Bundle D006E SHA655b41d6fbc079240e7d92003929b451e0496d08e40b57062e8972b7f48d2fea 7/7 integrità; D006D pin invariati, 24/24 log D letto, nessuna suite conclusa ripetuta. Quattro nuove evidenze: A2-1 alias close M5 2ms stessa route; A2-2 roster omission dichiarato completo (trust boundary); A2-3 source/receipt prima calibrazione ancora positivo; A2-4 watermark nuovo dopo estensione trace (necessario stop fisso). Non 4 regressioni originarie: A2-2/A2-4 sono confini noti.
+- A.1 invariato (matched 1:1, ATR causale, costi, 100% completezza per claim pieno, 60/1/20 + warmup, nuova inferenza); nessuna soglia/risultato economico. D006F Alto: canonical raw close/roster freeze, clock per dominio e copertura quote, cap/stop, reader+readback indipendenti fixture-only. B Medio documenti metadata, Alto strutturale; shadow reale richiede ulteriore gate esplicito.
+- Handoff A→D /srv/remura2/HANDOFF-A-D-006E-REVIEW-20261229.md SHA256 8afb12ae189b8e0e9c983f1ecc619b8a62030fc49812b0a1711e2e1e05c39fe2. Nessuna modifica EDGE-001/COT-001/produzione, QA Jan4 intatta, nessun prezzo/outcome/provider call o costo nuovo.
+ 
 # REMURA Control Center — Gruppo A → D — D.006D review A.1
 29 dicembre 2026, 13:37 CET — MODIFICA PRIMA ESITI; HOLD freeze/economia/reale. Accettata limitatamente proxy candidata BATCH_LAST_V1, D006B invariato.
 - Letti A/B/C/D e codice bundle SHA38e468d7fca98b2cd59f9f7dfc574465034208dde16086f5c24270019d2cb1dd, 7/7 integrità; FASE011 audit1 protocol hash esatto. 45/45 D riportati, non ripetuti. Quattro controesempi nuovi sintetici: riuso identità/autocoppie, Result senza entry/exit contato valido, salto wall/mono non rilevato, watermark solo observed postdeadline con source/receipt predeadline. No outcome/market data.
