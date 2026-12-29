@@ -1,0 +1,484 @@
+{
+ "avvertenza": "Emulatore Python locale, non TradingView. Le operazioni sono esatte, i tempi indicativi.",
+ "ambiente": "Python 3.13.18 x86_64",
+ "ciclo": [
+  {
+   "modalita": "QA",
+   "righe": 0,
+   "uscita_identica": true,
+   "operazioni_rc35": {
+    "str.length": 2
+   },
+   "operazioni_d005a": {
+    "str.length": 2
+   }
+  },
+  {
+   "modalita": "QA",
+   "righe": 1,
+   "uscita_identica": true,
+   "operazioni_rc35": {
+    "array.push": 3,
+    "str.length": 66,
+    "array.get": 14,
+    "str.tostring": 9,
+    "concatenazioni": 36,
+    "caratteri copiati": 939,
+    "caratteri trattenuti in array": 147,
+    "map.contains": 6,
+    "map.size": 6,
+    "map.put": 6,
+    "str.substring": 6,
+    "array.set": 6,
+    "array.join": 1
+   },
+   "operazioni_d005a": {
+    "array.push": 3,
+    "str.length": 34,
+    "array.get": 22,
+    "str.tostring": 17,
+    "concatenazioni": 52,
+    "caratteri copiati": 1397,
+    "caratteri trattenuti in array": 147,
+    "map.contains": 6,
+    "map.size": 6,
+    "map.put": 6,
+    "str.substring": 6,
+    "array.set": 6,
+    "array.join": 1
+   },
+   "tempo_emulatore": {
+    "ms_rc35": 0.027,
+    "ms_d005a": 0.034,
+    "rapporto_mediano": 1.256,
+    "quartili_rapporto": [
+     1.199,
+     1.299
+    ]
+   }
+  },
+  {
+   "modalita": "QA",
+   "righe": 128,
+   "uscita_identica": true,
+   "operazioni_rc35": {
+    "array.push": 384,
+    "str.length": 6802,
+    "array.get": 1653,
+    "str.tostring": 1152,
+    "concatenazioni": 4599,
+    "caratteri copiati": 109854,
+    "caratteri trattenuti in array": 18192,
+    "map.contains": 768,
+    "map.size": 629,
+    "map.put": 629,
+    "str.substring": 2323,
+    "array.set": 768,
+    "map.get": 139,
+    "array.join": 1
+   },
+   "operazioni_d005a": {
+    "array.push": 256,
+    "str.length": 3542,
+    "array.get": 1653,
+    "str.tostring": 1152,
+    "concatenazioni": 4599,
+    "caratteri copiati": 109854,
+    "caratteri trattenuti in array": 11450,
+    "map.contains": 768,
+    "map.size": 629,
+    "map.put": 629,
+    "str.substring": 2323,
+    "array.set": 768,
+    "map.get": 139,
+    "array.join": 1
+   },
+   "tempo_emulatore": {
+    "ms_rc35": 3.574,
+    "ms_d005a": 3.457,
+    "rapporto_mediano": 0.968,
+    "quartili_rapporto": [
+     0.944,
+     0.991
+    ]
+   }
+  },
+  {
+   "modalita": "QA",
+   "righe": 512,
+   "uscita_identica": true,
+   "operazioni_rc35": {
+    "array.push": 1536,
+    "str.length": 26382,
+    "array.get": 6510,
+    "str.tostring": 4608,
+    "concatenazioni": 18687,
+    "caratteri copiati": 439308,
+    "caratteri trattenuti in array": 72522,
+    "map.contains": 3072,
+    "map.size": 2414,
+    "map.put": 2414,
+    "str.substring": 9508,
+    "array.set": 3072,
+    "map.get": 658,
+    "array.join": 1
+   },
+   "operazioni_d005a": {
+    "array.push": 1024,
+    "str.length": 13754,
+    "array.get": 6510,
+    "str.tostring": 4608,
+    "concatenazioni": 18687,
+    "caratteri copiati": 439308,
+    "caratteri trattenuti in array": 45605,
+    "map.contains": 3072,
+    "map.size": 2414,
+    "map.put": 2414,
+    "str.substring": 9508,
+    "array.set": 3072,
+    "map.get": 658,
+    "array.join": 1
+   },
+   "tempo_emulatore": {
+    "ms_rc35": 15.245,
+    "ms_d005a": 14.472,
+    "rapporto_mediano": 0.954,
+    "quartili_rapporto": [
+     0.929,
+     0.974
+    ]
+   }
+  },
+  {
+   "modalita": "QA",
+   "righe": 1024,
+   "uscita_identica": true,
+   "operazioni_rc35": {
+    "array.push": 2055,
+    "str.length": 38356,
+    "array.get": 9605,
+    "str.tostring": 6858,
+    "concatenazioni": 28030,
+    "caratteri copiati": 653547,
+    "caratteri trattenuti in array": 95681,
+    "map.contains": 4572,
+    "map.size": 3509,
+    "map.put": 3509,
+    "str.substring": 14286,
+    "array.set": 4572,
+    "map.get": 1063,
+    "array.join": 1
+   },
+   "operazioni_d005a": {
+    "array.push": 1523,
+    "str.length": 19905,
+    "array.get": 9605,
+    "str.tostring": 6858,
+    "concatenazioni": 28030,
+    "caratteri copiati": 653547,
+    "caratteri trattenuti in array": 67714,
+    "map.contains": 4572,
+    "map.size": 3509,
+    "map.put": 3509,
+    "str.substring": 14286,
+    "array.set": 4572,
+    "map.get": 1063,
+    "array.join": 1
+   },
+   "tempo_emulatore": {
+    "ms_rc35": 31.258,
+    "ms_d005a": 29.875,
+    "rapporto_mediano": 0.951,
+    "quartili_rapporto": [
+     0.939,
+     0.971
+    ]
+   }
+  },
+  {
+   "modalita": "QA",
+   "righe": 2048,
+   "uscita_identica": true,
+   "operazioni_rc35": {
+    "array.push": 2055,
+    "str.length": 38356,
+    "array.get": 9605,
+    "str.tostring": 6858,
+    "concatenazioni": 28030,
+    "caratteri copiati": 653547,
+    "caratteri trattenuti in array": 95681,
+    "map.contains": 4572,
+    "map.size": 3509,
+    "map.put": 3509,
+    "str.substring": 14286,
+    "array.set": 4572,
+    "map.get": 1063,
+    "array.join": 1
+   },
+   "operazioni_d005a": {
+    "array.push": 1523,
+    "str.length": 19905,
+    "array.get": 9605,
+    "str.tostring": 6858,
+    "concatenazioni": 28030,
+    "caratteri copiati": 653547,
+    "caratteri trattenuti in array": 67714,
+    "map.contains": 4572,
+    "map.size": 3509,
+    "map.put": 3509,
+    "str.substring": 14286,
+    "array.set": 4572,
+    "map.get": 1063,
+    "array.join": 1
+   },
+   "tempo_emulatore": {
+    "ms_rc35": 21.654,
+    "ms_d005a": 20.832,
+    "rapporto_mediano": 0.962,
+    "quartili_rapporto": [
+     0.955,
+     0.968
+    ]
+   }
+  },
+  {
+   "modalita": "webhook simulato",
+   "righe": 0,
+   "uscita_identica": true,
+   "operazioni_rc35": {
+    "str.length": 2
+   },
+   "operazioni_d005a": {
+    "str.length": 2
+   }
+  },
+  {
+   "modalita": "webhook simulato",
+   "righe": 1,
+   "uscita_identica": true,
+   "operazioni_rc35": {
+    "array.push": 2,
+    "str.length": 66,
+    "array.get": 14,
+    "str.tostring": 9,
+    "concatenazioni": 36,
+    "caratteri copiati": 939,
+    "caratteri trattenuti in array": 96,
+    "map.contains": 6,
+    "map.size": 6,
+    "map.put": 6,
+    "str.substring": 6,
+    "array.set": 6,
+    "array.join": 1
+   },
+   "operazioni_d005a": {
+    "array.push": 2,
+    "str.length": 33,
+    "array.get": 22,
+    "str.tostring": 15,
+    "concatenazioni": 36,
+    "caratteri copiati": 939,
+    "caratteri trattenuti in array": 96,
+    "map.contains": 6,
+    "map.size": 6,
+    "map.put": 6,
+    "str.substring": 6,
+    "array.set": 6,
+    "array.join": 1
+   },
+   "tempo_emulatore": {
+    "ms_rc35": 0.027,
+    "ms_d005a": 0.033,
+    "rapporto_mediano": 1.23,
+    "quartili_rapporto": [
+     1.193,
+     1.261
+    ]
+   }
+  },
+  {
+   "modalita": "webhook simulato",
+   "righe": 128,
+   "uscita_identica": true,
+   "operazioni_rc35": {
+    "array.push": 256,
+    "str.length": 6802,
+    "array.get": 1653,
+    "str.tostring": 1152,
+    "concatenazioni": 4599,
+    "caratteri copiati": 109854,
+    "caratteri trattenuti in array": 11450,
+    "map.contains": 768,
+    "map.size": 629,
+    "map.put": 629,
+    "str.substring": 2323,
+    "array.set": 768,
+    "map.get": 139,
+    "array.join": 1
+   },
+   "operazioni_d005a": {
+    "array.push": 128,
+    "str.length": 3414,
+    "array.get": 1653,
+    "str.tostring": 896,
+    "concatenazioni": 2551,
+    "caratteri copiati": 46522,
+    "caratteri trattenuti in array": 4708,
+    "map.contains": 768,
+    "map.size": 629,
+    "map.put": 629,
+    "str.substring": 2323,
+    "array.set": 768,
+    "map.get": 139,
+    "array.join": 1
+   },
+   "tempo_emulatore": {
+    "ms_rc35": 3.472,
+    "ms_d005a": 3.219,
+    "rapporto_mediano": 0.928,
+    "quartili_rapporto": [
+     0.917,
+     0.938
+    ]
+   }
+  },
+  {
+   "modalita": "webhook simulato",
+   "righe": 512,
+   "uscita_identica": true,
+   "operazioni_rc35": {
+    "array.push": 1024,
+    "str.length": 26382,
+    "array.get": 6510,
+    "str.tostring": 4608,
+    "concatenazioni": 18687,
+    "caratteri copiati": 439308,
+    "caratteri trattenuti in array": 45605,
+    "map.contains": 3072,
+    "map.size": 2414,
+    "map.put": 2414,
+    "str.substring": 9508,
+    "array.set": 3072,
+    "map.get": 658,
+    "array.join": 1
+   },
+   "operazioni_d005a": {
+    "array.push": 512,
+    "str.length": 13242,
+    "array.get": 6510,
+    "str.tostring": 3584,
+    "concatenazioni": 10495,
+    "caratteri copiati": 186312,
+    "caratteri trattenuti in array": 18688,
+    "map.contains": 3072,
+    "map.size": 2414,
+    "map.put": 2414,
+    "str.substring": 9508,
+    "array.set": 3072,
+    "map.get": 658,
+    "array.join": 1
+   },
+   "tempo_emulatore": {
+    "ms_rc35": 14.379,
+    "ms_d005a": 13.383,
+    "rapporto_mediano": 0.933,
+    "quartili_rapporto": [
+     0.926,
+     0.939
+    ]
+   }
+  },
+  {
+   "modalita": "webhook simulato",
+   "righe": 1024,
+   "uscita_identica": true,
+   "operazioni_rc35": {
+    "array.push": 1293,
+    "str.length": 38356,
+    "array.get": 9605,
+    "str.tostring": 6858,
+    "concatenazioni": 28030,
+    "caratteri copiati": 653547,
+    "caratteri trattenuti in array": 55630,
+    "map.contains": 4572,
+    "map.size": 3509,
+    "map.put": 3509,
+    "str.substring": 14286,
+    "array.set": 4572,
+    "map.get": 1063,
+    "array.join": 1
+   },
+   "operazioni_d005a": {
+    "array.push": 761,
+    "str.length": 19372,
+    "array.get": 9605,
+    "str.tostring": 5334,
+    "concatenazioni": 15838,
+    "caratteri copiati": 277149,
+    "caratteri trattenuti in array": 27663,
+    "map.contains": 4572,
+    "map.size": 3509,
+    "map.put": 3509,
+    "str.substring": 14286,
+    "array.set": 4572,
+    "map.get": 1063,
+    "array.join": 1
+   },
+   "tempo_emulatore": {
+    "ms_rc35": 21.567,
+    "ms_d005a": 19.884,
+    "rapporto_mediano": 0.924,
+    "quartili_rapporto": [
+     0.911,
+     0.939
+    ]
+   }
+  },
+  {
+   "modalita": "webhook simulato",
+   "righe": 2048,
+   "uscita_identica": true,
+   "operazioni_rc35": {
+    "array.push": 1293,
+    "str.length": 38356,
+    "array.get": 9605,
+    "str.tostring": 6858,
+    "concatenazioni": 28030,
+    "caratteri copiati": 653547,
+    "caratteri trattenuti in array": 55630,
+    "map.contains": 4572,
+    "map.size": 3509,
+    "map.put": 3509,
+    "str.substring": 14286,
+    "array.set": 4572,
+    "map.get": 1063,
+    "array.join": 1
+   },
+   "operazioni_d005a": {
+    "array.push": 761,
+    "str.length": 19372,
+    "array.get": 9605,
+    "str.tostring": 5334,
+    "concatenazioni": 15838,
+    "caratteri copiati": 277149,
+    "caratteri trattenuti in array": 27663,
+    "map.contains": 4572,
+    "map.size": 3509,
+    "map.put": 3509,
+    "str.substring": 14286,
+    "array.set": 4572,
+    "map.get": 1063,
+    "array.join": 1
+   },
+   "tempo_emulatore": {
+    "ms_rc35": 33.249,
+    "ms_d005a": 29.941,
+    "rapporto_mediano": 0.904,
+    "quartili_rapporto": [
+     0.899,
+     0.912
+    ]
+   }
+  }
+ ]
+}

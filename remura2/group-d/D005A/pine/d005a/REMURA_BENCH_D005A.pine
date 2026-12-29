@@ -1,0 +1,280 @@
+//@version=6
+// REMURA BENCH D005A — generato da costruisci.py, non modificare a mano.
+// Confronta il ciclo di serializzazione della RC3.5 con quello del candidato, sulle stesse righe INVENTATE.
+// Nessuna request, alert, webhook, ordine o dato di mercato. Gira sulle prime barre di un grafico qualsiasi.
+// Uso: Editor Pine, Profiler attivo. Tempo = riga serOriginale contro riga serCandidata, sommando i due rami.
+indicator("REMURA BENCH D005A | serializzazione", overlay=false)
+int rowsN = input.int(512, "Righe footprint", options=[0, 1, 128, 512, 1024, 2048])
+int budget = input.int(28500, "Caratteri disponibili", minval=0, maxval=36000)
+bool refRows = input.bool(false, "Costruisci anche le righe REF (come QA LOG)")
+int reps = input.int(100, "Ripetizioni (barre)", minval=2, maxval=1000)
+int run = input.int(1, "Numero della prova (cambiarlo per ripetere)", minval=1, maxval=100)
+
+tvNum(float x) =>
+    na(x) ? "null" : str.tostring(x, "0.################")
+
+tvInt(int x) =>
+    na(x) ? "null" : str.tostring(x, "0")
+
+tvCodecDigit(int n) =>
+    string alphabet = "0123456789abcdefghijklmnopqrstuvwxyz"
+    str.substring(alphabet, n, n + 1)
+tvCodecB36(int n) =>
+    n < 36 ? tvCodecDigit(n) : n < 1296 ? tvCodecDigit(int(math.floor(n / 36))) + tvCodecDigit(n % 36) : tvCodecDigit(int(math.floor(n / 1296))) + tvCodecDigit(int(math.floor(n / 36)) % 36) + tvCodecDigit(n % 36)
+
+var array<float> bA = array.new_float()
+var array<float> bB = array.new_float()
+var array<float> bC = array.new_float()
+var array<float> bD = array.new_float()
+var array<float> bE = array.new_float()
+var array<float> bF = array.new_float()
+var array<bool> bBI = array.new_bool()
+var array<bool> bSI = array.new_bool()
+if barstate.isfirst and rowsN > 0
+    int seed = 20261228
+    for i = 0 to rowsN - 1
+        seed := (seed * 48271) % 2147483647
+        int buy = seed % 9000
+        seed := (seed * 48271) % 2147483647
+        int sell = seed % 9000
+        seed := (seed * 48271) % 2147483647
+        array.push(bA, (300000 + i) / 100.0)
+        array.push(bB, (300001 + i) / 100.0)
+        array.push(bC, buy / 100.0)
+        array.push(bD, sell / 100.0)
+        array.push(bE, (buy - sell) / 100.0)
+        array.push(bF, (buy + sell) / 100.0)
+        array.push(bBI, seed % 10 == 0)
+        array.push(bSI, seed % 10 == 1)
+
+// === CICLO RC3.5 ===
+tvCodecSamePrefixOld(string a, string b, int n) =>
+    str.length(a) >= n and str.length(b) >= n and str.substring(a, 0, n) == str.substring(b, 0, n)
+tvCodecPrefixOld(string a, string b) =>
+    tvCodecSamePrefixOld(a,b,16) ? 16 : tvCodecSamePrefixOld(a,b,12) ? 12 : tvCodecSamePrefixOld(a,b,8) ? 8 : tvCodecSamePrefixOld(a,b,6) ? 6 : tvCodecSamePrefixOld(a,b,4) ? 4 : 0
+tvCodecCellOld(string token, int col, map<string,int> dict, array<string> previous) =>
+    string cell = ""
+    if map.contains(dict,token)
+        cell := tvCodecB36(map.get(dict,token))
+    else
+        map.put(dict,token,map.size(dict))
+        int n = tvCodecPrefixOld(token,array.get(previous,col))
+        string suffix = n == str.length(token) ? "" : str.substring(token,n,str.length(token))
+        cell := n > 0 ? "~" + tvCodecB36(n) + ":" + suffix : "!" + token
+    array.set(previous,col,token)
+    cell
+serOriginale(int fpCount, int limit, bool wantRefs) =>
+    int fpSentCount = 0
+    int tvLegacyN = 0
+    int tvStreamN = 0
+    int tvLegacyUsed = 2
+    string tvStreamHead = "{\"encoding\":\"stream-dict-prefix-v1\",\"rows\":\""
+    string tvStreamTail = "\"}"
+    int tvStreamUsed = str.length(tvStreamHead) + str.length(tvStreamTail)
+    string tvSelected = "none"
+    array<string> tvSourceRows = array.new_string()
+    string fpRowsJson = "null"
+    if fpCount > 0
+        bool legacyOpen = tvLegacyUsed <= limit
+        bool streamOpen = tvStreamUsed <= limit
+        array<string> legacyRows = array.new_string()
+        array<string> streamRows = array.new_string()
+        map<string,int> dict = map.new<string,int>()
+        array<string> previous = array.new_string(6,"")
+        int maxRows = math.min(fpCount,2048)
+        for i = 0 to maxRows - 1
+            if not legacyOpen and not streamOpen
+                break
+            string a = tvNum(array.get(bA,i))
+            string b = tvNum(array.get(bB,i))
+            string c = tvNum(array.get(bC,i))
+            string d = tvNum(array.get(bD,i))
+            string e = tvNum(array.get(bE,i))
+            string f = tvNum(array.get(bF,i))
+            bool bi = array.get(bBI,i)
+            bool si = array.get(bSI,i)
+            string raw = "[" + a + "," + b + "," + c + "," + d + "," + e + "," + f + "," + str.tostring(bi) + "," + str.tostring(si) + "]"
+            // Capture accepted prefix plus the first rejected row when it is observed.
+            if wantRefs
+                array.push(tvSourceRows,raw)
+            // Both encodings share the receiver's lexical-token bound; never skip rows.
+            bool tokenBound = str.length(a) > 0 and str.length(a) <= 64 and str.length(b) > 0 and str.length(b) <= 64 and str.length(c) > 0 and str.length(c) <= 64 and str.length(d) > 0 and str.length(d) <= 64 and str.length(e) > 0 and str.length(e) <= 64 and str.length(f) > 0 and str.length(f) <= 64
+            if not tokenBound
+                break
+            if legacyOpen
+                int oldAdded = str.length(raw) + (tvLegacyN == 0 ? 0 : 1)
+                if tvLegacyUsed + oldAdded <= limit
+                    array.push(legacyRows,raw)
+                    tvLegacyUsed += oldAdded
+                    tvLegacyN += 1
+                else
+                    legacyOpen := false
+            if streamOpen
+                string ca = tvCodecCellOld(a,0,dict,previous)
+                string cb = tvCodecCellOld(b,1,dict,previous)
+                string cc = tvCodecCellOld(c,2,dict,previous)
+                string cd = tvCodecCellOld(d,3,dict,previous)
+                string ce = tvCodecCellOld(e,4,dict,previous)
+                string cf = tvCodecCellOld(f,5,dict,previous)
+                string coded = ca + "," + cb + "," + cc + "," + cd + "," + ce + "," + cf + "," + tvInt((bi ? 1 : 0)+(si ? 2 : 0))
+                int added = str.length(coded) + (tvStreamN == 0 ? 0 : 1)
+                if tvStreamUsed + added <= limit
+                    array.push(streamRows,coded)
+                    tvStreamUsed += added
+                    tvStreamN += 1
+                else
+                    streamOpen := false
+        bool preferStream = tvStreamN > tvLegacyN or (tvStreamN > 0 and tvStreamN == tvLegacyN and tvStreamUsed < tvLegacyUsed)
+        if preferStream
+            fpRowsJson := tvStreamHead + array.join(streamRows,";") + tvStreamTail
+            fpSentCount := tvStreamN
+            tvSelected := "stream-dict-prefix-v1"
+        else if tvLegacyN > 0
+            fpRowsJson := "[" + array.join(legacyRows,",") + "]"
+            fpSentCount := tvLegacyN
+            tvSelected := "legacy"
+    [tvLegacyN, tvLegacyUsed, tvStreamN, tvStreamUsed, fpSentCount, tvSelected, fpRowsJson, tvSourceRows]
+
+// === CICLO CANDIDATO ===
+tvCodecSamePrefixNew(string a, string b, int n) =>
+    str.substring(a, 0, n) == str.substring(b, 0, n)
+tvCodecPrefixNew(string a, string b) =>
+    // D005A: lunghezze lette una volta. Il chiamato non le controlla piu': qui m >= n viene sempre prima.
+    int m = math.min(str.length(a), str.length(b))
+    m >= 16 and tvCodecSamePrefixNew(a,b,16) ? 16 : m >= 12 and tvCodecSamePrefixNew(a,b,12) ? 12 : m >= 8 and tvCodecSamePrefixNew(a,b,8) ? 8 : m >= 6 and tvCodecSamePrefixNew(a,b,6) ? 6 : m >= 4 and tvCodecSamePrefixNew(a,b,4) ? 4 : 0
+tvCodecCellNew(string token, int col, map<string,int> dict, array<string> previous) =>
+    string cell = ""
+    if map.contains(dict,token)
+        cell := tvCodecB36(map.get(dict,token))
+    else
+        map.put(dict,token,map.size(dict))
+        int n = tvCodecPrefixNew(token,array.get(previous,col))
+        string suffix = n == str.length(token) ? "" : str.substring(token,n,str.length(token))
+        cell := n > 0 ? "~" + tvCodecB36(n) + ":" + suffix : "!" + token
+    array.set(previous,col,token)
+    cell
+serCandidata(int fpCount, int limit, bool wantRefs) =>
+    int fpSentCount = 0
+    int tvLegacyN = 0
+    int tvStreamN = 0
+    int tvLegacyUsed = 2
+    string tvStreamHead = "{\"encoding\":\"stream-dict-prefix-v1\",\"rows\":\""
+    string tvStreamTail = "\"}"
+    int tvStreamUsed = str.length(tvStreamHead) + str.length(tvStreamTail)
+    string tvSelected = "none"
+    array<string> tvSourceRows = array.new_string()
+    string fpRowsJson = "null"
+    if fpCount > 0
+        bool legacyOpen = tvLegacyUsed <= limit
+        bool streamOpen = tvStreamUsed <= limit
+        array<string> streamRows = array.new_string()
+        map<string,int> dict = map.new<string,int>()
+        array<string> previous = array.new_string(6,"")
+        int maxRows = math.min(fpCount,2048)
+        for i = 0 to maxRows - 1
+            if not legacyOpen and not streamOpen
+                break
+            string a = tvNum(array.get(bA,i))
+            string b = tvNum(array.get(bB,i))
+            string c = tvNum(array.get(bC,i))
+            string d = tvNum(array.get(bD,i))
+            string e = tvNum(array.get(bE,i))
+            string f = tvNum(array.get(bF,i))
+            bool bi = array.get(bBI,i)
+            bool si = array.get(bSI,i)
+            // D005A: il testo della riga serve solo alle righe REF; la codifica legacy ne usa la lunghezza.
+            string raw = wantRefs ? "[" + a + "," + b + "," + c + "," + d + "," + e + "," + f + "," + str.tostring(bi) + "," + str.tostring(si) + "]" : ""
+            // Capture accepted prefix plus the first rejected row when it is observed.
+            if wantRefs
+                array.push(tvSourceRows,raw)
+            // Both encodings share the receiver's lexical-token bound; never skip rows.
+            int lenA = str.length(a)
+            int lenB = str.length(b)
+            int lenC = str.length(c)
+            int lenD = str.length(d)
+            int lenE = str.length(e)
+            int lenF = str.length(f)
+            bool tokenBound = lenA > 0 and lenA <= 64 and lenB > 0 and lenB <= 64 and lenC > 0 and lenC <= 64 and lenD > 0 and lenD <= 64 and lenE > 0 and lenE <= 64 and lenF > 0 and lenF <= 64
+            if not tokenBound
+                break
+            if legacyOpen
+                // Lunghezza esatta della riga: 6 token, 2 parentesi, 7 virgole, true = 4 e false = 5.
+                int rawChars = wantRefs ? str.length(raw) : lenA + lenB + lenC + lenD + lenE + lenF + 9 + (bi ? 4 : 5) + (si ? 4 : 5)
+                int oldAdded = rawChars + (tvLegacyN == 0 ? 0 : 1)
+                if tvLegacyUsed + oldAdded <= limit
+                    tvLegacyUsed += oldAdded
+                    tvLegacyN += 1
+                else
+                    legacyOpen := false
+            if streamOpen
+                string ca = tvCodecCellNew(a,0,dict,previous)
+                string cb = tvCodecCellNew(b,1,dict,previous)
+                string cc = tvCodecCellNew(c,2,dict,previous)
+                string cd = tvCodecCellNew(d,3,dict,previous)
+                string ce = tvCodecCellNew(e,4,dict,previous)
+                string cf = tvCodecCellNew(f,5,dict,previous)
+                string coded = ca + "," + cb + "," + cc + "," + cd + "," + ce + "," + cf + "," + tvInt((bi ? 1 : 0)+(si ? 2 : 0))
+                int added = str.length(coded) + (tvStreamN == 0 ? 0 : 1)
+                if tvStreamUsed + added <= limit
+                    array.push(streamRows,coded)
+                    tvStreamUsed += added
+                    tvStreamN += 1
+                else
+                    streamOpen := false
+        bool preferStream = tvStreamN > tvLegacyN or (tvStreamN > 0 and tvStreamN == tvLegacyN and tvStreamUsed < tvLegacyUsed)
+        if preferStream
+            fpRowsJson := tvStreamHead + array.join(streamRows,";") + tvStreamTail
+            fpSentCount := tvStreamN
+            tvSelected := "stream-dict-prefix-v1"
+        else if tvLegacyN > 0
+            // D005A: la codifica legacy vince. Solo ora si costruisce il suo testo, dalle stesse righe.
+            array<string> legacyRows = array.new_string()
+            for i = 0 to tvLegacyN - 1
+                string a = tvNum(array.get(bA,i))
+                string b = tvNum(array.get(bB,i))
+                string c = tvNum(array.get(bC,i))
+                string d = tvNum(array.get(bD,i))
+                string e = tvNum(array.get(bE,i))
+                string f = tvNum(array.get(bF,i))
+                bool bi = array.get(bBI,i)
+                bool si = array.get(bSI,i)
+                array.push(legacyRows,"[" + a + "," + b + "," + c + "," + d + "," + e + "," + f + "," + str.tostring(bi) + "," + str.tostring(si) + "]")
+            fpRowsJson := "[" + array.join(legacyRows,",") + "]"
+            fpSentCount := tvLegacyN
+            tvSelected := "legacy"
+    [tvLegacyN, tvLegacyUsed, tvStreamN, tvStreamUsed, fpSentCount, tvSelected, fpRowsJson, tvSourceRows]
+
+sameRows(array<string> a, array<string> b) =>
+    bool ok = array.size(a) == array.size(b)
+    if ok and array.size(a) > 0
+        for i = 0 to array.size(a) - 1
+            if array.get(a, i) != array.get(b, i)
+                ok := false
+                break
+    ok
+
+var int different = 0
+if bar_index < reps
+    bool same = true
+    int sent = 0
+    int chars = 0
+    string picked = ""
+    // Ordine alternato: nessuno dei due cicli trova sempre la memoria gia' pronta.
+    if bar_index % 2 == 0
+        [olegacyN, olegacyUsed, ostreamN, ostreamUsed, osent, oselected, otext, orefs] = serOriginale(rowsN, budget, refRows)
+        [nlegacyN, nlegacyUsed, nstreamN, nstreamUsed, nsent, nselected, ntext, nrefs] = serCandidata(rowsN, budget, refRows)
+        same := olegacyN == nlegacyN and olegacyUsed == nlegacyUsed and ostreamN == nstreamN and ostreamUsed == nstreamUsed and osent == nsent and oselected == nselected and otext == ntext and sameRows(orefs, nrefs)
+        sent := nsent
+        picked := nselected
+        chars := str.length(ntext)
+    else
+        [nlegacyN, nlegacyUsed, nstreamN, nstreamUsed, nsent, nselected, ntext, nrefs] = serCandidata(rowsN, budget, refRows)
+        [olegacyN, olegacyUsed, ostreamN, ostreamUsed, osent, oselected, otext, orefs] = serOriginale(rowsN, budget, refRows)
+        same := olegacyN == nlegacyN and olegacyUsed == nlegacyUsed and ostreamN == nstreamN and ostreamUsed == nstreamUsed and osent == nsent and oselected == nselected and otext == ntext and sameRows(orefs, nrefs)
+        sent := nsent
+        picked := nselected
+        chars := str.length(ntext)
+    different += same ? 0 : 1
+    if bar_index == reps - 1
+        log.info("{0}", "D005A|BENCH|{\"run\":" + tvInt(run) + ",\"rows\":" + tvInt(rowsN) + ",\"budget\":" + tvInt(budget) + ",\"ref\":" + str.tostring(refRows) + ",\"reps\":" + tvInt(reps) + ",\"different\":" + tvInt(different) + ",\"sent\":" + tvInt(sent) + ",\"selected\":\"" + picked + "\",\"chars\":" + tvInt(chars) + "}")
+plot(different, "Confronti diversi (deve restare 0)")

@@ -1,0 +1,6 @@
+COMPLETED test_data_provenance 93 0
+COMPLETED test_core_frozen 95 0
+COMPLETED test_fase010_regressions 135 0
+COMPLETED test_fase011_serie_causale 152 0
+COMPLETED test_fase011_pine 210 0
+TOTAL 210 0 elapsed 176.74

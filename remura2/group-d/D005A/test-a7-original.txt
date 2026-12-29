@@ -1,0 +1,38 @@
+FAIL test_audit_a7 test_a7_conflicting_notice_splits (True,) Traceback (most recent call last):
+  File "/workspace/scratch/e5448872abd1/d11_review/run_a7_original.py", line 45, in <module>
+    with contextlib.redirect_stdout(cap.out),contextlib.redirect_stderr(cap.err):f(**{n:get(n) for n in inspect.signature(f).parameters})
+                                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/e5448872abd1/d11_review/remura-fase11-audit1/tests/test_audit_a7.py", line 25, in test_a7_conflicting_notice_splits
+    assert shape(b.series_as_of('volume.chart',t))==[(2,'INIZIO',True),(2,'PRECEDENTE_IN_CONFLITTO',attested)]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+FAIL test_audit_a7 test_a7_conflicting_notice_splits (False,) Traceback (most recent call last):
+  File "/workspace/scratch/e5448872abd1/d11_review/run_a7_original.py", line 45, in <module>
+    with contextlib.redirect_stdout(cap.out),contextlib.redirect_stderr(cap.err):f(**{n:get(n) for n in inspect.signature(f).parameters})
+                                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/e5448872abd1/d11_review/remura-fase11-audit1/tests/test_audit_a7.py", line 25, in test_a7_conflicting_notice_splits
+    assert shape(b.series_as_of('volume.chart',t))==[(2,'INIZIO',True),(2,'PRECEDENTE_IN_CONFLITTO',attested)]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+FAIL test_audit_a7 test_a7_future_notice_does_not_change_past () Traceback (most recent call last):
+  File "/workspace/scratch/e5448872abd1/d11_review/run_a7_original.py", line 45, in <module>
+    with contextlib.redirect_stdout(cap.out),contextlib.redirect_stderr(cap.err):f(**{n:get(n) for n in inspect.signature(f).parameters})
+                                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/e5448872abd1/d11_review/remura-fase11-audit1/tests/test_audit_a7.py", line 32, in test_a7_future_notice_does_not_change_past
+    assert shape(b.series_as_of('volume.chart',t+1000))==[(2,'INIZIO',True),(2,'PRECEDENTE_IN_CONFLITTO',True)]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+FAIL test_audit_a7 test_a7_notice_attested_payload_undated () Traceback (most recent call last):
+  File "/workspace/scratch/e5448872abd1/d11_review/run_a7_original.py", line 45, in <module>
+    with contextlib.redirect_stdout(cap.out),contextlib.redirect_stderr(cap.err):f(**{n:get(n) for n in inspect.signature(f).parameters})
+                                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/e5448872abd1/d11_review/remura-fase11-audit1/tests/test_audit_a7.py", line 39, in test_a7_notice_attested_payload_undated
+    assert shape(b.series_as_of('volume.chart',t))==[(2,'INIZIO',True),(2,'PRECEDENTE_IN_CONFLITTO',False)]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+COMPLETED test_audit_a7 1 4
+TOTAL 1 4 elapsed 0.75

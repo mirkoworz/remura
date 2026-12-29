@@ -1,0 +1,94 @@
+--- RC3.5
++++ D005A
+@@ -1,3 +1,6 @@
+ //@version=6
++// REMURA QA D005A: CANDIDATO DI LABORATORIO derivato dalla RC3.5, che resta invariata. Webhook e alert ASSENTI.
++// Unica differenza di calcolo: la riga legacy del footprint viene misurata, e costruita solo se serve.
++// Il messaggio dichiara ancora 1.0.0-rc3.5: deve essere identico byte per byte. Non distribuire.
+ // REMURA v1.0.0-rc3.5 CODEC1 CANDIDATE — R2-NEW.160 — 23/12/2026 11:28 CET
+ // RC3.5: QA LOG DEFAULT ON, webhook DEFAULT OFF. Candidate only, no live receiver activated.
+@@ -8,5 +11,5 @@
+ import TradingView/ta/14 as tv
+ 
+-indicator("REMURA MULTIMARKET v1.0.0-rc3.5 | 23/12/2026 11:28 CET", overlay=true, max_lines_count=30)
++indicator("REMURA QA D005A | candidato, webhook assente", overlay=true, max_lines_count=30)
+ 
+ // Presentation only; no scientific thresholds, anchors or payload fields depend on this input.
+@@ -1100,5 +1103,5 @@
+ 
+ // R2-NEW.160: CODEC1 candidate. QA logs default on, webhook requires explicit opt-in after gates.
+-bool telemetryEnabled = input.bool(false, "RC3.5 WEBHOOK — NON ABILITARE prima del via libera")
++bool telemetryEnabled = false // D005A: webhook non attivabile
+ bool tvQaLogMode = input.bool(true, "RC3.5 QA LOG — nessun webhook")
+ int tvProfileRevision = input.int(1, "Revisione configurazione (incrementare al cambio parametri)", minval=1, maxval=1000000)
+@@ -1127,7 +1130,9 @@
+     n < 36 ? tvCodecDigit(n) : n < 1296 ? tvCodecDigit(int(math.floor(n / 36))) + tvCodecDigit(n % 36) : tvCodecDigit(int(math.floor(n / 1296))) + tvCodecDigit(int(math.floor(n / 36)) % 36) + tvCodecDigit(n % 36)
+ tvCodecSamePrefix(string a, string b, int n) =>
+-    str.length(a) >= n and str.length(b) >= n and str.substring(a, 0, n) == str.substring(b, 0, n)
++    str.substring(a, 0, n) == str.substring(b, 0, n)
+ tvCodecPrefix(string a, string b) =>
+-    tvCodecSamePrefix(a,b,16) ? 16 : tvCodecSamePrefix(a,b,12) ? 12 : tvCodecSamePrefix(a,b,8) ? 8 : tvCodecSamePrefix(a,b,6) ? 6 : tvCodecSamePrefix(a,b,4) ? 4 : 0
++    // D005A: lunghezze lette una volta. Il chiamato non le controlla piu': qui m >= n viene sempre prima.
++    int m = math.min(str.length(a), str.length(b))
++    m >= 16 and tvCodecSamePrefix(a,b,16) ? 16 : m >= 12 and tvCodecSamePrefix(a,b,12) ? 12 : m >= 8 and tvCodecSamePrefix(a,b,8) ? 8 : m >= 6 and tvCodecSamePrefix(a,b,6) ? 6 : m >= 4 and tvCodecSamePrefix(a,b,4) ? 4 : 0
+ tvCodecCell(string token, int col, map<string,int> dict, array<string> previous) =>
+     string cell = ""
+@@ -1409,5 +1414,4 @@
+             bool legacyOpen = tvLegacyUsed <= fpBudget
+             bool streamOpen = tvStreamUsed <= fpBudget
+-            array<string> legacyRows = array.new_string()
+             array<string> streamRows = array.new_string()
+             map<string,int> dict = map.new<string,int>()
+@@ -1426,16 +1430,24 @@
+                 bool bi = fr.has_buy_imbalance()
+                 bool si = fr.has_sell_imbalance()
+-                string raw = "[" + a + "," + b + "," + c + "," + d + "," + e + "," + f + "," + str.tostring(bi) + "," + str.tostring(si) + "]"
++                // D005A: il testo della riga serve solo alle righe REF; la codifica legacy ne usa la lunghezza.
++                string raw = tvQaLogMode ? "[" + a + "," + b + "," + c + "," + d + "," + e + "," + f + "," + str.tostring(bi) + "," + str.tostring(si) + "]" : ""
+                 // Capture accepted prefix plus the first rejected row when it is observed.
+                 if tvQaLogMode
+                     array.push(tvSourceRows,raw)
+                 // Both encodings share the receiver's lexical-token bound; never skip rows.
+-                bool tokenBound = str.length(a) > 0 and str.length(a) <= 64 and str.length(b) > 0 and str.length(b) <= 64 and str.length(c) > 0 and str.length(c) <= 64 and str.length(d) > 0 and str.length(d) <= 64 and str.length(e) > 0 and str.length(e) <= 64 and str.length(f) > 0 and str.length(f) <= 64
++                int lenA = str.length(a)
++                int lenB = str.length(b)
++                int lenC = str.length(c)
++                int lenD = str.length(d)
++                int lenE = str.length(e)
++                int lenF = str.length(f)
++                bool tokenBound = lenA > 0 and lenA <= 64 and lenB > 0 and lenB <= 64 and lenC > 0 and lenC <= 64 and lenD > 0 and lenD <= 64 and lenE > 0 and lenE <= 64 and lenF > 0 and lenF <= 64
+                 if not tokenBound
+                     break
+                 if legacyOpen
+-                    int oldAdded = str.length(raw) + (tvLegacyN == 0 ? 0 : 1)
++                    // Lunghezza esatta della riga: 6 token, 2 parentesi, 7 virgole, true = 4 e false = 5.
++                    int rawChars = tvQaLogMode ? str.length(raw) : lenA + lenB + lenC + lenD + lenE + lenF + 9 + (bi ? 4 : 5) + (si ? 4 : 5)
++                    int oldAdded = rawChars + (tvLegacyN == 0 ? 0 : 1)
+                     if tvLegacyUsed + oldAdded <= fpBudget
+-                        array.push(legacyRows,raw)
+                         tvLegacyUsed += oldAdded
+                         tvLegacyN += 1
+@@ -1463,4 +1475,17 @@
+                 tvSelected := "stream-dict-prefix-v1"
+             else if tvLegacyN > 0
++                // D005A: la codifica legacy vince. Solo ora si costruisce il suo testo, dalle stesse righe.
++                array<string> legacyRows = array.new_string()
++                for i = 0 to tvLegacyN - 1
++                    volume_row fr = array.get(fpDiagRows,i)
++                    string a = tvNum(fr.down_price())
++                    string b = tvNum(fr.up_price())
++                    string c = tvNum(fr.buy_volume())
++                    string d = tvNum(fr.sell_volume())
++                    string e = tvNum(fr.delta())
++                    string f = tvNum(fr.total_volume())
++                    bool bi = fr.has_buy_imbalance()
++                    bool si = fr.has_sell_imbalance()
++                    array.push(legacyRows,"[" + a + "," + b + "," + c + "," + d + "," + e + "," + f + "," + str.tostring(bi) + "," + str.tostring(si) + "]")
+                 fpRowsJson := "[" + array.join(legacyRows,",") + "]"
+                 fpSentCount := tvLegacyN
+@@ -1509,4 +1534,3 @@
+             if array.size(chunk) > 0
+                 log.info("{0}", "R160|REF|" + qaKey + ",\"first\":" + tvInt(first) + ",\"count\":" + tvInt(array.size(chunk)) + ",\"rows\":[" + array.join(chunk,",") + "]}")
+-    else if telemetryEnabled and tvLiveCodecScope
+-        alert(envelope, alert.freq_once_per_bar_close)
++    // D005A: nessun alert()
