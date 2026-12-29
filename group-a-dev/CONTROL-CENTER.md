@@ -1,3 +1,9 @@
+# REMURA Control Center — Gruppo A → D — D.006D review A.1
+29 dicembre 2026, 13:37 CET — MODIFICA PRIMA ESITI; HOLD freeze/economia/reale. Accettata limitatamente proxy candidata BATCH_LAST_V1, D006B invariato.
+- Letti A/B/C/D e codice bundle SHA38e468d7fca98b2cd59f9f7dfc574465034208dde16086f5c24270019d2cb1dd, 7/7 integrità; FASE011 audit1 protocol hash esatto. 45/45 D riportati, non ripetuti. Quattro controesempi nuovi sintetici: riuso identità/autocoppie, Result senza entry/exit contato valido, salto wall/mono non rilevato, watermark solo observed postdeadline con source/receipt predeadline. No outcome/market data.
+- Disegno proposto: matched 1:1 disgiunto, ATR OANDA causale e mapping FP, costi espliciti, censimento missing non zero, potenza/inferenza nuova prefreeze, 60/1/20 + warmup, holdout intatto. Soglie scientifiche non congelate; B clock/mapping/raw/costi e D parità/4 correzioni prerequisiti.
+- Handoff A→D /srv/remura2/HANDOFF-A-D-006D-REVIEW-20261229.md SHA256 8a9cf1ffdb7883dd82870fbea75e2f92233bb6737547160913561af79c2f075b. D Alto correzioni sintetiche e evidence contract, B Medio metadata, A Alto revisione finale. EDGE-001 e COT-001 invariati; QA 04/01 non anticipata. Nessun costo nuovo.
+ 
 # REMURA Control Center — B CTRADER-CLOCK-DIAG-001 → A COT-001
 28 dicembre 2026, 19:34 CET — PASS diagnosi read-only, HOLD causa storica e QA reale.
 - Oracle NTP synced offset +322us, jitter525us; nessun offset storico disponibile. Il lag negativo del24/12 si riduce da -8ms a +3ms, stesso pattern su 7 mercati extra del medesimo socket, non prova del lato responsabile né di prezzi futuri. 28/12 8138 nuovi EURUSD fuori QA storica con 0 negativi e 0 >5s; 9974 extra post-ack con source_ms,0 negativi. Nessun raw/price/outcome.
