@@ -1,0 +1,18 @@
+# REMURA 2.0 — Gruppo B — checkpoint di continuità
+29 dicembre 2026, 12:19 CET (lettura stato host). Proprietario: Mirko.
+Checkpoint documentale, non una nuova versione software. Ultimo checkpoint numerato R2-NEW.172; ripartire da .173 quando i prerequisiti sono disponibili. Non ripetere operazioni concluse.
+## Fonti canoniche
+Host host_a388706d7f074a49; contesto principale sxc_FNFYA09D rev206 (integralmente conservata); gruppi A sxc_ZM98JNAA e C sxc_25EA53JJ; repo mirkoworz/remura ramo remura2/rebuild-20261215, HEAD B pre-handoff verificato 37f85f74eed97b5b741acf142eb0922394fae26b. Leggere /srv/remura2/CHECKPOINT-R2-NEW.172.md; CHECKPOINT-B-COT-FRESHNESS-001.md; CHECKPOINT-B-CTRADER-CLOCK-DIAG-001.md; HANDOFF-B-COT-001-A.md; HANDOFF-B-COT-001-CLOCK-A.md; consultare le revisioni precedenti del contesto e i checkpoint originali per tutta la roadmap.
+## Stato consolidato
+- .172 PASS staging Worker integrato (20/20 SHA, 11/11 test locali, 75 confronti); non deployato. MAIN v15 era l'attivo nell'ultima verifica registrata, non usare latest v18; nessuna promozione RC3.5. Conservare RC3.3/RC3.4, rollback v15, dati raw e gates.
+- EDGE-001 F2.3/F2.4: cap bridge 64 installato; 13/13 EURUSD M5 post intervento puntuali, mediana 38.001s vs 57.839s pre; zero >90s nel campione post. A mantiene paper e warm-up cieco, nessuna evidenza economica. Non modificare soglie, Pine, collector o protocollo A senza bisogno verificato.
+- B COT-FRESHNESS-001: recupero reale 56 righe categorie, 30038 categorie + 9492 base = 39530. Scheduler installato via drop-in del servizio esistente, sei test PASS; prima esecuzione automatica da verificare il 30/12/2026 22:10 CET, non forzare run manuale. Quota prevista 5/8 per giorno release; billing corrente non attestato.
+- B CTRADER-CLOCK-DIAG-001: PASS diagnosi read-only, causa del lag negativo 24/12 non isolata; 8138 nuovi EURUSD e 9974 eventi extra post-ack senza lag negativo nei campioni 28/12. Nessuna riscrittura timestamp, compensazione, allentamento criteri o modifica collector/NTP. Prima QA 04/01/2027 controllo passivo NTP e breve campione metadata; se anomalia HOLD/UNKNOWN.
+- A COT-001: calendario PIT e preregistrazione congelati; QA 04/01 (07:30 calendario, 08:59:50 pre, 10:00:07 post), primo slot scientifico pianificato 11/01, gate 30/01; non anticipare risultati e non toccare EDGE-001.
+## Prossimo step B
+1. R2-NEW.173 riprendere la QA Pine .166: quando Mirko ha PC, Instant per compilazione dei due script con WEBHOOK OFF, senza alert; non ricompilare .160 o ripetere .163. Coordinarsi con D per evitare sovrapposizioni, senza assumere equivalenza fra QA diverse.
+2. Alto soltanto per campo .153 RC3.4 XAG in sessione normale confermata e quota fresca .171, poi RC3.5 controllato dopo i gate. XAU W+1/ancoraggio VWAP resta aperto. No live deploy senza preflight/rollback.
+3. Medio il 30/12 dopo 22:10 per verifica automatica COT (receipt, righe attese, timestamp e quote); Medio prima QA 04/01 per controllo passivo cTrader/NTP. Queste attese non bloccano le altre attività B indipendenti.
+4. Preservare ogni attività precedente A/B/C e collegamento con D; nessuna nuova spesa, monitorare free tier Oracle/Cloudflare, preferire implementazioni modulari e rollback nativo. Aggiornare UI version/data/ora solo se effettivamente modificata.
+## Stato di questo handoff
+Verificati host, contesto rev206, tre checkpoint Oracle e HEAD Git B; non ripetuti test, non ricontrollate quote o servizi, non modificati runtime, database, collector, timer, Worker, Pine o alert. La roadmap storica resta nelle revisioni e nei checkpoint canonici; questo documento è un indice di ripresa.
