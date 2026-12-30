@@ -1,0 +1,109 @@
+{
+  "gate_revision": "3-A-RATIFIED-DESIGN",
+  "contract": "PREC_ER_INTERVAL_V1",
+  "status": "HOLD_REAL_D007C2",
+  "design": "PASS_DESIGN_RATIFIED_CONDITIONAL",
+  "offline": "PASS_OFFLINE_SYNTHETIC",
+  "scope_candidate": "OANDA:XAUUSD standard regular M5",
+  "supersedes_for_planning_only": "GATE-D007C2-PRECISION-V2-BDESK.json",
+  "base_v2_sha256": "2eb65198568a4c00991bacffd2dde98aeaa1be62f502c3ba898f1fccc3b60047",
+  "base_v1_sha256": "f16869d3df8d0e7a6bb27f08e84e276e1e7a1a17fcfa60eed9db05c2a1529f55",
+  "original_gates_unchanged": true,
+  "ratification": {
+    "file": "HANDOFF-A-D-007C2-BDESK-RATIFICATION-20261230.md",
+    "sha256": "84e2d0cb7a103884679417e36ab39f9c1a32738c9c2c17ec4fb944590bdcf14c",
+    "binding": "R1-R4; read with pinned V2, no automatic authorization"
+  },
+  "history": {
+    "D007C1": "HOLD_SYNTHETIC_DIAGNOSTIC",
+    "D007C1B": "HOLD_NEW_SERIALIZATION_CANDIDATE 12/14",
+    "no_retroactive_changes": true
+  },
+  "comparison": {
+    "profile": "ABS_1E_10_INCLUSIVE",
+    "tau": "1e-10",
+    "round9": "shadow only"
+  },
+  "wire": {
+    "effort_max_abs_bound": "1e-12",
+    "efficiency_max_abs_bound": "1e-12",
+    "kind": "prospective transport only",
+    "other_field_bounds": null,
+    "schema_real": null,
+    "N_Z_U_distinct": true,
+    "never_round_off_grid": true
+  },
+  "gates": [
+    {
+      "owner": "A",
+      "item": "design and administrative ceilings",
+      "status": "PASS_DESIGN_CONDITIONAL_REAL_HOLD"
+    },
+    {
+      "owner": "B",
+      "item": "desk evidence",
+      "status": "PASS_DESK_LIMITED_REAL_HOLD"
+    },
+    {
+      "owner": "D",
+      "item": "offline adapter manifest mapping, bounds, seed and cap accounting",
+      "status": "GO_OFFLINE_ONLY_NOT_IMPLEMENTED"
+    },
+    {
+      "owner": "B/D",
+      "item": "offline benchmark and real headroom/retention/resource caps",
+      "status": "PENDING"
+    },
+    {
+      "owner": "A/B/D",
+      "item": "distinct actual technical quality gate: identity, scope target, reader, seed, clocks, coverage, predeclared slots, schema, resources",
+      "status": "PENDING"
+    },
+    {
+      "owner": "Mirko",
+      "item": "separate explicit actual capture consent after gates",
+      "status": "PENDING"
+    }
+  ],
+  "administrative_design_ceilings": {
+    "status": "RATIFIED_FOR_OFFLINE_DESIGN_NOT_REAL_BENCHMARKED",
+    "window_max_minutes": 60,
+    "max_predeclared_m5_slots": 12,
+    "max_tv_identity_revision_records": 128,
+    "max_total_raw_bytes": 8388608,
+    "max_read_attempts": 12,
+    "max_read_transaction_ms": 250,
+    "max_evidence_metadata_bytes": 1048576,
+    "disk_free_floor_bytes": 12884901888,
+    "rss_cpu_io_lock_limits": null,
+    "offline_resource_benchmark": null,
+    "window_start_end": null,
+    "accounting": "cumulative incl history/seed/revisions/repeated work; cap+1 metadata sentinel only within same attempt; no hidden preflight reads/retry, reserve stop/census bytes, logical decode cap; actual bounds pending",
+    "stop": "V2 + ratification R4; preserve all expected slots incl NOT_EVALUATED_STOP; no replacement"
+  },
+  "real_requirements": {
+    "reader_schema": null,
+    "field_bounds": null,
+    "causal_seed_verified": false,
+    "clock_bounds_verified": false,
+    "retention_verified": false,
+    "coverage_rule_real": null,
+    "manifest_required_field_matrix": "PENDING",
+    "target_availability_verified": false
+  },
+  "coverage": {
+    "discrete_parity_required": "100% on independently evaluable, nonzero denominator",
+    "required_bounds_separate": true,
+    "unknown_does_not_equal_control": true,
+    "zero_denominator_pass": false,
+    "no_holdout_reuse": true,
+    "no_market_outcomes": true,
+    "coverage_real_minima_pending": true
+  },
+  "thresholds_frozen_real": false,
+  "scientific_admission": false,
+  "real_collection_authorized": false,
+  "rc35_authorized": false,
+  "alerts_or_logs_authorized": false,
+  "production_authorized": false
+}
