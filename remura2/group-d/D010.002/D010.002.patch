@@ -1,0 +1,197 @@
+--- RC3.5-.160.pine
++++ RC3.6-D010.002.pine
+@@ -1,13 +1,14 @@
+ //@version=6
+-// REMURA v1.0.0-rc3.5 CODEC1 CANDIDATE — R2-NEW.160 — 23/12/2026 11:28 CET
+-// RC3.5: QA LOG DEFAULT ON, webhook DEFAULT OFF. Candidate only, no live receiver activated.
++// REMURA v1.0.0-rc3.6 CODEC1 CANDIDATE — D010.002 — 01/01/2027 19:04 CET
++// RC3.6: QA LOG DEFAULT ON, webhook DEFAULT OFF. New version not admitted by the current receiver.
++// Pinned RC3.5 .160 base; D003 minimum positive-weight guard for VWAP z/zone only.
+ // Derived from pinned Git blob 8dc31529bd6eecae9acbd7fe6bbc069c2fc953c7. M5/M1 standard charts only.
+ // CVD D0.8 source: blob 4160994d14240ab2af5eff0c67d00c95671d7567; new feed-specific cohort.
+ // Ricerca sperimentale: delta STIMATO, non ordini istituzionali osservati.
+ // Nessun collegamento con la versione live di REMURA.
+ import TradingView/ta/14 as tv
+ 
+-indicator("REMURA MULTIMARKET v1.0.0-rc3.5 | 23/12/2026 11:28 CET", overlay=true, max_lines_count=30)
++indicator("REMURA MULTIMARKET v1.0.0-rc3.6 | 01/01/2027 19:04 CET", overlay=true, max_lines_count=30)
+ 
+ // Presentation only; no scientific thresholds, anchors or payload fields depend on this input.
+ bool collectorMode = input.bool(false, "Modalita collector: niente oggetti grafici / pannelli")
+@@ -482,7 +483,7 @@
+             string fpPair = hasFootprint ? str.tostring(fpBuy, format.volume) + " / " + str.tostring(fpSell, format.volume) : "N/D"
+             string imbPair = fpRowsConsistent ? str.tostring(fpBuyImb) + " / " + str.tostring(fpSellImb) : "N/D"
+             table.cell(panel, 0, 0, "REMURA ALL-IN-ONE", text_color=color.white, bgcolor=headBg, text_size=size.small)
+-            table.cell(panel, 1, 0, "QA v1.0 RC3.5", text_color=color.white, bgcolor=headBg, text_size=size.small)
++            table.cell(panel, 1, 0, "QA v1.0 RC3.6", text_color=color.white, bgcolor=headBg, text_size=size.small)
+             table.cell(panel, 0, 1, "STATO", text_color=color.silver, bgcolor=bg, text_size=size.tiny)
+             table.cell(panel, 1, 1, stateText, text_color=barstate.isrealtime and not barstate.isconfirmed ? color.orange : color.lime, bgcolor=bg, text_size=size.tiny)
+             table.cell(panel, 0, 2, "DELTA intrabar", text_color=color.silver, bgcolor=bg, text_size=size.tiny)
+@@ -541,7 +542,7 @@
+             color stateColor = barstate.isrealtime and not barstate.isconfirmed ? color.orange : color.lime
+             string imbSummary = not fpRowsConsistent ? "N/D" : fpBuyImb > fpSellImb ? "PIU' BUY IMB" : fpSellImb > fpBuyImb ? "PIU' SELL IMB" : "IMB EQUILIBRIO"
+             table.cell(panel, 0, 0, "REMURA PREMIUM", text_color=color.white, bgcolor=color.new(color.blue, 55), text_size=size.small)
+-            table.cell(panel, 1, 0, "QA v1.0 RC3.5", text_color=color.white, bgcolor=color.new(color.blue, 55), text_size=size.small)
++            table.cell(panel, 1, 0, "QA v1.0 RC3.6", text_color=color.white, bgcolor=color.new(color.blue, 55), text_size=size.small)
+             table.cell(panel, 0, 1, "STATO", text_color=color.silver, bgcolor=bg, text_size=size.tiny)
+             table.cell(panel, 1, 1, stateText, text_color=stateColor, bgcolor=bg, text_size=size.tiny)
+             table.cell(panel, 0, 2, "DATI FOOTPRINT", text_color=color.silver, bgcolor=bg, text_size=size.tiny)
+@@ -576,7 +577,7 @@
+             color base = color.new(color.black, 20)
+             color eventBg = previewER ? color.new(color.purple, 35) : previewPeak ? color.new(color.orange, 35) : base
+             table.cell(panel, 0, 0, "REMURA RADAR", text_color=color.white, bgcolor=color.new(color.blue, 55), text_size=size.small)
+-            table.cell(panel, 1, 0, "QA v1.0 RC3.5", text_color=color.white, bgcolor=color.new(color.blue, 55), text_size=size.small)
++            table.cell(panel, 1, 0, "QA v1.0 RC3.6", text_color=color.white, bgcolor=color.new(color.blue, 55), text_size=size.small)
+             table.cell(panel, 0, 1, "STATO", text_color=color.silver, bgcolor=base, text_size=size.tiny)
+             table.cell(panel, 1, 1, mode, text_color=modeColor, bgcolor=base, text_size=size.tiny)
+             table.cell(panel, 0, 2, "DELTA", text_color=color.white, bgcolor=base, text_size=size.small)
+@@ -887,7 +888,7 @@
+ bool showCvdPanel = input.bool(true, "CVD: pannello diagnostico")
+ var table cvdPanel = table.new(position.bottom_left, 2, 7, border_width=1)
+ if not collectorMode and barstate.islast and showCvdPanel
+-    table.cell(cvdPanel, 0, 0, "CVD QA v1.0 RC3.5", text_color=color.white, bgcolor=color.new(color.blue, 50))
++    table.cell(cvdPanel, 0, 0, "CVD QA v1.0 RC3.6", text_color=color.white, bgcolor=color.new(color.blue, 50))
+     table.cell(cvdPanel, 1, 0, cvd_chartId, text_color=color.white, bgcolor=color.new(color.blue, 50))
+     table.cell(cvdPanel, 0, 1, "QUALITA' M1", text_color=color.white, bgcolor=color.new(color.black, 15))
+     table.cell(cvdPanel, 1, 1, cvd_chartOk ? str.tostring(cvd_latestIntraCount) + "/5 | " + cvd_qualityReason : "M5 STANDARD / M1", text_color=color.yellow, bgcolor=color.new(color.black, 15))
+@@ -927,7 +928,7 @@
+ var table qa_panel = table.new(position.bottom_center, 2, 6, border_width=1)
+ if not collectorMode and barstate.islast
+     table.cell(qa_panel, 0, 0, "REMURA DELTA QA", text_color=color.white, bgcolor=color.new(color.blue,50))
+-    table.cell(qa_panel, 1, 0, "v1.0 RC3.5 | .160", text_color=color.white, bgcolor=color.new(color.blue,50))
++    table.cell(qa_panel, 1, 0, "v1.0 RC3.6 | D010.002", text_color=color.white, bgcolor=color.new(color.blue,50))
+     table.cell(qa_panel, 0, 1, "M1 / 5 ULTIMA CHIUSA", text_color=color.white)
+     table.cell(qa_panel, 1, 1, str.tostring(qa_lastN) + " / 5", text_color=qa_lastM1OK ? color.lime : color.orange)
+     table.cell(qa_panel, 0, 2, "DELTA NATIVO", text_color=color.white)
+@@ -1004,6 +1005,10 @@
+ var int swGapW = 0
+ var int swBarsD = 0
+ var int swBarsW = 0
++// D003: one positive-weight observation has zero true dispersion.
++// Keep native sigma/bands for raw evidence; suppress only undefined z/zone.
++var int swPosD = 0
++var int swPosW = 0
+ if swResetD
+     swSeenD := true
+     swCleanD := true
+@@ -1011,6 +1016,7 @@
+     swFirstD := time
+     swGapD := 0
+     swBarsD := 0
++    swPosD := 0
+ if swResetW
+     swSeenW := true
+     swCleanW := true
+@@ -1018,6 +1024,7 @@
+     swFirstW := time
+     swGapW := 0
+     swBarsW := 0
++    swPosW := 0
+ if swSeenD
+     swBarsD += 1
+     if not swResetD and not na(time_close[1]) and time != time_close[1]
+@@ -1025,6 +1032,8 @@
+     swCleanD := swCleanD and swBarValid
+     if swBarValid
+         swSumD += volume
++        if swPosD < 2 and math.sign(volume) == 1
++            swPosD += 1
+ if swSeenW
+     swBarsW += 1
+     if not swResetW and not na(time_close[1]) and time != time_close[1]
+@@ -1032,6 +1041,8 @@
+     swCleanW := swCleanW and swBarValid
+     if swBarValid
+         swSumW += volume
++        if swPosW < 2 and math.sign(volume) == 1
++            swPosW += 1
+ float swSigD = swUpD - swRawD
+ float swSigW = swUpW - swRawW
+ bool swValidD = swScope and swSeenD and swCleanD and swSumD > 0 and not na(swRawD) and not na(swSigD) and swSigD >= 0
+@@ -1042,8 +1053,8 @@
+ float swD = swValidD ? swRawD : na
+ float swW = swValidW ? swRawW : na
+ // Data window z-score on confirmed bars only. Zero dispersion is N/D, never zero-score.
+-float swZD = barstate.isconfirmed and swValidD and swSigD > 0 ? (close - swD) / swSigD : na
+-float swZW = barstate.isconfirmed and swValidW and swSigW > 0 ? (close - swW) / swSigW : na
++float swZD = barstate.isconfirmed and swValidD and swPosD >= 2 and swSigD > 0 ? (close - swD) / swSigD : na
++float swZW = barstate.isconfirmed and swValidW and swPosW >= 2 and swSigW > 0 ? (close - swW) / swSigW : na
+ // Break displayed curves on reset (no diagonal line across anchors). The first bar remains
+ // available to research calculations; chart curves are provisional until bar close.
+ bool swDrawD = not collectorMode and swShowD and swValidD and not swResetD
+@@ -1084,7 +1095,7 @@
+ if not collectorMode and barstate.islast
+     if swPanelOn
+         table.cell(swPanel, 0, 0, "SHARK VWAP", bgcolor=color.new(color.blue,50), text_color=color.white)
+-        table.cell(swPanel, 1, 0, "v1.0 RC3.5 | .160", bgcolor=color.new(color.blue,50), text_color=color.white)
++        table.cell(swPanel, 1, 0, "v1.0 RC3.6 | D010.002", bgcolor=color.new(color.blue,50), text_color=color.white)
+         table.cell(swPanel, 0, 1, "DAY | chiusa", text_color=color.white)
+         table.cell(swPanel, 1, 1, swLastVD ? swZone(swLastZD) + (swLastCoverageD ? "" : " | PARZ.") : "N/D / ANCHOR", text_color=swColorD)
+         table.cell(swPanel, 0, 2, "WEEK | chiusa", text_color=color.white)
+@@ -1098,9 +1109,9 @@
+ // Research: confluence is descriptive, not a long/short recommendation.
+ // No claim of complete provider coverage; missing unseen bars are not detectable here.
+ 
+-// R2-NEW.160: CODEC1 candidate. QA logs default on, webhook requires explicit opt-in after gates.
+-bool telemetryEnabled = input.bool(false, "RC3.5 WEBHOOK — NON ABILITARE prima del via libera")
+-bool tvQaLogMode = input.bool(true, "RC3.5 QA LOG — nessun webhook")
++// D010.002: CODEC1 candidate. QA logs default on, webhook requires explicit opt-in and a compatible receiver.
++bool telemetryEnabled = input.bool(false, "RC3.6 WEBHOOK — NON ABILITARE prima del via libera")
++bool tvQaLogMode = input.bool(true, "RC3.6 QA LOG — nessun webhook")
+ int tvProfileRevision = input.int(1, "Revisione configurazione (incrementare al cambio parametri)", minval=1, maxval=1000000)
+ string tvProfile = "profile-" + str.tostring(tvProfileRevision)
+ bool scienceDetailRows = input.bool(true, "Science: righe footprint complete se entro limite")
+@@ -1149,12 +1160,12 @@
+ bool shouldEmit = (tvQaLogMode ? tvQaCodecScope : telemetryEnabled and tvLiveCodecScope) and qa_scope and barstate.isrealtime and barstate.isconfirmed and not na(time_close)
+ varip int tvLastCodecClose = na
+ // Stable bar identity within a named profile. Receiver must also retain original bytes and hash full config.
+-string tvEventId = syminfo.tickerid + "|" + syminfo.session + "|" + timeframe.period + "|" + str.tostring(time_close) + "|" + tvProfile + "|1.0.0-rc3.5"
++string tvEventId = syminfo.tickerid + "|" + syminfo.session + "|" + timeframe.period + "|" + str.tostring(time_close) + "|" + tvProfile + "|1.0.0-rc3.6"
+ if shouldEmit and (na(tvLastCodecClose) or tvLastCodecClose != time_close)
+     tvLastCodecClose := time_close
+     string payload = "{"
+     payload += "\"schema\":\"remura.tv.flow.science.snapshot.v3\",\"source\":\"TRADINGVIEW_INTRABAR_ESTIMATE\","
+-    payload += "\"indicator\":\"REMURA_ALL_IN_ONE_PREMIUM\",\"version\":\"1.0.0-rc3.5\","
++    payload += "\"indicator\":\"REMURA_ALL_IN_ONE_PREMIUM\",\"version\":\"1.0.0-rc3.6\","
+     payload += "\"event_id\":" + tvQuote(tvEventId) + ",\"profile\":" + tvQuote(tvProfile) + ","
+     payload += "\"event_type\":" + tvQuote(hasSignal ? "BAR_EVENT" : "HEARTBEAT") + ","
+     payload += "\"symbol\":" + tvQuote(syminfo.tickerid) + ",\"feed\":" + tvQuote(syminfo.prefix) + ",\"timeframe\":" + tvQuote(timeframe.period) + ","
+@@ -1170,7 +1181,7 @@
+     payload += "\"events\":{\"peak\":" + str.tostring(isPeak) + ",\"er_positive\":" + str.tostring(erPositiveDelta) + ",\"er_negative\":" + str.tostring(erNegativeDelta) + ",\"day_level_action\":" + tvQuote(dayLevelAction) + ",\"day_level_rank\":" + tvInt(dayLevelRank) + ",\"evicted_day_price\":" + tvNum(evictedDayPrice) + ",\"evicted_day_origin_ms\":" + tvInt(evictedDayOriginCloseMs) + ",\"retest_day1\":" + str.tostring(array.get(dayRetestFlags, 0)) + ",\"retest_day2\":" + str.tostring(array.get(dayRetestFlags, 1)) + ",\"retest_day3\":" + str.tostring(array.get(dayRetestFlags, 2)) + ",\"retest_previous_day\":" + str.tostring(previousDayRetestFlag) + "},"
+     payload += "\"quality\":{\"bar_closed\":true,\"source_type\":\"PROVIDER_VOLUME_CLASSIFIED_NOT_VERIFIED_AGGRESSOR\",\"has_intrabar_delta\":" + str.tostring(not na(deltaBar)) + ",\"has_footprint\":" + str.tostring(hasFootprint) + ",\"freshness_ms\":" + tvInt(timenow - time_close) + ",\"daily_anchor\":" + tvQuote(dailyAnchor) + ",\"lower_tf\":" + tvQuote(lowerTF) + "}"
+     payload += "}"
+-    string config = "{\"symbol\":" + tvQuote(syminfo.tickerid) + ",\"timeframe\":" + tvQuote(timeframe.period) + ",\"indicator_version\":\"1.0.0-rc3.5\","
++    string config = "{\"symbol\":" + tvQuote(syminfo.tickerid) + ",\"timeframe\":" + tvQuote(timeframe.period) + ",\"indicator_version\":\"1.0.0-rc3.6\","
+     config += "\"profile\":" + tvQuote(tvProfile) + ","
+     config += "\"lower_tf\":" + tvQuote(lowerTF) + ",\"lookback\":" + tvInt(lookback) + ",\"multiplier\":" + tvNum(multiplier) + ",\"max_efficiency\":" + tvNum(maxEfficiency) + ",\"min_peak_gap\":" + tvInt(minPeakGap) + ","
+     config += "\"fp_ticks\":" + tvInt(fpTicks) + ",\"fp_value_area_pct\":70,\"fp_imbalance_pct\":" + tvNum(fpImbThreshold) + ",\"daily_min_effort\":" + tvNum(dailyMinEffort) + ",\"daily_anchor\":" + tvQuote(dailyAnchor) + ","
+@@ -1488,9 +1499,9 @@
+     if tvQaLogMode
+         // Logs are synthetic delivery evidence only, not a webhook.
+         string qaKey = "{\"event_id\":" + tvQuote(tvEventId) + ",\"observed_ms\":" + tvInt(timenow)
+-        string qaMeta = qaKey + ",\"total_rows\":" + tvInt(fpCount) + ",\"legacy_sent\":" + tvInt(tvLegacyN) + ",\"stream_sent\":" + tvInt(tvStreamN) + ",\"legacy_chars\":" + tvInt(tvLegacyUsed) + ",\"stream_chars\":" + tvInt(tvStreamUsed) + ",\"budget\":" + tvInt(fpBudget) + ",\"core_chars\":" + tvInt(str.length(core)) + ",\"reference_count\":" + tvInt(array.size(tvSourceRows)) + ",\"selected\":" + tvQuote(tvSelected) + ",\"actual_status\":" + tvQuote(actualStatus) + ",\"actual_sent\":" + tvInt(actualSent) + ",\"actual_encoding\":" + tvQuote(actualEncoding) + ",\"wire_chars\":" + tvInt(str.length(envelope)) + "}"
+-        log.info("{0}", "R160|META|" + qaMeta)
+-        log.info("{0}", "R160|WIRE|" + envelope)
++        string qaMeta = qaKey + ",\"total_rows\":" + tvInt(fpCount) + ",\"legacy_sent\":" + tvInt(tvLegacyN) + ",\"stream_sent\":" + tvInt(tvStreamN) + ",\"legacy_chars\":" + tvInt(tvLegacyUsed) + ",\"stream_chars\":" + tvInt(tvStreamUsed) + ",\"budget\":" + tvInt(fpBudget) + ",\"core_chars\":" + tvInt(str.length(core)) + ",\"reference_count\":" + tvInt(array.size(tvSourceRows)) + ",\"selected\":" + tvQuote(tvSelected) + ",\"actual_status\":" + tvQuote(actualStatus) + ",\"actual_sent\":" + tvInt(actualSent) + ",\"actual_encoding\":" + tvQuote(actualEncoding) + ",\"wire_chars\":" + tvInt(str.length(envelope)) + ",\"vwap_pos_d_capped\":" + tvInt(swPosD) + ",\"vwap_pos_w_capped\":" + tvInt(swPosW) + "}"
++        log.info("{0}", "D010002|META|" + qaMeta)
++        log.info("{0}", "D010002|WIRE|" + envelope)
+         if array.size(tvSourceRows) > 0
+             array<string> chunk = array.new_string()
+             int chunkUsed = 2
+@@ -1499,7 +1510,7 @@
+                 string rr = array.get(tvSourceRows,j)
+                 int extra = str.length(rr) + (array.size(chunk) == 0 ? 0 : 1)
+                 if chunkUsed + extra > 28000
+-                    log.info("{0}", "R160|REF|" + qaKey + ",\"first\":" + tvInt(first) + ",\"count\":" + tvInt(array.size(chunk)) + ",\"rows\":[" + array.join(chunk,",") + "]}")
++                    log.info("{0}", "D010002|REF|" + qaKey + ",\"first\":" + tvInt(first) + ",\"count\":" + tvInt(array.size(chunk)) + ",\"rows\":[" + array.join(chunk,",") + "]}")
+                     array.clear(chunk)
+                     first := j
+                     chunkUsed := 2
+@@ -1507,6 +1518,6 @@
+                 array.push(chunk,rr)
+                 chunkUsed += extra
+             if array.size(chunk) > 0
+-                log.info("{0}", "R160|REF|" + qaKey + ",\"first\":" + tvInt(first) + ",\"count\":" + tvInt(array.size(chunk)) + ",\"rows\":[" + array.join(chunk,",") + "]}")
++                log.info("{0}", "D010002|REF|" + qaKey + ",\"first\":" + tvInt(first) + ",\"count\":" + tvInt(array.size(chunk)) + ",\"rows\":[" + array.join(chunk,",") + "]}")
+     else if telemetryEnabled and tvLiveCodecScope
+         alert(envelope, alert.freq_once_per_bar_close)

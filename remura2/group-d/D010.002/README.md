@@ -1,0 +1,23 @@
+# REMURA 2.0 — D010.002 / RC3.6
+1 gennaio 2027, 19:04 CET. Mirko proprietario. **PASS_STATIC_AND_SYNTHETIC_GUARD / HOLD_NATIVE / HOLD_RECEIVER / NO_DEPLOY.**
+
+## Correzione unica, motivata
+RC3.5 .160 (103279 B, SHA256 5b0242ef154176b59bc1645fb0ce8994d88b541184b4a7b11b578dc8afde3b71, Git blob ff6f2d185e0a13af48280a8ecfd8823bc687f228, B commit d07cf6918eaaa1226e0567b4db51bb45012deaa3) è logicamente identica alla fixture FASE011 audit1 salvo CRLF. D003, checkpoint commit ab47e2261b7f6bbd58194ffc11a1956d8a5585f2: su OANDA:XAUUSD M5 74/74 reset D, 15/15 W, nessuna zona discordante con dispersione utilizzabile, sigma nativa spuria positiva al primo campione 5 D/1 W (5 timestamp distinti). Questo difetto resta possibile in RC3.5: swZD/swZW usano swSig>0 senza contare i pesi positivi. Non generalizzare il campione a XAG/altre fonti.
+
+D010.002 conta barre valide con volume strettamente positivo separatamente per D/W (saturazione a 2; reset sugli anchor esistenti, rollover compreso; zero non conta; var ordinario, non varip). z e zone sono N/D prima di due osservazioni positive; raw VWAP, sigma nativa, bande e flags di validità/coverage restano identici. Non corregge la sigma numerica in sé né le false zone eventualmente dovute a più pesi/flat o drift, non attiva W+; nessuna ammissione scientifica aggiuntiva. Due flag di conteggio 0/1/2 sono nel solo META QA. Non aggiunge richieste, array, mappe, loop, campi nella struttura wire o nuove dipendenze; contatori minimi, costo runtime non misurato. Il footprint encoder e limite 36000/2048 sono invariati; eventuale z più corto può cambiare budget e consentire più righe, non asserire byte parity dell'envelope. Nuovo ID wire 1.0.0-rc3.6 in event/snapshot/config; schema codec1 strutturale e CVD model D08_SEGMENT_MULTIMARKET_RC3.4 invariati. QA tag D010002, webhook OFF e QA ON default, XAG live scope invariato; il nuovo ID non è ammesso dal ricevitore .159. Non modificarlo per fingersi RC3.5.
+
+## Inventario decisioni (precedenti collaudi, non ripetuti)
+- FASE004: 8 false divergenze CVD risolte nel verificatore Python, non in Pine. 26 envelope 0 errori/0 divergenze, INSUFFICIENT per parità indipendente. FASE007, FASE010/011: regole confronto/provenance/series_as_of correzioni offline, non codice da trapiantare nel sender. D004/FASE011: day CVD 0/26 qualificati nelle finestre parziali, segment 10/26, divergenze 5/26, non errore generale.
+- D003 W+ diagnostica limitata: non sostituire ta.vwap. RC3.6 incorpora unicamente il guard deterministico sopra, non W+. D007A refactor ER diagnostico non nuova formula, local log no sender; D007C1B 12/14 HOLD precision, D007C2 reale HOLD. D008/H1 condizionato, nessuna equivalenza delta/aggressore.
+- B .163, 3/8 M1 mismatch riconciliati dopo 60–70s; conservare originale e revisione, no correzione retroattiva. .173 6/6 M5 e30/30 M1 locali, non trasporto. Footprint RC3.5 .161-.163 10603/10713 righe, non copertura mercato. D005A non promossa, D005B insufficient; D009 lab guard non trasferibile al sender; non rilassare history/row limits o togliere footprint.
+- Il comparatore nativo/indipendente, serie as-of e ammissibilità non entrano in produzione con questa patch.
+
+## Riproduzione nuove verifiche
+Partire dai byte esatti RC3.5 .160, da Git B stage-r2-new-160 o checkpoint originale (non convertire i line ending):
+`python3 build.py /path/RC3.5.pine .`
+`python3 test_candidate.py /path/RC3.5.pine`
+`node check_receiver.mjs /path/stage-r2-new-159`
+8 test nuovi, 500000 transizioni modellate (100000 sequenze sintetiche da 5), due paired shape/error check sulla funzione .159 effettiva con 4 SHA pinned. Registrati in TEST-RESULTS.txt. Non compilatore Pine, non nuova parità sul mercato. La transizione dei due anchor è spec testata, non attestazione del rollback Pine sul runtime, da confermare nel prossimo compile/QA. No HTTP, DB, Oracle runtime, Cloudflare account, dati reali o costi.
+
+## Attivazione — HOLD
+Ordine B rev229: prima RC3.4 XAG .153 con .174/.175 già collaudati staging/LAB; non usare l'endpoint .174 come CODEC1. Dopo sessione normale/quote/preflight/consenso separato, .172/.159 RC3.5 e consumer raw durable ACK da convalidare (non ancora produzione). RC3.6 è la candidata consolidata corretta ma richiede gate native e adeguamento ESPLICITO dei parser di candidato e ricevitore per identità RC3.6, con verifica di null/z e confini, non modifica a v15 o promozione generale. Il caso CORE_SIZE_LIMIT resta avviso, non dati. Nessuna duplicazione M1/store.py/reader. Non avviare nuovi alert, non modificare produzione RC3.3, EDGE-001, COT-001, C014, QA COT 04/01/2027 o roadmap A/B/C. Rollback: nessuna installazione; originali pin e ramo D preservati.

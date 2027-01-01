@@ -1,0 +1,18 @@
+test_build (__main__.Candidate.test_build) ... ok
+test_independent_day_week_and_zero (__main__.Candidate.test_independent_day_week_and_zero) ... ok
+test_non_vwap_science_identical (__main__.Candidate.test_non_vwap_science_identical) ... ok
+test_positive_state_exhaustive (__main__.Candidate.test_positive_state_exhaustive) ... ok
+test_request_sites_and_sender_exact (__main__.Candidate.test_request_sites_and_sender_exact) ... ok
+test_vwap_state_exact_guard (__main__.Candidate.test_vwap_state_exact_guard) ... ok
+test_wire_shape_and_codec (__main__.Candidate.test_wire_shape_and_codec) ... ok
+test_z_null_never_increases_core_for_finite_rendering (__main__.Candidate.test_z_null_never_increases_core_for_finite_rendering) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.633s
+
+OK
+
+Modeled 500,000 transitions across 100,000 5-bar sequences (one anchor; D/W code checked independently).
+Envelope shape RC3.5 accepted; RC3.6 rejected as expected.
+CORE_SIZE_LIMIT RC3.5 accepted; RC3.6 rejected as expected.
+2 paired synthetic cases. No receiver change or HTTP call.
