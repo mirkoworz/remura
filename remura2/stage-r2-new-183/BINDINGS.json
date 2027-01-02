@@ -1,0 +1,384 @@
+{
+  "version": "R2-NEW.183",
+  "status": "evidence manifest, not runtime registry; exact actual receipt URLs from prior report, no new HTTP",
+  "bindings": [
+    {
+      "series": "NG.NW2_EPG0_SWO_R48_BCF.W",
+      "unit": "BCF",
+      "title": "Lower 48 States Natural Gas Working Underground Storage (Billion Cubic Feet)",
+      "url": "https://www.eia.gov/dnav/ng/hist/nw2_epg0_swo_r48_bcfw.htm",
+      "profile": "EIA_PUBLIC_WEEKLY_DNAV_NG_LEGACY_V1",
+      "parser": "stage-r2-new-179/gas_legacy_179.py",
+      "private_dir": "stage-r2-new-178/private-batch/NG.NW2_EPG0_SWO_R48_BCF.W",
+      "report": "stage-r2-new-179/REPORT.json",
+      "expected": {
+        "receipt": {
+          "content_type": "text/html",
+          "http_status": 200,
+          "raw_bytes": 94360,
+          "received_at": "2027-01-02T07:33:29.473156+00:00",
+          "sha256": "bbd81b58c9220ab69cfe89b26ceafff2c690eb6b986dec9f8771739c182e7667",
+          "synthetic": false,
+          "url": "https://www.eia.gov/dnav/ng/hist/nw2_epg0_swo_r48_bcfw.htm"
+        },
+        "capture_id": "9ef1162d83d4cf611bf143c1df1989a7ff2603a08f0dafbab4648c9644abe955",
+        "release_date": "2026-12-31",
+        "history_rows": 887,
+        "history_first": "2010-01-01",
+        "history_last": "2026-12-25",
+        "window_rows": 56
+      }
+    },
+    {
+      "series": "NG.RNGWHHD.W",
+      "unit": "$/MMBTU",
+      "title": "Henry Hub Natural Gas Spot Price (Dollars per Million Btu)",
+      "url": "https://www.eia.gov/dnav/ng/hist/rngwhhdw.htm",
+      "profile": "EIA_PUBLIC_WEEKLY_DNAV_HENRY_HUB_PRICE_V1",
+      "parser": "stage-r2-new-182/henry_legacy_182.py",
+      "private_dir": "stage-r2-new-182/private",
+      "report": "stage-r2-new-182/REPORT.json",
+      "expected": {
+        "receipt": {
+          "content_type": "text/html",
+          "http_status": 200,
+          "raw_bytes": 162503,
+          "received_at": "2027-01-02T11:51:10.991938+00:00",
+          "sha256": "de7368351a6a3a1cc0976f40c3fa775d1503e3d3d5cdf1cbd0cd7295d297d231",
+          "synthetic": false,
+          "url": "https://www.eia.gov/dnav/ng/hist/rngwhhdw.htm"
+        },
+        "capture_id": "a24b4af65ca754cc8a46507fb6be2a01f7d20de76c02b1b531bbddf06e588b3f",
+        "release_date": "2026-12-30",
+        "history_rows": 1563,
+        "history_first": "1997-01-10",
+        "history_last": "2026-12-25",
+        "window_rows": 56
+      }
+    },
+    {
+      "series": "PET.WCESTUS1.W",
+      "unit": "MBBL",
+      "title": "Weekly U.S. Ending Stocks excluding SPR of Crude Oil (Thousand Barrels)",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCESTUS1",
+      "profile": "EIA_PUBLIC_WEEKLY_DNAV_V1",
+      "parser": "stage-r2-new-177/eia_weekly_public_177.py",
+      "private_dir": "stage-r2-new-177/private-pilot",
+      "report": "stage-r2-new-177/PILOT-REPORT.json",
+      "expected": {
+        "receipt": {
+          "content_type": "text/html",
+          "http_status": 200,
+          "raw_bytes": 244818,
+          "received_at": "2027-01-02T07:08:06.134530+00:00",
+          "sha256": "0cf916fc92de8259171c454f5c465e1122d00c8fa6278ec257477ba104155da6",
+          "synthetic": false,
+          "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCESTUS1"
+        },
+        "capture_id": "3ca42d6dbe1219db32a9bb4aba2f3931a3937732f19e3bf87e61f133511c6211",
+        "release_date": "2026-12-30",
+        "history_rows": 2309,
+        "history_first": "1982-08-20",
+        "history_last": "2026-12-25",
+        "window_rows": 56
+      }
+    },
+    {
+      "series": "PET.WCREXUS2.W",
+      "unit": "MBBL/D",
+      "title": "Weekly U.S. Exports of Crude Oil (Thousand Barrels per Day)",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCREXUS2",
+      "profile": "EIA_PUBLIC_WEEKLY_DNAV_V1",
+      "parser": "stage-r2-new-180/eia_weekly_public_180.py",
+      "private_dir": "stage-r2-new-180/private-batch/PET.WCREXUS2.W",
+      "report": "stage-r2-new-180/BATCH-REPORT.json",
+      "expected": {
+        "receipt": {
+          "content_type": "text/html",
+          "http_status": 200,
+          "raw_bytes": 191901,
+          "received_at": "2027-01-02T09:43:40.934557+00:00",
+          "sha256": "41019c99665b509a19f549ec20df689185e714bfba8beba692822eafb7e663a7",
+          "synthetic": false,
+          "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCREXUS2"
+        },
+        "capture_id": "232b9991d44b3b4ad3b32704049f8be70bcff3d066070d7daeb4e25c5e2c2207",
+        "release_date": "2026-12-30",
+        "history_rows": 1873,
+        "history_first": "1991-02-08",
+        "history_last": "2026-12-25",
+        "window_rows": 56
+      }
+    },
+    {
+      "series": "PET.WCRFPUS2.W",
+      "unit": "MBBL/D",
+      "title": "Weekly U.S. Field Production of Crude Oil (Thousand Barrels per Day)",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=w&n=pet&s=wcrfpus2",
+      "profile": "EIA_PUBLIC_WEEKLY_DNAV_V1",
+      "parser": "stage-r2-new-180/eia_weekly_public_180.py",
+      "private_dir": "stage-r2-new-180/private-batch/PET.WCRFPUS2.W",
+      "report": "stage-r2-new-180/BATCH-REPORT.json",
+      "expected": {
+        "receipt": {
+          "content_type": "text/html",
+          "http_status": 200,
+          "raw_bytes": 238755,
+          "received_at": "2027-01-02T09:43:27.653734+00:00",
+          "sha256": "98022ebee292ca4d0a283b0a8ba34bbac8ae1fbf897a0cdfe37fe83a459b56fa",
+          "synthetic": false,
+          "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=w&n=pet&s=wcrfpus2"
+        },
+        "capture_id": "2c631bcfc825916ae2b867f289935cfb0584b9f77430c4f9f747c71ea49205fe",
+        "release_date": "2026-12-30",
+        "history_rows": 2292,
+        "history_first": "1983-01-07",
+        "history_last": "2026-12-25",
+        "window_rows": 56
+      }
+    },
+    {
+      "series": "PET.WCRIMUS2.W",
+      "unit": "MBBL/D",
+      "title": "Weekly U.S. Imports of Crude Oil (Thousand Barrels per Day)",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCRIMUS2",
+      "profile": "EIA_PUBLIC_WEEKLY_DNAV_V1",
+      "parser": "stage-r2-new-180/eia_weekly_public_180.py",
+      "private_dir": "stage-r2-new-180/private-batch/PET.WCRIMUS2.W",
+      "report": "stage-r2-new-180/BATCH-REPORT.json",
+      "expected": {
+        "receipt": {
+          "content_type": "text/html",
+          "http_status": 200,
+          "raw_bytes": 201383,
+          "received_at": "2027-01-02T09:43:34.344615+00:00",
+          "sha256": "c7986a6b4961d4c8dc4402a5943d692f836ee5c51cb880a102fc6e21eefcd40a",
+          "synthetic": false,
+          "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCRIMUS2"
+        },
+        "capture_id": "d8c35b0180d0f246ad723a880158640fc8a593944ec1bad201cd2ad353135d47",
+        "release_date": "2026-12-30",
+        "history_rows": 1930,
+        "history_first": "1990-01-05",
+        "history_last": "2026-12-25",
+        "window_rows": 56
+      }
+    },
+    {
+      "series": "PET.WCRRIUS2.W",
+      "unit": "MBBL/D",
+      "title": "Weekly U.S. Refiner Net Input of Crude Oil (Thousand Barrels per Day)",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCRRIUS2",
+      "profile": "EIA_PUBLIC_WEEKLY_DNAV_V1",
+      "parser": "stage-r2-new-180/eia_weekly_public_180.py",
+      "private_dir": "stage-r2-new-180/private-batch/PET.WCRRIUS2.W",
+      "report": "stage-r2-new-180/BATCH-REPORT.json",
+      "expected": {
+        "receipt": {
+          "content_type": "text/html",
+          "http_status": 200,
+          "raw_bytes": 242909,
+          "received_at": "2027-01-02T09:43:49.072030+00:00",
+          "sha256": "3c403517e65047f221975794e8167fda3976a2942bd5f5af90c88f04e7c70b62",
+          "synthetic": false,
+          "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCRRIUS2"
+        },
+        "capture_id": "a001a7b9e15987ee2267872c6c962bd10c4c4f4367f5f66fb7951422324ec776",
+        "release_date": "2026-12-30",
+        "history_rows": 2309,
+        "history_first": "1982-08-20",
+        "history_last": "2026-12-25",
+        "window_rows": 56
+      }
+    },
+    {
+      "series": "PET.WCSSTUS1.W",
+      "unit": "MBBL",
+      "title": "Weekly U.S. Ending Stocks of Crude Oil in SPR (Thousand Barrels)",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCSSTUS1",
+      "profile": "EIA_PUBLIC_WEEKLY_DNAV_V1",
+      "parser": "stage-r2-new-178/eia_weekly_public_178.py",
+      "private_dir": "stage-r2-new-178/private-batch/PET.WCSSTUS1.W",
+      "report": "stage-r2-new-178/BATCH-REPORT.json",
+      "expected": {
+        "receipt": {
+          "content_type": "text/html",
+          "http_status": 200,
+          "raw_bytes": 244734,
+          "received_at": "2027-01-02T07:32:00.997362+00:00",
+          "sha256": "4e64e375cc4183423a2f600f3e5d73a8c2e84d7372e61661860d96a70c82622d",
+          "synthetic": false,
+          "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCSSTUS1"
+        },
+        "capture_id": "3c6aa62e9015a06211c531064df04141069a173860b43145284410af7fb35d8e",
+        "release_date": "2026-12-30",
+        "history_rows": 2309,
+        "history_first": "1982-08-20",
+        "history_last": "2026-12-25",
+        "window_rows": 56
+      }
+    },
+    {
+      "series": "PET.WDISTUS1.W",
+      "unit": "MBBL",
+      "title": "Weekly U.S. Ending Stocks of Distillate Fuel Oil (Thousand Barrels)",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WDISTUS1",
+      "profile": "EIA_PUBLIC_WEEKLY_DNAV_V1",
+      "parser": "stage-r2-new-178/eia_weekly_public_178.py",
+      "private_dir": "stage-r2-new-178/private-batch/PET.WDISTUS1.W",
+      "report": "stage-r2-new-178/BATCH-REPORT.json",
+      "expected": {
+        "receipt": {
+          "content_type": "text/html",
+          "http_status": 200,
+          "raw_bytes": 244605,
+          "received_at": "2027-01-02T07:32:19.533968+00:00",
+          "sha256": "c6cb46d8d4b118f2ba154f14637c20ee87fb7a9179373e671c9cff176aaf5bfc",
+          "synthetic": false,
+          "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WDISTUS1"
+        },
+        "capture_id": "a45f361a71080ea5b210da3c56da02f605e1c253000d4eaa47ec0685a23b9020",
+        "release_date": "2026-12-30",
+        "history_rows": 2309,
+        "history_first": "1982-08-20",
+        "history_last": "2026-12-25",
+        "window_rows": 56
+      }
+    },
+    {
+      "series": "PET.WDIUPUS2.W",
+      "unit": "MBBL/D",
+      "title": "Weekly U.S. Product Supplied of Distillate Fuel Oil (Thousand Barrels per Day)",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WDIUPUS2",
+      "profile": "EIA_PUBLIC_WEEKLY_DNAV_V1",
+      "parser": "stage-r2-new-181/eia_weekly_public_181.py",
+      "private_dir": "stage-r2-new-181/private-batch/PET.WDIUPUS2.W",
+      "report": "stage-r2-new-181/BATCH-REPORT.json",
+      "expected": {
+        "receipt": {
+          "content_type": "text/html",
+          "http_status": 200,
+          "raw_bytes": 195547,
+          "received_at": "2027-01-02T09:51:43.589694+00:00",
+          "sha256": "b50a3d9af8070a145459866005e4843d7ccdce80f5265e0f23dbc54fc139f074",
+          "synthetic": false,
+          "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WDIUPUS2"
+        },
+        "capture_id": "ec6e253c70381d472ae963ff14d15e1038a6b29f01ccfd8dc4dc71177a951ede",
+        "release_date": "2026-12-30",
+        "history_rows": 1873,
+        "history_first": "1991-02-08",
+        "history_last": "2026-12-25",
+        "window_rows": 56
+      }
+    },
+    {
+      "series": "PET.WGFUPUS2.W",
+      "unit": "MBBL/D",
+      "title": "Weekly U.S. Product Supplied of Finished Motor Gasoline (Thousand Barrels per Day)",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=wgfupus2",
+      "profile": "EIA_PUBLIC_WEEKLY_DNAV_V1",
+      "parser": "stage-r2-new-181/eia_weekly_public_181.py",
+      "private_dir": "stage-r2-new-181/private-batch/PET.WGFUPUS2.W",
+      "report": "stage-r2-new-181/BATCH-REPORT.json",
+      "expected": {
+        "receipt": {
+          "content_type": "text/html",
+          "http_status": 200,
+          "raw_bytes": 195563,
+          "received_at": "2027-01-02T09:51:38.417917+00:00",
+          "sha256": "f7332ffc8ccc71adfca54e5d73a056fd1938331d788bc5727e48bb53d08c7b72",
+          "synthetic": false,
+          "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=wgfupus2"
+        },
+        "capture_id": "cd4b69a2d89ac75acda60f4137d110e626dd32000ac1258a889b8743f780feb4",
+        "release_date": "2026-12-30",
+        "history_rows": 1873,
+        "history_first": "1991-02-08",
+        "history_last": "2026-12-25",
+        "window_rows": 56
+      }
+    },
+    {
+      "series": "PET.WGTSTUS1.W",
+      "unit": "MBBL",
+      "title": "Weekly U.S. Ending Stocks of Total Gasoline (Thousand Barrels)",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WGTSTUS1",
+      "profile": "EIA_PUBLIC_WEEKLY_DNAV_V1",
+      "parser": "stage-r2-new-178/eia_weekly_public_178.py",
+      "private_dir": "stage-r2-new-178/private-batch/PET.WGTSTUS1.W",
+      "report": "stage-r2-new-178/BATCH-REPORT.json",
+      "expected": {
+        "receipt": {
+          "content_type": "text/html",
+          "http_status": 200,
+          "raw_bytes": 204652,
+          "received_at": "2027-01-02T07:32:13.758213+00:00",
+          "sha256": "8cd3cd1cef486b38cfe9dc348b8059735630b478a3eca47f91d7ab2fedd802d1",
+          "synthetic": false,
+          "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WGTSTUS1"
+        },
+        "capture_id": "45b346855a8e6e475afd3d28e92707d4f32c5ad16c9fd9f2bbb28163852d6a35",
+        "release_date": "2026-12-30",
+        "history_rows": 1930,
+        "history_first": "1990-01-05",
+        "history_last": "2026-12-25",
+        "window_rows": 56
+      }
+    },
+    {
+      "series": "PET.WKJUPUS2.W",
+      "unit": "MBBL/D",
+      "title": "Weekly U.S. Product Supplied of Kerosene-Type Jet Fuel (Thousand Barrels per Day)",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WKJUPUS2",
+      "profile": "EIA_PUBLIC_WEEKLY_DNAV_V1",
+      "parser": "stage-r2-new-181/eia_weekly_public_181.py",
+      "private_dir": "stage-r2-new-181/private-batch/PET.WKJUPUS2.W",
+      "report": "stage-r2-new-181/BATCH-REPORT.json",
+      "expected": {
+        "receipt": {
+          "content_type": "text/html",
+          "http_status": 200,
+          "raw_bytes": 195502,
+          "received_at": "2027-01-02T09:51:49.070686+00:00",
+          "sha256": "66014f830e34878aa5c619b29e5c1e47a6ef69d1facf6b389b5ddff14a267a35",
+          "synthetic": false,
+          "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WKJUPUS2"
+        },
+        "capture_id": "d94d46c239cd1ff342998ce94f165d8fbcd9677446cc5879858b75d47a2eeb1d",
+        "release_date": "2026-12-30",
+        "history_rows": 1873,
+        "history_first": "1991-02-08",
+        "history_last": "2026-12-25",
+        "window_rows": 56
+      }
+    },
+    {
+      "series": "PET.WRPUPUS2.W",
+      "unit": "MBBL/D",
+      "title": "Weekly U.S. Product Supplied of Petroleum Products (Thousand Barrels per Day)",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WRPUPUS2",
+      "profile": "EIA_PUBLIC_WEEKLY_DNAV_V1",
+      "parser": "stage-r2-new-181/eia_weekly_public_181.py",
+      "private_dir": "stage-r2-new-181/private-batch/PET.WRPUPUS2.W",
+      "report": "stage-r2-new-181/BATCH-REPORT.json",
+      "expected": {
+        "receipt": {
+          "content_type": "text/html",
+          "http_status": 200,
+          "raw_bytes": 198786,
+          "received_at": "2027-01-02T09:51:33.335861+00:00",
+          "sha256": "792e98760a0a222dd842b4358497331da4bc45cad308ca5ec7addef736cc26e6",
+          "synthetic": false,
+          "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WRPUPUS2"
+        },
+        "capture_id": "379a56404072cf26a148a869de9f4949c3c2eb4678f5a9ce9bebc7701e938390",
+        "release_date": "2026-12-30",
+        "history_rows": 1885,
+        "history_first": "1990-11-09",
+        "history_last": "2026-12-25",
+        "window_rows": 56
+      }
+    }
+  ]
+}
