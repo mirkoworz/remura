@@ -1,0 +1,20 @@
+# CHECKPOINT R2-NEW.178 — 02/01/2027 08:36 CET — GRUPPO B
+Mirko proprietario/amministratore. Oracle host_a388706d7f074a49; contesto sxc_FNFYA09D base rev236. Repository mirkoworz/remura ramo remura2/rebuild-20261215. Precedenti .176 e .177 integralmente validi, non ripetere i test conclusi. A sxc_ZM98JNAA; C sxc_25EA53JJ; D sxc_C1PDS24D.
+
+## Esito
+PASS_THREE_PUBLIC_SOURCES / HOLD_GAS_SCHEMA / HOLD_PERSISTENCE. Autorizzati e svolti quattro accessi seriali separati al canale pubblico EIA DNav, ciascuno con una riserva quota centrale; HTTP200 URL esatto e nessuna credenziale, redirect, retry, proxy o chiamata all'API bloccata. Stop all'ultimo per schema. Tre serie petrolifere: 54/54 overlap esatto ciascuna sulle osservazioni API pregresse 05/12/2025–11/12/2026, 56 settimanali selezionate, nessun gap/null/discrepanza, release stampata 30/12, 2 nuovi periodi 18 e 25/12, MBBL. Gas: HOLD, nessuna osservazione validata; struttura senza FloatTitle (8 tabelle non classificate), nessun confronto archivio. Cumulativo .177+.178 4/14 serie reali e 216/216 match storico; 10 non validate. Nessuna attestazione point-in-time. Report completo BATCH-REPORT.json.
+
+| Serie | Esito | Byte raw | SHA256 |
+| --- | --- | ---: | --- |
+| PET.WCSSTUS1.W | pass | 244734 | 4e64e375cc4183423a2f600f3e5d73a8c2e84d7372e61661860d96a70c82622d |
+| PET.WGTSTUS1.W | pass | 204652 | 8cd3cd1cef486b38cfe9dc348b8059735630b478a3eca47f91d7ab2fedd802d1 |
+| PET.WDISTUS1.W | pass | 244605 | c6cb46d8d4b118f2ba154f14637c20ee87fb7a9179373e671c9cff176aaf5bfc |
+| NG.NW2_EPG0_SWO_R48_BCF.W | hold_parser_or_archive | 94360 | bbd81b58c9220ab69cfe89b26ceafff2c690eb6b986dec9f8771739c182e7667 |
+
+Ricevute UTC autentiche: PET.WCSSTUS1.W 2027-01-02T07:32:00.997362+00:00; PET.WGTSTUS1.W 2027-01-02T07:32:13.758213+00:00; PET.WDISTUS1.W 2027-01-02T07:32:19.533968+00:00; NG.NW2_EPG0_SWO_R48_BCF.W 2027-01-02T07:33:29.473156+00:00. 788351 byte totali raw, Oracle /srv/remura2/stage-r2-new-178/private-batch/<serie>/ (0700, file 0600 uid996), receipt e SHA coerenti, nessun raw su Git. Verifica finale ledger 4 reservation unità1 ciascuna, budget EIA 6/24 (2 precedenti incluse), 18 residue; è budget interno non fatturazione. Picco RSS osservato 49648KiB; tempi per singola richiesta 3.188s, 3.2274s, 4.6194s, 1.291s (incluso pacing). Nessun nuovo costo approvato. 7/7 pin operativi .176 invariati. Nuovi test mirati Oracle 8/8 PASS, non rieseguiti .176/.177. Stage /srv/remura2/stage-r2-new-178 e Git remura2/stage-r2-new-178, 7/7 file identici verificati Oracle/Git commit 45d12d1536cb5e168b72a26ec2ae1e4d35de5203. Solo code/test/metadata/contratto/manifest, nessuna produzione o installazione.
+
+## Prossimo step
+Alto: progettare in isolamento contratto parser specifico gas dalla copia HTML già disponibile; identificazione esatta e univoca di tabella, titolo, unità, intestazioni, cadenza, date, prove negative mirate; non allentare parser petrolifero. Se passa, solo confronto read-only sullo storico, senza nuove richieste EIA (nuova autorizzazione per successivo lotto). Nessuna persistenza, merge API/public, nuova freschezza o go-live prima delle 14/14 validazioni e contratto esplicito fonte/provenienza/precedenza/retention/accesso/freschezza. API403 HOLD no bypass. C014 macro 5/6 EIA FAIL, staging only. Nessun force run.
+
+## Roadmap e invarianti
+Conservare integralmente rev236 e tutte antecedenti, .173 chiusa, .175 LAB PASS / MAIN HOLD (nessuna arm senza nuova sessione normale verificata dopo QA e tutti i gate .171/.167/.151 e specifica autorizzazione Mirko; rollback v15, non .153). QA COT-001 04/01/2027, verifica passiva clock/cTrader vicino alla QA al livello Medio, EDGE-001 invariato. RC3.4 main HOLD, RC3.5 HOLD; D007C2 reale HOLD P1–P3, D008 reale HOLD, no sizing/no duplicati M1/no store.py. Nessun aggiornamento Control Center perché proiezioni/produzione non mutate. Preservare backup, storico, controllo nativo amministratore e quote. Prossime scadenze naturali TIC 05/01, NYFED 07/01, EIA 08/01, niente forzature.
