@@ -1,0 +1,6 @@
+{
+  "ok": true,
+  "output": "test_authorized_read_scope_all_four (__main__.ScopeTests.test_authorized_read_scope_all_four) ... ok\ntest_batch_exact_order (__main__.ScopeTests.test_batch_exact_order) ... ok\ntest_distinct_ledger_ids (__main__.ScopeTests.test_distinct_ledger_ids) ... ok\ntest_exact_numeric_and_null (__main__.ScopeTests.test_exact_numeric_and_null) ... ok\ntest_import_and_read_parser_no_network (__main__.ScopeTests.test_import_and_read_parser_no_network) ... ok\ntest_independent_mismatch_categories (__main__.ScopeTests.test_independent_mismatch_categories) ... ok\ntest_outside_scope_denied_including_prior (__main__.ScopeTests.test_outside_scope_denied_including_prior) ... ok\ntest_real_memory_write_rejected (__main__.ScopeTests.test_real_memory_write_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.008s\n\nOK",
+  "duration": 0.26,
+  "returncode": 0
+}
