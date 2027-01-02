@@ -1,0 +1,7 @@
+{
+  "version": "R2-NEW.177",
+  "status": "PASS_NEW_SYNTHETIC_LAYOUT_TESTS",
+  "tests": 13,
+  "python": "3.12.16",
+  "test_output": "test_candidate_without_legacy_wrapper (__main__.PilotLayout.test_candidate_without_legacy_wrapper) ... ok\ntest_digest_still_required (__main__.PilotLayout.test_digest_still_required) ... ok\ntest_duplicate_candidate_fails (__main__.PilotLayout.test_duplicate_candidate_fails) ... ok\ntest_fake_header_outside_target_ignored (__main__.PilotLayout.test_fake_header_outside_target_ignored) ... ok\ntest_legacy_outer_layout_isolated (__main__.PilotLayout.test_legacy_outer_layout_isolated) ... ok\ntest_malformed_cell_in_candidate_fails (__main__.PilotLayout.test_malformed_cell_in_candidate_fails) ... ok\ntest_nested_table_in_candidate_fails (__main__.PilotLayout.test_nested_table_in_candidate_fails) ... ok\ntest_no_candidate_class_fails (__main__.PilotLayout.test_no_candidate_class_fails) ... ok\ntest_real_receipt_first_series_read_only (__main__.PilotLayout.test_real_receipt_first_series_read_only) ... ok\ntest_real_receipt_other_series_denied (__main__.PilotLayout.test_real_receipt_other_series_denied) ... ok\ntest_release_not_publication_timestamp (__main__.PilotLayout.test_release_not_publication_timestamp) ... ok\ntest_synthetic_memory_still_works (__main__.PilotLayout.test_synthetic_memory_still_works) ... ok\ntest_title_and_units_still_required (__main__.PilotLayout.test_title_and_units_still_required) ... ok\n\n----------------------------------------------------------------------\nRan 13 tests in 0.013s\n\nOK\n"
+}
