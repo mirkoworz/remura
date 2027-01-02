@@ -1,0 +1,465 @@
+{
+  "version": "R2-NEW.180",
+  "status": "PASS_FOUR_PUBLIC_FLOW_SOURCES_HOLD_PERSISTENCE",
+  "date": "2027-01-02",
+  "scope": "Four sequential public DNav calls, exact prior 54/56 coverage and release date gate; no retry/no API/no credentials/no production/archive writes or PIT certification",
+  "preflight": {
+    "now": "2027-01-02T09:40:56.907322+00:00",
+    "start": "2025-11-29",
+    "end": "2027-01-02",
+    "prior": {
+      "PET.WCRFPUS2.W": [
+        54,
+        "2025-12-05",
+        "2026-12-11",
+        "MBBL/D",
+        0,
+        "2026-12-18T19:30:21.211734+00:00"
+      ],
+      "PET.WCRIMUS2.W": [
+        54,
+        "2025-12-05",
+        "2026-12-11",
+        "MBBL/D",
+        0,
+        "2026-12-18T19:30:23.786822+00:00"
+      ],
+      "PET.WCREXUS2.W": [
+        54,
+        "2025-12-05",
+        "2026-12-11",
+        "MBBL/D",
+        0,
+        "2026-12-18T19:30:26.678119+00:00"
+      ],
+      "PET.WCRRIUS2.W": [
+        54,
+        "2025-12-05",
+        "2026-12-11",
+        "MBBL/D",
+        0,
+        "2026-12-18T19:30:29.627147+00:00"
+      ]
+    },
+    "budget": [
+      6,
+      24
+    ],
+    "prior_180_reservations": 0
+  },
+  "results": [
+    {
+      "attempted_http": 1,
+      "budget": [
+        7,
+        24
+      ],
+      "content_type": "text/html",
+      "exact_final_url": true,
+      "http_status": 200,
+      "last_modified": null,
+      "quota_day": "2027-01-02",
+      "receipt": {
+        "content_type": "text/html",
+        "http_status": 200,
+        "raw_bytes": 238755,
+        "received_at": "2027-01-02T09:43:27.653734+00:00",
+        "sha256": "98022ebee292ca4d0a283b0a8ba34bbac8ae1fbf897a0cdfe37fe83a459b56fa",
+        "synthetic": false,
+        "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=w&n=pet&s=wcrfpus2"
+      },
+      "receipt_reservations": 1,
+      "request_started_at": "2027-01-02T09:43:19.894559+00:00",
+      "reservation": "granted",
+      "rss_kib": 49676,
+      "series": "PET.WCRFPUS2.W",
+      "server_date": "2027-01-02T09:43:27+00:00",
+      "status": "pass",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=w&n=pet&s=wcrfpus2",
+      "validation": {
+        "actual_archive_written": false,
+        "ambiguous_latest_periods": [],
+        "api_overlap": {
+          "api_first": "2025-12-05",
+          "api_last": "2026-12-11",
+          "api_last_receipt": "2026-12-18T19:30:21.211734+00:00",
+          "api_rows": 54,
+          "common": 54,
+          "exact_numeric_or_both_null": 54,
+          "null_mismatch": [],
+          "numeric_mismatch": [],
+          "prior_api_only_periods": [],
+          "public_only_nulls": [],
+          "public_only_periods": [
+            "2026-12-18",
+            "2026-12-25"
+          ],
+          "unit_mismatch": []
+        },
+        "capture_id": "2c631bcfc825916ae2b867f289935cfb0584b9f77430c4f9f747c71ea49205fe",
+        "gap_count": 0,
+        "history_first": "1983-01-07",
+        "history_last": "2026-12-25",
+        "history_rows": 2292,
+        "leading_days": 6,
+        "parse_and_overlap_seconds": 0.2177,
+        "point_in_time_attested": false,
+        "received_at": "2027-01-02T09:43:27.653734+00:00",
+        "release_date": "2026-12-30",
+        "status": "pass",
+        "trailing_days": 8,
+        "unit": "MBBL/D",
+        "window_first": "2025-12-05",
+        "window_last": "2026-12-25",
+        "window_nulls": 0,
+        "window_rows": 56
+      },
+      "version": "R2-NEW.180",
+      "wall_seconds": 7.9875
+    },
+    {
+      "attempted_http": 1,
+      "budget": [
+        8,
+        24
+      ],
+      "content_type": "text/html",
+      "exact_final_url": true,
+      "http_status": 200,
+      "last_modified": null,
+      "quota_day": "2027-01-02",
+      "receipt": {
+        "content_type": "text/html",
+        "http_status": 200,
+        "raw_bytes": 201383,
+        "received_at": "2027-01-02T09:43:34.344615+00:00",
+        "sha256": "c7986a6b4961d4c8dc4402a5943d692f836ee5c51cb880a102fc6e21eefcd40a",
+        "synthetic": false,
+        "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCRIMUS2"
+      },
+      "receipt_reservations": 1,
+      "request_started_at": "2027-01-02T09:43:29.911265+00:00",
+      "reservation": "granted",
+      "rss_kib": 49648,
+      "series": "PET.WCRIMUS2.W",
+      "server_date": "2027-01-02T09:43:34+00:00",
+      "status": "pass",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCRIMUS2",
+      "validation": {
+        "actual_archive_written": false,
+        "ambiguous_latest_periods": [],
+        "api_overlap": {
+          "api_first": "2025-12-05",
+          "api_last": "2026-12-11",
+          "api_last_receipt": "2026-12-18T19:30:23.786822+00:00",
+          "api_rows": 54,
+          "common": 54,
+          "exact_numeric_or_both_null": 54,
+          "null_mismatch": [],
+          "numeric_mismatch": [],
+          "prior_api_only_periods": [],
+          "public_only_nulls": [],
+          "public_only_periods": [
+            "2026-12-18",
+            "2026-12-25"
+          ],
+          "unit_mismatch": []
+        },
+        "capture_id": "d8c35b0180d0f246ad723a880158640fc8a593944ec1bad201cd2ad353135d47",
+        "gap_count": 0,
+        "history_first": "1990-01-05",
+        "history_last": "2026-12-25",
+        "history_rows": 1930,
+        "leading_days": 6,
+        "parse_and_overlap_seconds": 0.1421,
+        "point_in_time_attested": false,
+        "received_at": "2027-01-02T09:43:34.344615+00:00",
+        "release_date": "2026-12-30",
+        "status": "pass",
+        "trailing_days": 8,
+        "unit": "MBBL/D",
+        "window_first": "2025-12-05",
+        "window_last": "2026-12-25",
+        "window_nulls": 0,
+        "window_rows": 56
+      },
+      "version": "R2-NEW.180",
+      "wall_seconds": 4.5845
+    },
+    {
+      "attempted_http": 1,
+      "budget": [
+        9,
+        24
+      ],
+      "content_type": "text/html",
+      "exact_final_url": true,
+      "http_status": 200,
+      "last_modified": null,
+      "quota_day": "2027-01-02",
+      "receipt": {
+        "content_type": "text/html",
+        "http_status": 200,
+        "raw_bytes": 191901,
+        "received_at": "2027-01-02T09:43:40.934557+00:00",
+        "sha256": "41019c99665b509a19f549ec20df689185e714bfba8beba692822eafb7e663a7",
+        "synthetic": false,
+        "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCREXUS2"
+      },
+      "receipt_reservations": 1,
+      "request_started_at": "2027-01-02T09:43:35.597644+00:00",
+      "reservation": "granted",
+      "rss_kib": 49648,
+      "series": "PET.WCREXUS2.W",
+      "server_date": "2027-01-02T09:43:40+00:00",
+      "status": "pass",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCREXUS2",
+      "validation": {
+        "actual_archive_written": false,
+        "ambiguous_latest_periods": [],
+        "api_overlap": {
+          "api_first": "2025-12-05",
+          "api_last": "2026-12-11",
+          "api_last_receipt": "2026-12-18T19:30:26.678119+00:00",
+          "api_rows": 54,
+          "common": 54,
+          "exact_numeric_or_both_null": 54,
+          "null_mismatch": [],
+          "numeric_mismatch": [],
+          "prior_api_only_periods": [],
+          "public_only_nulls": [],
+          "public_only_periods": [
+            "2026-12-18",
+            "2026-12-25"
+          ],
+          "unit_mismatch": []
+        },
+        "capture_id": "232b9991d44b3b4ad3b32704049f8be70bcff3d066070d7daeb4e25c5e2c2207",
+        "gap_count": 0,
+        "history_first": "1991-02-08",
+        "history_last": "2026-12-25",
+        "history_rows": 1873,
+        "leading_days": 6,
+        "parse_and_overlap_seconds": 0.1411,
+        "point_in_time_attested": false,
+        "received_at": "2027-01-02T09:43:40.934557+00:00",
+        "release_date": "2026-12-30",
+        "status": "pass",
+        "trailing_days": 8,
+        "unit": "MBBL/D",
+        "window_first": "2025-12-05",
+        "window_last": "2026-12-25",
+        "window_nulls": 0,
+        "window_rows": 56
+      },
+      "version": "R2-NEW.180",
+      "wall_seconds": 5.4882
+    },
+    {
+      "attempted_http": 1,
+      "budget": [
+        10,
+        24
+      ],
+      "content_type": "text/html",
+      "exact_final_url": true,
+      "http_status": 200,
+      "last_modified": null,
+      "quota_day": "2027-01-02",
+      "receipt": {
+        "content_type": "text/html",
+        "http_status": 200,
+        "raw_bytes": 242909,
+        "received_at": "2027-01-02T09:43:49.072030+00:00",
+        "sha256": "3c403517e65047f221975794e8167fda3976a2942bd5f5af90c88f04e7c70b62",
+        "synthetic": false,
+        "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCRRIUS2"
+      },
+      "receipt_reservations": 1,
+      "request_started_at": "2027-01-02T09:43:42.300269+00:00",
+      "reservation": "granted",
+      "rss_kib": 49648,
+      "series": "PET.WCRRIUS2.W",
+      "server_date": "2027-01-02T09:43:49+00:00",
+      "status": "pass",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCRRIUS2",
+      "validation": {
+        "actual_archive_written": false,
+        "ambiguous_latest_periods": [],
+        "api_overlap": {
+          "api_first": "2025-12-05",
+          "api_last": "2026-12-11",
+          "api_last_receipt": "2026-12-18T19:30:29.627147+00:00",
+          "api_rows": 54,
+          "common": 54,
+          "exact_numeric_or_both_null": 54,
+          "null_mismatch": [],
+          "numeric_mismatch": [],
+          "prior_api_only_periods": [],
+          "public_only_nulls": [],
+          "public_only_periods": [
+            "2026-12-18",
+            "2026-12-25"
+          ],
+          "unit_mismatch": []
+        },
+        "capture_id": "a001a7b9e15987ee2267872c6c962bd10c4c4f4367f5f66fb7951422324ec776",
+        "gap_count": 0,
+        "history_first": "1982-08-20",
+        "history_last": "2026-12-25",
+        "history_rows": 2309,
+        "leading_days": 6,
+        "parse_and_overlap_seconds": 0.201,
+        "point_in_time_attested": false,
+        "received_at": "2027-01-02T09:43:49.072030+00:00",
+        "release_date": "2026-12-30",
+        "status": "pass",
+        "trailing_days": 8,
+        "unit": "MBBL/D",
+        "window_first": "2025-12-05",
+        "window_last": "2026-12-25",
+        "window_nulls": 0,
+        "window_rows": 56
+      },
+      "version": "R2-NEW.180",
+      "wall_seconds": 6.9857
+    }
+  ],
+  "proof": {
+    "rows": [
+      {
+        "series": "PET.WCREXUS2.W",
+        "bytes": 191901,
+        "sha256": "41019c99665b509a19f549ec20df689185e714bfba8beba692822eafb7e663a7",
+        "match": true,
+        "files": {
+          "batch-result.json": {
+            "mode": "0o600",
+            "uid": 996
+          },
+          "receipt.json": {
+            "mode": "0o600",
+            "uid": 996
+          },
+          "source.html": {
+            "mode": "0o600",
+            "uid": 996
+          }
+        },
+        "dir_mode": "0o700",
+        "status": "pass"
+      },
+      {
+        "series": "PET.WCRFPUS2.W",
+        "bytes": 238755,
+        "sha256": "98022ebee292ca4d0a283b0a8ba34bbac8ae1fbf897a0cdfe37fe83a459b56fa",
+        "match": true,
+        "files": {
+          "batch-result.json": {
+            "mode": "0o600",
+            "uid": 996
+          },
+          "receipt.json": {
+            "mode": "0o600",
+            "uid": 996
+          },
+          "source.html": {
+            "mode": "0o600",
+            "uid": 996
+          }
+        },
+        "dir_mode": "0o700",
+        "status": "pass"
+      },
+      {
+        "series": "PET.WCRIMUS2.W",
+        "bytes": 201383,
+        "sha256": "c7986a6b4961d4c8dc4402a5943d692f836ee5c51cb880a102fc6e21eefcd40a",
+        "match": true,
+        "files": {
+          "batch-result.json": {
+            "mode": "0o600",
+            "uid": 996
+          },
+          "receipt.json": {
+            "mode": "0o600",
+            "uid": 996
+          },
+          "source.html": {
+            "mode": "0o600",
+            "uid": 996
+          }
+        },
+        "dir_mode": "0o700",
+        "status": "pass"
+      },
+      {
+        "series": "PET.WCRRIUS2.W",
+        "bytes": 242909,
+        "sha256": "3c403517e65047f221975794e8167fda3976a2942bd5f5af90c88f04e7c70b62",
+        "match": true,
+        "files": {
+          "batch-result.json": {
+            "mode": "0o600",
+            "uid": 996
+          },
+          "receipt.json": {
+            "mode": "0o600",
+            "uid": 996
+          },
+          "source.html": {
+            "mode": "0o600",
+            "uid": 996
+          }
+        },
+        "dir_mode": "0o700",
+        "status": "pass"
+      }
+    ],
+    "root_mode": "0o700",
+    "budget": [
+      [
+        10,
+        24
+      ]
+    ],
+    "reservations": [
+      [
+        "eia-public:R2-NEW.180:PET.WCREXUS2.W:2027-01-02",
+        1
+      ],
+      [
+        "eia-public:R2-NEW.180:PET.WCRFPUS2.W:2027-01-02",
+        1
+      ],
+      [
+        "eia-public:R2-NEW.180:PET.WCRIMUS2.W:2027-01-02",
+        1
+      ],
+      [
+        "eia-public:R2-NEW.180:PET.WCRRIUS2.W:2027-01-02",
+        1
+      ]
+    ],
+    "pins": {
+      "collectors/eia_energy.py": true,
+      "collectors/eia_monthly_public.py": true,
+      "collectors/eia_weekly.py": true,
+      "desk_c014/contract.py": true,
+      "desk_c014/producer.py": true,
+      "engine/quota.py": true,
+      "engine/storage.py": true,
+      "stage-r2-new-178/eia_weekly_public_178.py": true,
+      "stage-r2-new-178/batch_public_178.py": true,
+      "stage-r2-new-179/gas_legacy_179.py": true,
+      "stage-r2-new-179/compare_gas_179.py": true
+    }
+  },
+  "cumulative": {
+    "passed_series": 9,
+    "documentary_series": 14,
+    "common_exact": 486,
+    "remaining_unvalidated": 5
+  },
+  "raw_bytes": 874948
+}
