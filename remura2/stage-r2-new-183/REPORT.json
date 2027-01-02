@@ -1,0 +1,254 @@
+{
+  "version": "R2-NEW.183",
+  "preflight": [
+    {
+      "archive": {
+        "size": 4890624,
+        "mode": "0o600",
+        "uid": 996,
+        "regular": true
+      },
+      "schema": [
+        [
+          "eia_captures",
+          "CREATE TABLE eia_captures(\n id TEXT PRIMARY KEY, series_id TEXT NOT NULL, received_at TEXT NOT NULL,\n period_start TEXT NOT NULL, period_end TEXT NOT NULL, source_url TEXT NOT NULL,\n sha256 TEXT NOT NULL, raw_bytes INTEGER NOT NULL, compressed BLOB NOT NULL, rows INTEGER NOT NULL)"
+        ],
+        [
+          "eia_captures_series",
+          "CREATE INDEX eia_captures_series ON eia_captures(series_id,received_at)"
+        ],
+        [
+          "eia_values",
+          "CREATE TABLE eia_values(\n capture_id TEXT NOT NULL REFERENCES eia_captures(id), period TEXT NOT NULL,\n source_key TEXT NOT NULL, value_text TEXT, units TEXT NOT NULL, description TEXT NOT NULL,\n PRIMARY KEY(capture_id,period))"
+        ]
+      ],
+      "source_groups": [
+        [
+          "api_exact",
+          28,
+          14,
+          "2026-12-17T21:28:41.400723+00:00",
+          "2026-12-18T19:30:43.211776+00:00",
+          16110514,
+          447894,
+          15892
+        ]
+      ],
+      "value_count": 15892,
+      "db_pages": 1194,
+      "free_pages": 0,
+      "page_size": 4096,
+      "journal_mode": "wal"
+    },
+    {
+      "budget": [
+        15,
+        24
+      ],
+      "units": [
+        15,
+        15
+      ]
+    },
+    {
+      "disk_free": 44656287744,
+      "new_stage_exists": false,
+      "stage_dirs": [
+        "stage-r2-new-170",
+        "stage-r2-new-171",
+        "stage-r2-new-172",
+        "stage-r2-new-174",
+        "stage-r2-new-175",
+        "stage-r2-new-176",
+        "stage-r2-new-177",
+        "stage-r2-new-178",
+        "stage-r2-new-179",
+        "stage-r2-new-180",
+        "stage-r2-new-181",
+        "stage-r2-new-182"
+      ],
+      "sidecars": {
+        "-wal": {
+          "size": 0,
+          "mode": "0o600",
+          "uid": 996,
+          "regular": true
+        },
+        "-shm": {
+          "size": 32768,
+          "mode": "0o600",
+          "uid": 996,
+          "regular": true
+        }
+      }
+    }
+  ],
+  "rehearsal": {
+    "actual_archive_written": false,
+    "compressed_bytes": 223132,
+    "delta_db_bytes": 7827456,
+    "empty_db_bytes": 40960,
+    "external_requests": 0,
+    "memory_db_bytes": 7868416,
+    "new_reservations": 0,
+    "normalized_roundtrip": 14,
+    "peak_rss_kib": 49648,
+    "preview_json_bytes": 45156,
+    "previous_overlap_rerun": false,
+    "public_preview_only": true,
+    "raw_bytes": 2856018,
+    "raw_roundtrip": 14,
+    "results": [
+      {
+        "capture_id": "9ef1162d83d4cf611bf143c1df1989a7ff2603a08f0dafbab4648c9644abe955",
+        "compressed_bytes": 8122,
+        "raw_bytes": 94360,
+        "release": "2026-12-31",
+        "rows": 887,
+        "series": "NG.NW2_EPG0_SWO_R48_BCF.W"
+      },
+      {
+        "capture_id": "a24b4af65ca754cc8a46507fb6be2a01f7d20de76c02b1b531bbddf06e588b3f",
+        "compressed_bytes": 11916,
+        "raw_bytes": 162503,
+        "release": "2026-12-30",
+        "rows": 1563,
+        "series": "NG.RNGWHHD.W"
+      },
+      {
+        "capture_id": "3ca42d6dbe1219db32a9bb4aba2f3931a3937732f19e3bf87e61f133511c6211",
+        "compressed_bytes": 21399,
+        "raw_bytes": 244818,
+        "release": "2026-12-30",
+        "rows": 2309,
+        "series": "PET.WCESTUS1.W"
+      },
+      {
+        "capture_id": "232b9991d44b3b4ad3b32704049f8be70bcff3d066070d7daeb4e25c5e2c2207",
+        "compressed_bytes": 12786,
+        "raw_bytes": 191901,
+        "release": "2026-12-30",
+        "rows": 1873,
+        "series": "PET.WCREXUS2.W"
+      },
+      {
+        "capture_id": "2c631bcfc825916ae2b867f289935cfb0584b9f77430c4f9f747c71ea49205fe",
+        "compressed_bytes": 16914,
+        "raw_bytes": 238755,
+        "release": "2026-12-30",
+        "rows": 2292,
+        "series": "PET.WCRFPUS2.W"
+      },
+      {
+        "capture_id": "d8c35b0180d0f246ad723a880158640fc8a593944ec1bad201cd2ad353135d47",
+        "compressed_bytes": 15984,
+        "raw_bytes": 201383,
+        "release": "2026-12-30",
+        "rows": 1930,
+        "series": "PET.WCRIMUS2.W"
+      },
+      {
+        "capture_id": "a001a7b9e15987ee2267872c6c962bd10c4c4f4367f5f66fb7951422324ec776",
+        "compressed_bytes": 18574,
+        "raw_bytes": 242909,
+        "release": "2026-12-30",
+        "rows": 2309,
+        "series": "PET.WCRRIUS2.W"
+      },
+      {
+        "capture_id": "3c6aa62e9015a06211c531064df04141069a173860b43145284410af7fb35d8e",
+        "compressed_bytes": 18691,
+        "raw_bytes": 244734,
+        "release": "2026-12-30",
+        "rows": 2309,
+        "series": "PET.WCSSTUS1.W"
+      },
+      {
+        "capture_id": "a45f361a71080ea5b210da3c56da02f605e1c253000d4eaa47ec0685a23b9020",
+        "compressed_bytes": 21008,
+        "raw_bytes": 244605,
+        "release": "2026-12-30",
+        "rows": 2309,
+        "series": "PET.WDISTUS1.W"
+      },
+      {
+        "capture_id": "ec6e253c70381d472ae963ff14d15e1038a6b29f01ccfd8dc4dc71177a951ede",
+        "compressed_bytes": 14844,
+        "raw_bytes": 195547,
+        "release": "2026-12-30",
+        "rows": 1873,
+        "series": "PET.WDIUPUS2.W"
+      },
+      {
+        "capture_id": "cd4b69a2d89ac75acda60f4137d110e626dd32000ac1258a889b8743f780feb4",
+        "compressed_bytes": 15044,
+        "raw_bytes": 195563,
+        "release": "2026-12-30",
+        "rows": 1873,
+        "series": "PET.WGFUPUS2.W"
+      },
+      {
+        "capture_id": "45b346855a8e6e475afd3d28e92707d4f32c5ad16c9fd9f2bbb28163852d6a35",
+        "compressed_bytes": 17746,
+        "raw_bytes": 204652,
+        "release": "2026-12-30",
+        "rows": 1930,
+        "series": "PET.WGTSTUS1.W"
+      },
+      {
+        "capture_id": "d94d46c239cd1ff342998ce94f165d8fbcd9677446cc5879858b75d47a2eeb1d",
+        "compressed_bytes": 14180,
+        "raw_bytes": 195502,
+        "release": "2026-12-30",
+        "rows": 1873,
+        "series": "PET.WKJUPUS2.W"
+      },
+      {
+        "capture_id": "379a56404072cf26a148a869de9f4949c3c2eb4678f5a9ce9bebc7701e938390",
+        "compressed_bytes": 15924,
+        "raw_bytes": 198786,
+        "release": "2026-12-30",
+        "rows": 1885,
+        "series": "PET.WRPUPUS2.W"
+      }
+    ],
+    "rows": 27215,
+    "science_admitted": false,
+    "source_pins_unchanged": true,
+    "sources": 14,
+    "status": "PASS_RAM_ONLY_REAL_CAPTURE_MATERIALIZATION",
+    "version": "R2-NEW.183",
+    "wall_seconds": 4.2271
+  },
+  "postflight": {
+    "archive_bytes": 4890624,
+    "captures": 28,
+    "values": 15892,
+    "non_api": 0,
+    "new_tables": [],
+    "budget": [
+      15,
+      24
+    ],
+    "reservations": [
+      15,
+      15
+    ],
+    "disk_free": 44656164864,
+    "mem_available_kib": 416292,
+    "legacy_reader_pins": {
+      "group-c-dev/cloudflare_desk.py": "e1971be611af0d231d2bcf690bc40f8287925f5419395c5506bc04506b5bd279",
+      "group-c-dev/desk_sources.py": "d91628f35bcb930fb69923020f7547cda265bc94ed116f22a3a4f4acb1b09d86",
+      "group-c-dev-stage-C.014-INTEGRATED/cloudflare_desk.py": "f9cb085c658900c80f02fdb4c7abd0564182190665966379e74fcb0c6a5bc902",
+      "group-c-dev-stage-C.014-INTEGRATED/desk_sources.py": "27d4ddc6e3aad0663a4541a1eff945247ea83ac8d3ec6bb14a54b5e70832071a",
+      "group-c-dev-stage-C.014-INTEGRATED/desk_projection_v1.py": "abb75a2444cb1b83e135ce9662b362953b401f3ff11ee551d68edb811816edae"
+    }
+  },
+  "limitations": [
+    "memory-only, no file WAL/lock/real persistence acceptance",
+    "actual consumer cutover not tested",
+    "cohort/calendar/committed visibility/scientific admission pending A/C",
+    "raw/values not published",
+    "retention forecasts illustrative only"
+  ]
+}
