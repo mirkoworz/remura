@@ -1,0 +1,171 @@
+{
+  "version": "R2-NEW.182",
+  "acquisition": {
+    "actual_archive_written": false,
+    "attempted_http": 1,
+    "content_type": "text/html",
+    "exact_final_url": true,
+    "http_status": 200,
+    "last_modified": "2026-12-30T14:44:59+00:00",
+    "prior": {
+      "ambiguity": [],
+      "count": 54,
+      "first": "2025-12-05",
+      "last": "2026-12-11",
+      "last_receipt": "2026-12-18T19:30:43.211776+00:00",
+      "unit": "$/MMBTU"
+    },
+    "quota_after": {
+      "budget": [
+        15,
+        24
+      ],
+      "count": 15,
+      "digest": "2f2347e78a8cabc629f5b80af3df21a51d4ac52b41a0dc4b9e1570aef7f20a23",
+      "own": [
+        [
+          "eia-public:R2-NEW.182:NG.RNGWHHD.W:2027-01-02",
+          1
+        ]
+      ],
+      "units": 15
+    },
+    "quota_before": {
+      "budget": [
+        14,
+        24
+      ],
+      "count": 14,
+      "digest": "db7b067b562673c8784c4a4c6a7aed843e77be225c91fa1efb178879d067e58a",
+      "own": [],
+      "units": 14
+    },
+    "quota_day": "2027-01-02",
+    "receipt": {
+      "content_type": "text/html",
+      "http_status": 200,
+      "raw_bytes": 162503,
+      "received_at": "2027-01-02T11:51:10.991938+00:00",
+      "sha256": "de7368351a6a3a1cc0976f40c3fa775d1503e3d3d5cdf1cbd0cd7295d297d231",
+      "synthetic": false,
+      "url": "https://www.eia.gov/dnav/ng/hist/rngwhhdw.htm"
+    },
+    "request_started_at": "2027-01-02T11:51:09.769284+00:00",
+    "reservation": "granted",
+    "rss_kib": 49648,
+    "series": "NG.RNGWHHD.W",
+    "server_date": "2027-01-02T11:51:10+00:00",
+    "status": "raw_isolated",
+    "url": "https://www.eia.gov/dnav/ng/hist/rngwhhdw.htm",
+    "version": "R2-NEW.182",
+    "wall_seconds": 1.3031
+  },
+  "validation": {
+    "actual_archive_written": false,
+    "ambiguous_latest_periods": [],
+    "annual_separators": 30,
+    "api_overlap": {
+      "api_rows": 54,
+      "common": 54,
+      "exact_numeric_or_both_null": 54,
+      "null_mismatch": [],
+      "numeric_mismatch": [],
+      "prior_api_only_periods": [],
+      "public_only_nulls": [],
+      "public_only_periods": [
+        "2026-12-18",
+        "2026-12-25"
+      ],
+      "unit_mismatch": []
+    },
+    "capture_id": "a24b4af65ca754cc8a46507fb6be2a01f7d20de76c02b1b531bbddf06e588b3f",
+    "decimal_comparison": "exact Decimal equality; original 2-place price text retained",
+    "first_unpublished_slot": "1997-01-03",
+    "gap_count": 0,
+    "historical_absent_periods": [
+      "2005-09-30"
+    ],
+    "history_first": "1997-01-10",
+    "history_last": "2026-12-25",
+    "history_nulls": 0,
+    "history_rows": 1563,
+    "implicit_wrapper": true,
+    "leading_days": 6,
+    "new_http_requests": 0,
+    "new_reservations": 0,
+    "next_release_date_printed": "2027-01-06",
+    "pins_unchanged": true,
+    "point_in_time_attested": false,
+    "prior_last_receipt": "2026-12-18T19:30:43.211776+00:00",
+    "profile": "EIA_PUBLIC_WEEKLY_DNAV_HENRY_HUB_PRICE_V1",
+    "quota_after": {
+      "budget": [
+        15,
+        24
+      ],
+      "count": 15,
+      "digest": "2f2347e78a8cabc629f5b80af3df21a51d4ac52b41a0dc4b9e1570aef7f20a23",
+      "own": [
+        [
+          "eia-public:R2-NEW.182:NG.RNGWHHD.W:2027-01-02",
+          1
+        ]
+      ],
+      "units": 15
+    },
+    "quota_before": {
+      "budget": [
+        15,
+        24
+      ],
+      "count": 15,
+      "digest": "2f2347e78a8cabc629f5b80af3df21a51d4ac52b41a0dc4b9e1570aef7f20a23",
+      "own": [
+        [
+          "eia-public:R2-NEW.182:NG.RNGWHHD.W:2027-01-02",
+          1
+        ]
+      ],
+      "units": 15
+    },
+    "quota_snapshot_unchanged": true,
+    "receipt": {
+      "content_type": "text/html",
+      "http_status": 200,
+      "raw_bytes": 162503,
+      "received_at": "2027-01-02T11:51:10.991938+00:00",
+      "sha256": "de7368351a6a3a1cc0976f40c3fa775d1503e3d3d5cdf1cbd0cd7295d297d231",
+      "synthetic": false,
+      "url": "https://www.eia.gov/dnav/ng/hist/rngwhhdw.htm"
+    },
+    "release_date": "2026-12-30",
+    "rss_kib": 49648,
+    "series": "NG.RNGWHHD.W",
+    "status": "pass",
+    "trailing_days": 8,
+    "unit": "$/MMBTU",
+    "version": "R2-NEW.182",
+    "wall_seconds": 0.2074,
+    "window_first": "2025-12-05",
+    "window_last": "2026-12-25",
+    "window_nulls": 0,
+    "window_rows": 56
+  },
+  "prior_parser_stops": [
+    {
+      "reason": "week pairing",
+      "observation": "1997-Jan first Friday slot blank; series first observation 1997-01-10; no imputation"
+    },
+    {
+      "reason": "week cadence",
+      "observation": "2005-09-30 absent between 2005-09-23 and 2005-10-07; exact gap allowed outside comparison window only; no imputation"
+    }
+  ],
+  "cumulative": {
+    "series_passed": 14,
+    "series_total": 14,
+    "matched": 756,
+    "compared": 756
+  },
+  "operational_boundary": "PASS_PUBLIC_SOURCE_BINDING / HOLD_PERSISTENCE, no API access retries or operational activation"
+}
