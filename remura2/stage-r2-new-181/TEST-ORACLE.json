@@ -1,0 +1,6 @@
+{
+  "ok": true,
+  "output": "test_exact_product_binding (__main__.ProductTests.test_exact_product_binding) ... ok\ntest_ledger_four_transitions (__main__.ProductTests.test_ledger_four_transitions) ... ok\ntest_ledger_unexpected_extra_or_stale_rejected (__main__.ProductTests.test_ledger_unexpected_extra_or_stale_rejected) ... ok\ntest_ledger_wrong_cap_rejected (__main__.ProductTests.test_ledger_wrong_cap_rejected) ... ok\ntest_no_alias_gasoline_url (__main__.ProductTests.test_no_alias_gasoline_url) ... ok\ntest_previous_and_final_price_outside_scope (__main__.ProductTests.test_previous_and_final_price_outside_scope) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 0.082s\n\nOK",
+  "duration": 0.51,
+  "returncode": 0
+}
