@@ -1,0 +1,24 @@
+{
+  "version": "R2-NEW.176",
+  "oracle_source_sha256": {
+    "collectors/eia_energy.py": "a9e94f86927f4a2e28191e1b82ec83fce4d297daa28647eff0ad7317cebba69d",
+    "collectors/eia_monthly_public.py": "d102d4199c3ac85d3fe3afac40be22287e256101de389fcad0cd529e24070015",
+    "collectors/eia_weekly.py": "c3c64fb8e471d15cf76b639251827d1a86062aeb23c7ca7fbdc19a4c18a922d1",
+    "desk_c014/contract.py": "abb75a2444cb1b83e135ce9662b362953b401f3ff11ee551d68edb811816edae",
+    "desk_c014/producer.py": "2ea22f7ee410916e45e7dd7136719e80f7603c8d3e31fb52bce9068994a99dda",
+    "engine/quota.py": "ef46e03f9b09c9e321747c85f41d86b8c8ff5b95c5ede7817032c26c193fef06",
+    "engine/storage.py": "874d42995376844873dd156eaa98ded1ed99307d0208bb9d0fae48d31bceb6e6"
+  },
+  "imports": [
+    "collectors/eia_energy.py",
+    "engine/storage.py",
+    "engine/quota.py"
+  ],
+  "informed_by": [
+    "collectors/eia_weekly.py",
+    "collectors/eia_monthly_public.py",
+    "desk_c014/producer.py",
+    "desk_c014/contract.py"
+  ],
+  "actual_source_files_not_modified": true
+}
