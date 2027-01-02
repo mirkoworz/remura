@@ -1,0 +1,6 @@
+{
+  "ok": true,
+  "output": "test_ambiguous_prior_held (__main__.FlowTests.test_ambiguous_prior_held) ... ok\ntest_exact_54_56_coverage (__main__.FlowTests.test_exact_54_56_coverage) ... ok\ntest_exact_flow_contract (__main__.FlowTests.test_exact_flow_contract) ... ok\ntest_incomplete_prior_held (__main__.FlowTests.test_incomplete_prior_held) ... ok\ntest_missing_new_week_held (__main__.FlowTests.test_missing_new_week_held) ... ok\ntest_new_null_held (__main__.FlowTests.test_new_null_held) ... ok\ntest_numeric_difference_held (__main__.FlowTests.test_numeric_difference_held) ... ok\ntest_outside_flow_scope (__main__.FlowTests.test_outside_flow_scope) ... ok\ntest_real_flow_receipt_memory_write_rejected (__main__.FlowTests.test_real_flow_receipt_memory_write_rejected) ... ok\ntest_stale_release_or_misaligned_window_held (__main__.FlowTests.test_stale_release_or_misaligned_window_held) ... ok\ntest_url_case_not_alias (__main__.FlowTests.test_url_case_not_alias) ... ok\ntest_wrong_unit_held (__main__.FlowTests.test_wrong_unit_held) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 0.010s\n\nOK",
+  "duration": 0.26,
+  "returncode": 0
+}
