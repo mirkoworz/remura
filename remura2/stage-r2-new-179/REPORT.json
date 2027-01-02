@@ -1,0 +1,87 @@
+{
+  "actual_archive_written": false,
+  "ambiguous_latest_periods": [],
+  "annual_separators": 17,
+  "api_overlap": {
+    "api_first": "2025-12-05",
+    "api_last": "2026-12-11",
+    "api_last_receipt": "2026-12-18T19:30:41.296400+00:00",
+    "api_rows": 54,
+    "common": 54,
+    "exact_numeric_or_both_null": 54,
+    "null_mismatch": [],
+    "numeric_mismatch": [],
+    "prior_api_only_periods": [],
+    "public_only_nulls": [],
+    "public_only_periods": [
+      "2026-12-18",
+      "2026-12-25"
+    ],
+    "unit_mismatch": []
+  },
+  "capture_id": "9ef1162d83d4cf611bf143c1df1989a7ff2603a08f0dafbab4648c9644abe955",
+  "gap_count": 0,
+  "history_first": "2010-01-01",
+  "history_last": "2026-12-25",
+  "history_nulls": 0,
+  "history_rows": 887,
+  "implicit_wrapper": true,
+  "leading_days": 6,
+  "new_http_requests": 0,
+  "next_release_date_printed": "2027-01-07",
+  "point_in_time_attested": false,
+  "post_pins_unchanged": true,
+  "profile": "EIA_PUBLIC_WEEKLY_DNAV_NG_LEGACY_V1",
+  "quota_after": {
+    "budget": [
+      6,
+      24
+    ],
+    "ledger_digest": "5e59f492aacb5c269f723269bcd4542a206e4dd27adfd7463e360baf9d9eb28a",
+    "reservation_count": 6,
+    "reserved_units": 6
+  },
+  "quota_before": {
+    "budget": [
+      6,
+      24
+    ],
+    "ledger_digest": "5e59f492aacb5c269f723269bcd4542a206e4dd27adfd7463e360baf9d9eb28a",
+    "reservation_count": 6,
+    "reserved_units": 6
+  },
+  "quota_reservations_created": 0,
+  "quota_snapshot_unchanged": true,
+  "receipt": {
+    "content_type": "text/html",
+    "http_status": 200,
+    "raw_bytes": 94360,
+    "received_at": "2027-01-02T07:33:29.473156+00:00",
+    "sha256": "bbd81b58c9220ab69cfe89b26ceafff2c690eb6b986dec9f8771739c182e7667",
+    "synthetic": false,
+    "url": "https://www.eia.gov/dnav/ng/hist/nw2_epg0_swo_r48_bcfw.htm"
+  },
+  "release_date": "2026-12-31",
+  "rss_kib": 49648,
+  "series": "NG.NW2_EPG0_SWO_R48_BCF.W",
+  "source_pins": {
+    ".178 batch runner": true,
+    ".178 petroleum parser": true,
+    "collectors/eia_energy.py": true,
+    "collectors/eia_monthly_public.py": true,
+    "collectors/eia_weekly.py": true,
+    "desk_c014/contract.py": true,
+    "desk_c014/producer.py": true,
+    "engine/quota.py": true,
+    "engine/storage.py": true
+  },
+  "status": "pass",
+  "trailing_days": 8,
+  "unit": "BCF",
+  "version": "R2-NEW.179",
+  "wall_seconds": 0.1012,
+  "window_first": "2025-12-05",
+  "window_last": "2026-12-25",
+  "window_nulls": 0,
+  "window_rows": 56
+}
