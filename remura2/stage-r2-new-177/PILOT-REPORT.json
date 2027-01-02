@@ -1,0 +1,123 @@
+{
+  "version": "R2-NEW.177",
+  "status": "PASS_SINGLE_PUBLIC_SOURCE_READONLY_HOLD_REAL_PERSISTENCE",
+  "source_bindings": "1/14",
+  "acquisition": {
+    "attempted_http": 1,
+    "budget": [
+      2,
+      24
+    ],
+    "content_type": "text/html",
+    "exact_final_url": true,
+    "http_status": 200,
+    "last_modified": null,
+    "pilot": "R2-NEW.177",
+    "quota_day": "2027-01-02",
+    "receipt": {
+      "content_type": "text/html",
+      "http_status": 200,
+      "raw_bytes": 244818,
+      "received_at": "2027-01-02T07:08:06.134530+00:00",
+      "sha256": "0cf916fc92de8259171c454f5c465e1122d00c8fa6278ec257477ba104155da6",
+      "synthetic": false,
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCESTUS1"
+    },
+    "receipt_reservations": 1,
+    "request_started_at": "2027-01-02T07:08:04.268845+00:00",
+    "reservation": "granted",
+    "rss_kib": 49648,
+    "series": "PET.WCESTUS1.W",
+    "server_date": "2027-01-02T07:08:06+00:00",
+    "status": "raw_isolated",
+    "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCESTUS1",
+    "wall_seconds": 1.8859
+  },
+  "initial_176_parse": {
+    "digest_ok": true,
+    "length_ok": true,
+    "parser_status": "fail",
+    "reason": "row structure"
+  },
+  "target_structure": {
+    "selector": "FloatTitle",
+    "one_candidate": true,
+    "header_cells": 6,
+    "pair_header_cells": 10,
+    "actual_data_width": 11,
+    "legacy_outer_layout_incomplete": true
+  },
+  "validation": {
+    "actual_archive_written": false,
+    "api_overlap": {
+      "api_first": "2025-12-05",
+      "api_last": "2026-12-11",
+      "api_last_receipt": "2026-12-18T19:30:06.422730+00:00",
+      "api_rows": 54,
+      "common": 54,
+      "exact_numeric_or_both_null": 54,
+      "null_mismatch": [],
+      "numeric_mismatch": [],
+      "prior_api_only_periods": [],
+      "public_only_periods": [
+        "2026-12-18",
+        "2026-12-25"
+      ],
+      "scope": "same series/source, latest prior archived per period, selected 400-day window",
+      "unit_mismatch": []
+    },
+    "capture_id": "3ca42d6dbe1219db32a9bb4aba2f3931a3937732f19e3bf87e61f133511c6211",
+    "gap_count": 0,
+    "history_first": "1982-08-20",
+    "history_last": "2026-12-25",
+    "history_rows": 2309,
+    "leading_days": 6,
+    "parse_and_overlap_seconds": 0.2272,
+    "point_in_time_attested": false,
+    "raw_bytes": 244818,
+    "received_at": "2027-01-02T07:08:06.134530+00:00",
+    "release_date": "2026-12-30",
+    "rss_kib": 49648,
+    "sha256": "0cf916fc92de8259171c454f5c465e1122d00c8fa6278ec257477ba104155da6",
+    "status": "pass",
+    "trailing_days": 8,
+    "unit": "MBBL",
+    "window_first": "2025-12-05",
+    "window_last": "2026-12-25",
+    "window_nulls": 0,
+    "window_rows": 56
+  },
+  "oracle_private_artifacts": {
+    "private-pilot": {
+      "mode": "0o700",
+      "owner_match": true,
+      "bytes": 4096
+    },
+    "acquisition-report.json": {
+      "mode": "0o600",
+      "owner_match": true,
+      "bytes": 835,
+      "sha256": "e05c5826502a08efd533b8b3febc7ebd305faa03cced12a6cc350ee21f308d96"
+    },
+    "receipt.json": {
+      "mode": "0o600",
+      "owner_match": true,
+      "bytes": 302,
+      "sha256": "072f3e38a795e35000302073af2cc57fa7164433cf2fe2e68b416aa5844ed233"
+    },
+    "source.html": {
+      "mode": "0o600",
+      "owner_match": true,
+      "bytes": 244818,
+      "sha256": "0cf916fc92de8259171c454f5c465e1122d00c8fa6278ec257477ba104155da6"
+    }
+  },
+  "source_pins_176_verified_before_acquisition": true,
+  "limitations": [
+    "Only one source, 13 remain unverified.",
+    "Original .176 rejected legacy layout; .177 uses one strict FloatTitle data table and ignores surrounding presentation markup.",
+    "Actual 54 common weekly values matched prior latest API receipts, not proof of historical point-in-time or every revision.",
+    "No live archive write, no new API call, one authorized public request and central quota debit.",
+    "No raw copied to Git or local workspace."
+  ]
+}
