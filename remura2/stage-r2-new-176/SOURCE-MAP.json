@@ -1,0 +1,132 @@
+{
+  "version": "R2-NEW.176",
+  "status": "14/14 documentary; 0/14 live bindings",
+  "sources": [
+    {
+      "series_id": "PET.WCESTUS1.W",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCESTUS1",
+      "public_title": "Weekly U.S. Ending Stocks excluding SPR of Crude Oil (Thousand Barrels)",
+      "archive_unit": "MBBL",
+      "archive_description": "U.S. Ending Stocks excluding SPR of Crude Oil (Thousand Barrels)",
+      "match": "documentary_title_series_unit",
+      "live_binding": "NOT_CERTIFIED"
+    },
+    {
+      "series_id": "PET.WCSSTUS1.W",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCSSTUS1",
+      "public_title": "Weekly U.S. Ending Stocks of Crude Oil in SPR (Thousand Barrels)",
+      "archive_unit": "MBBL",
+      "archive_description": "U.S. Ending Stocks of Crude Oil in SPR (Thousand Barrels)",
+      "match": "documentary_title_series_unit",
+      "live_binding": "NOT_CERTIFIED"
+    },
+    {
+      "series_id": "PET.WGTSTUS1.W",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WGTSTUS1",
+      "public_title": "Weekly U.S. Ending Stocks of Total Gasoline (Thousand Barrels)",
+      "archive_unit": "MBBL",
+      "archive_description": "U.S. Ending Stocks of Total Gasoline (Thousand Barrels)",
+      "match": "documentary_title_series_unit",
+      "live_binding": "NOT_CERTIFIED"
+    },
+    {
+      "series_id": "PET.WDISTUS1.W",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WDISTUS1",
+      "public_title": "Weekly U.S. Ending Stocks of Distillate Fuel Oil (Thousand Barrels)",
+      "archive_unit": "MBBL",
+      "archive_description": "U.S. Ending Stocks of Distillate Fuel Oil (Thousand Barrels)",
+      "match": "documentary_title_series_unit",
+      "live_binding": "NOT_CERTIFIED"
+    },
+    {
+      "series_id": "PET.WCRFPUS2.W",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=w&n=pet&s=wcrfpus2",
+      "public_title": "Weekly U.S. Field Production of Crude Oil (Thousand Barrels per Day)",
+      "archive_unit": "MBBL/D",
+      "archive_description": "U.S. Field Production of Crude Oil (Thousand Barrels per Day)",
+      "match": "documentary_title_series_unit",
+      "live_binding": "NOT_CERTIFIED"
+    },
+    {
+      "series_id": "PET.WCRIMUS2.W",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCRIMUS2",
+      "public_title": "Weekly U.S. Imports of Crude Oil (Thousand Barrels per Day)",
+      "archive_unit": "MBBL/D",
+      "archive_description": "U.S. Imports of Crude Oil (Thousand Barrels per Day)",
+      "match": "documentary_title_series_unit",
+      "live_binding": "NOT_CERTIFIED"
+    },
+    {
+      "series_id": "PET.WCREXUS2.W",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCREXUS2",
+      "public_title": "Weekly U.S. Exports of Crude Oil (Thousand Barrels per Day)",
+      "archive_unit": "MBBL/D",
+      "archive_description": "U.S. Exports of Crude Oil (Thousand Barrels per Day)",
+      "match": "documentary_title_series_unit",
+      "live_binding": "NOT_CERTIFIED"
+    },
+    {
+      "series_id": "PET.WCRRIUS2.W",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WCRRIUS2",
+      "public_title": "Weekly U.S. Refiner Net Input of Crude Oil (Thousand Barrels per Day)",
+      "archive_unit": "MBBL/D",
+      "archive_description": "U.S. Refiner Net Input of Crude Oil (Thousand Barrels per Day)",
+      "match": "documentary_title_series_unit",
+      "live_binding": "NOT_CERTIFIED"
+    },
+    {
+      "series_id": "PET.WRPUPUS2.W",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WRPUPUS2",
+      "public_title": "Weekly U.S. Product Supplied of Petroleum Products (Thousand Barrels per Day)",
+      "archive_unit": "MBBL/D",
+      "archive_description": "U.S. Product Supplied of Petroleum Products (Thousand Barrels per Day)",
+      "match": "documentary_title_series_unit",
+      "live_binding": "NOT_CERTIFIED"
+    },
+    {
+      "series_id": "PET.WGFUPUS2.W",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=wgfupus2",
+      "public_title": "Weekly U.S. Product Supplied of Finished Motor Gasoline (Thousand Barrels per Day)",
+      "archive_unit": "MBBL/D",
+      "archive_description": "U.S. Product Supplied of Finished Motor Gasoline (Thousand Barrels per Day)",
+      "match": "documentary_title_series_unit",
+      "live_binding": "NOT_CERTIFIED"
+    },
+    {
+      "series_id": "PET.WDIUPUS2.W",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WDIUPUS2",
+      "public_title": "Weekly U.S. Product Supplied of Distillate Fuel Oil (Thousand Barrels per Day)",
+      "archive_unit": "MBBL/D",
+      "archive_description": "U.S. Product Supplied of Distillate Fuel Oil (Thousand Barrels per Day)",
+      "match": "documentary_title_series_unit",
+      "live_binding": "NOT_CERTIFIED"
+    },
+    {
+      "series_id": "PET.WKJUPUS2.W",
+      "url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=WKJUPUS2",
+      "public_title": "Weekly U.S. Product Supplied of Kerosene-Type Jet Fuel (Thousand Barrels per Day)",
+      "archive_unit": "MBBL/D",
+      "archive_description": "U.S. Product Supplied of Kerosene-Type Jet Fuel (Thousand Barrels per Day)",
+      "match": "documentary_title_series_unit",
+      "live_binding": "NOT_CERTIFIED"
+    },
+    {
+      "series_id": "NG.NW2_EPG0_SWO_R48_BCF.W",
+      "url": "https://www.eia.gov/dnav/ng/hist/nw2_epg0_swo_r48_bcfw.htm",
+      "public_title": "Lower 48 States Natural Gas Working Underground Storage (Billion Cubic Feet)",
+      "archive_unit": "BCF",
+      "archive_description": "Weekly Lower 48 States Natural Gas Working Underground Storage (Billion Cubic Feet)",
+      "match": "documentary_title_series_unit",
+      "live_binding": "NOT_CERTIFIED"
+    },
+    {
+      "series_id": "NG.RNGWHHD.W",
+      "url": "https://www.eia.gov/dnav/ng/hist/rngwhhdw.htm",
+      "public_title": "Henry Hub Natural Gas Spot Price (Dollars per Million Btu)",
+      "archive_unit": "$/MMBTU",
+      "archive_description": "Henry Hub Natural Gas Spot Price (Dollars per Million Btu)",
+      "match": "documentary_title_series_unit",
+      "live_binding": "NOT_CERTIFIED"
+    }
+  ]
+}
