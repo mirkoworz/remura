@@ -1,0 +1,31 @@
+{
+  "files": {
+    "edge/candidate_router_170.mjs": "bd258e2b54d6a2abf92e75633743c1be5f17ba8daed2ae3ca700d7c2c49ee869",
+    "edge/codec_edge_validator_159.mjs": "206871088bf9f0be37e93ecd8c480923fd84e3d26f50cbaa37bd8afc88de5381",
+    "edge/cohort_159.mjs": "6e4b777dc3b67637416d4bbece5c853abef70247511a6581544b780c97eb5f41",
+    "edge/combined_meter_170.mjs": "dd3ce31460c7576eda46660fc6b99ef72b75e67ff8f4bb8234906608aa285b45",
+    "edge/combined_queue_170.sql": "e22655df4cded8d8af2b14fb5f3e7e2889d7c172ade2f61bbdc67c1acbf44bed",
+    "edge/delayed_edge_170.mjs": "ddb80ce9d42b9c706eafc094bc0e8433ae95bd9106c864c4f4d6ff07a9b72f2e",
+    "edge/delayed_validator_168.mjs": "c05013c7e39ba28e645083eced9fbc2694c33fd1b18b6da6f4c1f0478d29b420",
+    "edge/footprint_decoder_156.mjs": "f3da9ab1ed53536715cf14bda688dd13da706cff5cf69def18ff1f5a5ea43df5",
+    "edge/metadata-disabled.json": "e83e8e46c8a63a650435db8a1d0ef7ea028e10c2df0510e1fdf558c14a165987",
+    "edge/original_edge_170.mjs": "d4fcc5734e2f50d0362e433d91e395a323df0fd1e74037e0b46baedaf93451e9",
+    "edge/strict_json_159.mjs": "bb654092df4de09e51a0dcdb10eb44252cea19a73721cc089ef4970aa8e2f921",
+    "edge/tradingview_science_v3_watchlist_131.mjs": "5eadf6fd67c4c949285a7696f955b8338b05f8d63b1174ce5e8ec329b0362fbd",
+    "edge/worker_integrated_172.mjs": "f5c7a11df2ee5335d36ca3be6732e5bf7e42e467998ffd9bc6e9d8b856629314",
+    "python/codec_transport_158.py": "22f011ebae9f8700ea27e49d9f75fe71193076ed53bbc93bfc1d74a472b0be2c",
+    "python/consumer_164.py": "d502102d1d09d58f132ab2784cc6e2b94ac9e2c0fe69a1922d0748b86752f137",
+    "python/delayed_166.py": "c97c1d989e1b2b48c098b41fbaf2a1899f010d4a50c7748bcfa511cd7026db32",
+    "python/footprint_codec_156.py": "16d8e7d0adada2a6f9e0ef15216f892d7ed986b6323128cd8cf4ea95b81560cc",
+    "python/reconcile_163.py": "ee036bf56c3802fdda04656577683361c9bdc040a3fc2821fc2da826b780d898",
+    "python/semantics_158.py": "65d1198fa01ea51789e8339a7396b2125afeab611e2b735c12e428d45d20b330",
+    "python/tv_combined_canary_170.py": "e7e1bf1819fd8117e63f239dcb5c91f3ce36147ca8fe472987a8ae31893bfd7d",
+    "python/unified_consumer_168.py": "9009106a413e8ba872c4c7f8770f808e2f7428e1f9f04fc719b23fe5c5f324ab",
+    "test-deps/collectors/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "test-deps/collectors/tradingview_science_v3_dual_146.py": "4881e74ff128adb9da1c956f31da0f83188154d9aee048db683add3541c70cbe",
+    "test-deps/collectors/tv_watchlist_131.py": "a0747395ac8e700d07cb54f7fa57912595911c73669686e9d0aa5fba80fa34f6"
+  },
+  "release": "1.0.0-rc3.6",
+  "source_commit": "8e7ae5d534183ba50cf03b7281d125f31870f9e3",
+  "state": "OFFLINE_ONLY_NOT_FOR_UPLOAD"
+}

@@ -1,0 +1,105 @@
+{
+  "b_commit": "8e7ae5d534183ba50cf03b7281d125f31870f9e3",
+  "files": {
+    "collectors/tradingview_science_v3_dual_146.py": {
+      "git_blob": "a38f5ee45d766cb091f438e572ce0218ba4e23cc",
+      "sha256": "4881e74ff128adb9da1c956f31da0f83188154d9aee048db683add3541c70cbe"
+    },
+    "collectors/tv_watchlist_131.py": {
+      "git_blob": "9fc33f1d25f9563f5d2d4947421c2d2ebe6fcae0",
+      "sha256": "a0747395ac8e700d07cb54f7fa57912595911c73669686e9d0aa5fba80fa34f6"
+    },
+    "stage-r2-new-156/footprint_codec_156.py": {
+      "git_blob": "780fd050b35eb49e87cba9f22f8da44af910c419",
+      "sha256": "16d8e7d0adada2a6f9e0ef15216f892d7ed986b6323128cd8cf4ea95b81560cc"
+    },
+    "stage-r2-new-158/codec_transport_158.py": {
+      "git_blob": "3b73dd0b4582d6b8a9e539439af11ce6394e2ee1",
+      "sha256": "efb92db349bee0012c4d50d4f0b1173c503deb3c0d6df5a5251d195b3288b0d5"
+    },
+    "stage-r2-new-158/semantics_158.py": {
+      "git_blob": "783309751679f0c2be7a53c1718117b17e7adefd",
+      "sha256": "394ca8a528991e46d553badb4707a046e3a73f8922797061f1b43361dec77ee7"
+    },
+    "stage-r2-new-163/reconcile_163.py": {
+      "git_blob": "2130a68d7244d874b0be13255b555e966d94fd1c",
+      "sha256": "ee036bf56c3802fdda04656577683361c9bdc040a3fc2821fc2da826b780d898"
+    },
+    "stage-r2-new-164/consumer_164.py": {
+      "git_blob": "82c2bf6c48acb4bb99549bf70b7403013f423c27",
+      "sha256": "9decd56f646678b80dfa75e89f9dd9f7197d551f805ad3d0b93de9d98b9f05aa"
+    },
+    "stage-r2-new-166/delayed_166.py": {
+      "git_blob": "af1b8c04ee0fe26cf9e92e92205c9b73d07a39a1",
+      "sha256": "1dabc18c158065960a7ef952a0fbc347ab764b4c3fed19260fc5c1f6062ff460"
+    },
+    "stage-r2-new-168/unified_consumer_168.py": {
+      "git_blob": "077f2e914b281b161486762392594ef10d4036cf",
+      "sha256": "4ebe825de4de217b7b91f55d207b313242f2cb5da81c2d60f1d90496c0a88c89"
+    },
+    "stage-r2-new-170/combined_queue_170.sql": {
+      "git_blob": "9c5c8a10ff439e2d52ea0829acced54d71b63a1d",
+      "sha256": "2238b3bbd0473333178ba828bf3941abd8aef76cf82325742339b227ac0cf564"
+    },
+    "stage-r2-new-170/tradingview_science_v3_production_pull_candidate.py": {
+      "git_blob": "0399b36f7727f6566cf980fcdb0872ec94f535bc",
+      "sha256": "42aa5674735e69c88673d5d68ea43a2d40c7ce708943236ab9437bd9a46e892c"
+    },
+    "stage-r2-new-170/tv_combined_canary_170.py": {
+      "git_blob": "fb64aac6c1db8209989cf27012f4fd314412c7cf",
+      "sha256": "35b37afc268186682425c138ba8c3f97a76f6419ab35c3905806e5b964523dfb"
+    },
+    "stage-r2-new-172/bundle/candidate_router_170.mjs": {
+      "git_blob": "d1b572e8ebd7788ecd5aab617536913718951995",
+      "sha256": "bd258e2b54d6a2abf92e75633743c1be5f17ba8daed2ae3ca700d7c2c49ee869"
+    },
+    "stage-r2-new-172/bundle/codec_edge_validator_159.mjs": {
+      "git_blob": "0cfc66a22cf0e944c4bb32f015bf7e3a09beb6d8",
+      "sha256": "6b31a02e7f273c30ba0e42e036f912e9a8858eb8f8842503366a5b71bb3be6ac"
+    },
+    "stage-r2-new-172/bundle/cohort_159.mjs": {
+      "git_blob": "76aaffae82fca5fa7c9a43b013bb93ffa1903939",
+      "sha256": "6e4b777dc3b67637416d4bbece5c853abef70247511a6581544b780c97eb5f41"
+    },
+    "stage-r2-new-172/bundle/combined_meter_170.mjs": {
+      "git_blob": "c2d47820de222e981e42e86a26c9df63e321c69a",
+      "sha256": "e75e5772d270a40daa7cf0ec82a51554e4ed811a8e3601fab20cbd60b6f615f5"
+    },
+    "stage-r2-new-172/bundle/delayed_edge_170.mjs": {
+      "git_blob": "eecb8536e1682b56501516312bdf54b826c1d9bb",
+      "sha256": "ad2f6c5ec904f05a070dda0dda47c314e91fd5b39f191289f1bc17819d0219fe"
+    },
+    "stage-r2-new-172/bundle/delayed_validator_168.mjs": {
+      "git_blob": "f2574be5fe34c65906e8dab5e4f8053a645aac2e",
+      "sha256": "a7942ffb8cd236d124870dfee0758c1738713f64fd980de21b5c77cd87c8eab9"
+    },
+    "stage-r2-new-172/bundle/footprint_decoder_156.mjs": {
+      "git_blob": "cd7215a5c11a3727b201cffec96bb7a671086dc0",
+      "sha256": "f3da9ab1ed53536715cf14bda688dd13da706cff5cf69def18ff1f5a5ea43df5"
+    },
+    "stage-r2-new-172/bundle/metadata-disabled.json": {
+      "git_blob": "af427bc7502e5eaffb7350c1d60dbd3a9d614096",
+      "sha256": "3a4d07d5d8d7db507a8a1a0618ee712f97d399fca0a62f107c692425ecb78e42"
+    },
+    "stage-r2-new-172/bundle/original_edge_170.mjs": {
+      "git_blob": "3e5a59a0d463efe526d3f7f95f8f6eac79e5c104",
+      "sha256": "ee45f3ce1e222dcdf1b428bf70bfce360f51bda93dff5f2db580d5b2551310e4"
+    },
+    "stage-r2-new-172/bundle/release-manifest-172.json": {
+      "git_blob": "193cfb7306dc4c03628304d16a6601b3308081c6",
+      "sha256": "dbdfe4313b8d27857efe28b104656de60ee81257963fb79150ca0cee7b1227c3"
+    },
+    "stage-r2-new-172/bundle/strict_json_159.mjs": {
+      "git_blob": "726954c3be541961e478343ae96cd3eb17711e00",
+      "sha256": "bb654092df4de09e51a0dcdb10eb44252cea19a73721cc089ef4970aa8e2f921"
+    },
+    "stage-r2-new-172/bundle/tradingview_science_v3_watchlist_131.mjs": {
+      "git_blob": "cc6feed17e0e4f1bbd062f1bd08e755fb1a8633f",
+      "sha256": "5eadf6fd67c4c949285a7696f955b8338b05f8d63b1174ce5e8ec329b0362fbd"
+    },
+    "stage-r2-new-172/bundle/worker_integrated_172.mjs": {
+      "git_blob": "43abd08f0daec7ada427923bc130f73857a0ed19",
+      "sha256": "216547e89c6f0ef5ab4c1a39834f1ff6e5a7b68afd3fd1dd6fc70529e38c8a66"
+    }
+  }
+}

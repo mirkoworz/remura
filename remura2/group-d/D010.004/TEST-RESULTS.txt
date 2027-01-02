@@ -1,0 +1,27 @@
+Python 3.12.16
+v24.24.0
+PASS pins_and_same_budget
+PASS four_rc36_shapes_and_unavailable_exact_raw_legacy_compressed_lexical
+PASS old_and_mixed_identity_rejected_both_versions
+PASS legacy_budget_schema_denies_original_and_delayed_even_same_window
+PASS wrong_release_marker_denies_without_meter_or_queue_mutation
+PASS default_disabled_and_old_mode_zero_sql
+PASS primary_route_unmodified_no_candidate_config
+PASS old_worker_cannot_operate_rc36_budget_even_with_old_mode_reconfigured
+PASS invalid_rc35_wire_does_not_consume_admission
+PASS impossible_source_clock_rejected_before_spool_but_not_error
+PASS candidate_spool_roundtrip_four_original_two_delayed_with_exact_sha
+EDGE ingest 11 PASS
+PASS raw_and_row_sha_edge_python_match_all_4_rc36_and_reject_mixed
+PASS legacy_archive_tag_cannot_be_reopened_as_rc36
+PASS old_pull_modes_reject_no_raw_no_ack_both_lanes
+PASS mixed_release_batch_atomic_no_ack
+PASS edge_row_sha_mismatch_no_ack_entire_batch
+actual SQLite archive bytes 36864
+PASS one_existing_archive_design_six_raw_full_commits_delayed_join_rc36_no_science
+PASS controller_release_and_state_reject_old_same_window
+PYTHON 7 PASS
+SIMULATED D1 counters {"slot_rc36":1,"release":"1.0.0-rc3.6","lo":1800000000000,"hi":1800003600000,"original_ing":4,"delayed_ing":2,"original_pull":2,"delayed_pull":2,"original_ack":1,"delayed_ack":1,"reserve_read":864,"reserve_write":96,"observed_read":28,"observed_write":24,"finished":12,"halted":0}
+PASS acks_only_from_python_full_commit_receipts_keep_edge_bytes
+EDGE ack 1 PASS
+REPRO: run.sh clean build + exact manifest compare, 19/19, wall 2.0440s; child peak RSS 52540 KiB (executor, not Oracle; not concurrent aggregate). Exit 0.
